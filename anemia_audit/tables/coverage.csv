@@ -1,0 +1,9 @@
+dataset,lab_range,n,within_mae,in_display_band,rounded_decision_changes11
+Adult,overall,179,105,112,0
+Adult,below9,14,0,0,0
+Adult,below11,44,24,25,0
+Adult,11plus,135,81,87,0
+Pediatric,overall,223,126,,
+Pediatric,below9,42,7,,
+Pediatric,below11,100,52,,
+Pediatric,11plus,123,74,,

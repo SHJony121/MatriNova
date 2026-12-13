@@ -5,11 +5,14 @@ import {
   fastBreathingThreshold,
 } from "./clinical";
 describe("clinical reference boundaries", () => {
-  it("uses second trimester cutoff without misclassifying the boundary", () => {
-    expect(anemiaThreshold(13)).toBe(10.5);
-    expect(anemiaThreshold(27)).toBe(10.5);
+  it("uses MatriNova referral tiers throughout pregnancy and separate nonpregnant tiers", () => {
+    expect(anemiaThreshold(13)).toBe(11);
+    expect(anemiaThreshold(27)).toBe(11);
     expect(anemiaThreshold(28)).toBe(11);
-    expect(anemiaSeverity(10.5, 20)).toBe("green");
+    expect(anemiaSeverity(10.5, 20)).toBe("yellow");
+    expect(anemiaSeverity(11, 20)).toBe("green");
+    expect(anemiaSeverity(7.9, 0)).toBe("red");
+    expect(anemiaSeverity(12, 0)).toBe("green");
     expect(anemiaSeverity(10.5, 32)).toBe("yellow");
     expect(anemiaSeverity(6.9, 32)).toBe("red");
     expect(anemiaSeverity(7, 32)).toBe("yellow");

@@ -1,0 +1,48 @@
+code,visual_observation
+A01,Upper interior band above the annotated lid near visible vessels. Little visible change to strip after correction.
+A02,Short disconnected islands above the outlined crescent. White region looks warmer after balance.
+A03,Selected band tracks an upper fold above the manual region. Sclera appears warmer.
+A04,Most of strip below the outlined edge. Possible outer lid or skin. Corrected white region looks less blue.
+A05,Outer edge tracked along a narrow arc. Lower spill relative to annotation.
+A06,Thin strip extends beyond the inner lid on the oblique side. Small bright mark in crop.
+A07,Arc follows the lower outline with substantial spill. Nearest lashes below the region.
+A08,Short band along lower boundary with partial spill. Bright spots toward end.
+A09,Oblique view and adjacent lashes. Strip straddles boundary. No clear iris in crop.
+A10,Rejected. Tight lateral framing with a thin annotated lower strip.
+A11,Rejected. Partial field with very little visible iris and a broad outlined region.
+A12,Rejected. Pale shallow exposure with oblique iris and bright points.
+A13,Rejected. Short thin manual crescent under a broad white area.
+A14,Rejected. Asymmetric view with white area dominant and a narrow manual arc.
+A15,Strip almost fully within lower annotation. Sclera mask spreads over pink border. Correction visibly warmer.
+A16,Dark shadow on left and a low strip partly outside the outline. White area changes from blue to cream.
+A17,Lower edge partially outside the annotation. Tiny gap and bright spots in strip.
+A18,Partial lower spill. Bright point and shallow exposed margin. Sclera mask terminates horizontally.
+A19,Central strip on lower annotated arc. Stronger red toward the right.
+A20,Short central arc with limited outside pixels. Upper right has bright reflections.
+A21,Most of the strip lies inside annotation. Bright scleral spots outside most of reference.
+A22,Small lateral fragment of a wide pale outline. Noticeable warm shift after correction.
+A23,Short pale segment inside broader manual region. Good containment with low coverage.
+A24,Right fragment along the lower edge. Local dark specks near the end have uncertain origin.
+A25,Strip follows curve with some lower spill. Dark hair near end outside most of region.
+A26,Narrow darker strip near the lower boundary. Sclera changes from cool to warm.
+A27,Well-contained central arc. Large upper lashes touch the reference area visually.
+A28,Broad exposure with the thin arc mostly contained. Warmer corrected sclera.
+A29,Strip mostly within annotation. Specular points visible in upper left white area.
+A30,Curved red band mostly follows the annotation. Reference stays below iris.
+A31,Well-contained interior strip. Corrected sclera less blue.
+A32,Narrow uniform band inside broad manual region. Little visible change to strip.
+A33,Well-contained red strip. Glare hole in the reference overlay.
+A34,Partial lower edge spill and a narrow gap toward one side. Reference looks warmer after balance.
+A35,Arc mostly contained. Bright reflections at upper margin of reference.
+A36,Oblique white area. Strip follows central contour with some lower spill.
+A37,Nearly complete containment with narrow coverage. No clear iris or lash pixels in strip.
+P01,Isolated pink arc with darker red end and visible texture.
+P02,Strong red gradient and very bright red area. No surrounding white reference.
+P03,Relatively pale peach strip with brighter end and narrow tip.
+P04,Orange-red rising crescent with visible texture.
+P05,Short shallow pale strip with uneven color. Mask edge visibly stepped.
+P06,Light pink arc with fine vertical lines and dark end.
+P07,Orange cast and strong tip gradient.
+P08,Dark muted red arc with smooth shading.
+P09,Very light smooth pink crescent with thin lateral tip.
+P10,Narrow ascending pink arc with a darker central patch.

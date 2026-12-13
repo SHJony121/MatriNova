@@ -15,9 +15,21 @@ export default defineConfig({
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
     },
   },
-  webServer: {
-    command: `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${port} --strictPort`,
-    url: `http://127.0.0.1:${port}`,
-    reuseExistingServer: !process.env.PLAYWRIGHT_PORT,
-  },
+  webServer: [
+    {
+      command: `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${port} --strictPort`,
+      url: `http://127.0.0.1:${port}`,
+      reuseExistingServer: !process.env.PLAYWRIGHT_PORT,
+    },
+    ...(process.env.MATRINOVA_TEST_EYE
+      ? [
+          {
+            command:
+              "python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000",
+            url: "http://127.0.0.1:8000/openapi.json",
+            reuseExistingServer: false,
+          },
+        ]
+      : []),
+  ],
 });

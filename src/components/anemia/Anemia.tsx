@@ -15,6 +15,7 @@ export function Anemia() {
     [answers, setAnswers] = useState<Record<string, boolean>>({}),
     [result, setResult] = useState<Screening>(),
     [busy, setBusy] = useState(false),
+    [debugOverlay, setDebugOverlay] = useState(false),
     [error, setError] = useState(""),
     [quality, setQuality] = useState("ক্যামেরা চালু করে আলো পরীক্ষা করুন"),
     [good, setGood] = useState(false);
@@ -87,10 +88,17 @@ export function Anemia() {
             setMedia(undefined);
             setPreview("");
             setAnswers({});
+            setDebugOverlay(false);
           }}
         />
       ) : (
         <>
+          {!store.demo && (
+            <div className="info-box">
+              শুধু গবেষণার জন্য। গর্ভবতীদের ক্ষেত্রে যাচাই হয়নি। গুরুতর রক্তস্বল্পতাও বাদ
+              পড়তে পারে। চিকিৎসার সিদ্ধান্তে এই ফল ব্যবহার করবেন না।
+            </div>
+          )}
           <div className="step-heading">
             <span>১</span>
             <div>
@@ -116,9 +124,7 @@ export function Anemia() {
                 <div className="camera-placeholder">
                   <Eye size={82} strokeWidth={1} />
                   <strong>
-                    {captured
-                      ? "নমুনা চোখের ছবি (ডেমো)"
-                      : "চোখের ছবি প্রস্তুত করুন"}
+                    {captured ? "নমুনা চোখের ছবি (ডেমো)" : "চোখের ছবি প্রস্তুত করুন"}
                   </strong>
                   <span>
                     {captured
@@ -134,7 +140,11 @@ export function Anemia() {
           {!captured ? (
             <>
               <div className={`quality-pill ${good ? "good" : ""}`}>
-                {good ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                {good ? (
+                  <CheckCircle2 size={16} />
+                ) : (
+                  <AlertTriangle size={16} />
+                )}
                 <span>{quality}</span>
               </div>
               <button
@@ -163,17 +173,19 @@ export function Anemia() {
                   <input
                     type="file"
                     aria-label="ছবি আপলোড"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/webp"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       e.target.value = "";
                       if (!f) return;
                       if (
-                        !f.type.startsWith("image/") ||
+                        !["image/jpeg", "image/png", "image/webp"].includes(
+                          f.type,
+                        ) ||
                         f.size === 0 ||
                         f.size > 15 * 1024 * 1024
                       ) {
-                        setError("১৫ MB-এর কম একটি সঠিক ছবি দিন।");
+                        setError("১৫ MB-এর মধ্যে JPEG, PNG বা WebP ছবি দিন।");
                         return;
                       }
                       accept(f);
@@ -231,6 +243,7 @@ export function Anemia() {
                           key={String(value)}
                           className={answers[key] === value ? "selected" : ""}
                           aria-pressed={answers[key] === value}
+                          disabled={busy}
                           onClick={() =>
                             setAnswers({ ...answers, [key]: value })
                           }
@@ -242,6 +255,22 @@ export function Anemia() {
                   </div>
                 ))}
               </div>
+              {!store.demo && (
+                <label className="small-note">
+                  <input
+                    type="checkbox"
+                    checked={debugOverlay}
+                    disabled={busy}
+                    onChange={(event) => setDebugOverlay(event.target.checked)}
+                  />{" "}
+                  ছবির চিহ্নিত অংশ দেখুন (রিপোর্টে সংরক্ষিত হবে না)
+                </label>
+              )}
+              {busy && !store.demo && (
+                <p role="status">
+                  ছবির মান ও চোখের দুই অংশ যাচাই করে Hb অনুমান করা হচ্ছে…
+                </p>
+              )}
               <button
                 type="button"
                 className="button full"
@@ -252,10 +281,14 @@ export function Anemia() {
                   try {
                     const r = await analyze(
                       "anemia",
-                      { patient: store.active, answers, media },
+                      { patient: store.active, answers, media, debugOverlay },
                       store.demo,
                     );
-                    if (alive.current) setResult(r);
+                    if (alive.current) {
+                      setResult(r);
+                      setPreview("");
+                      setMedia(undefined);
+                    }
                   } catch (e) {
                     if (alive.current) setError((e as Error).message);
                   } finally {
@@ -268,7 +301,9 @@ export function Anemia() {
               <button
                 type="button"
                 className="button subtle full"
+                disabled={busy}
                 onClick={() => {
+                  setError("");
                   setCaptured(false);
                   setPreview("");
                   setMedia(undefined);

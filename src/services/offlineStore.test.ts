@@ -11,12 +11,19 @@ describe("durable local records", () => {
   });
   it("atomically persists reports and pending queue entries without duplicates", async () => {
     const original = (await all<Screening>("screenings"))[0];
-    const copy = { ...original, id: "new-report" };
+    const copy = {
+      ...original,
+      id: "new-report",
+      debug_overlay: "private-image",
+    };
     await saveScreening(copy);
     await saveScreening(copy);
     expect(
       (await all<Screening>("screenings")).filter((r) => r.id === "new-report"),
     ).toHaveLength(1);
+    expect(
+      (await all<Screening>("screenings")).find((r) => r.id === copy.id),
+    ).not.toHaveProperty("debug_overlay");
     expect(
       (await all<QueueItem>("syncQueue")).some(
         (q) => q.screeningId === "new-report",

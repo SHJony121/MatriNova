@@ -2,6 +2,21 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
-  server: { host: "0.0.0.0" },
+  server: {
+    host: "0.0.0.0",
+    fs: {
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem}",
+        "**/.git/**",
+        "**/.venv/**",
+        "**/anemia_resource/**",
+        "**/backend/**",
+        "**/tmp/**",
+      ],
+    },
+    proxy: { "/api/anemia/analyze": "http://127.0.0.1:8000" },
+  },
   build: { target: "es2022" },
 });

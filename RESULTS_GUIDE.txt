@@ -1,0 +1,140 @@
+MATRINOVA | ANEMIA RESULTS FILE GUIDE
+Checked 14 December 2026
+All paths start at D:\Aether\MatriNova\
+
+START HERE
+----------
+Full research audit and recommendations
+  anemia_audit\FINAL_RESEARCH_AUDIT.md
+
+Adult experiment report                  backend\REPORT.md
+Pediatric experiment report              backend\CP_REPORT.md
+Compare Hb prediction errors             anemia_audit\tables\regression.csv
+Compare detection at each Hb cutoff      anemia_audit\tables\classification.csv
+See measured versus predicted Hb         anemia_audit\plots\errors.png
+Review issues and severity ratings       anemia_audit\tables\findings.csv
+
+For individual held-out predictions, open the selected model's oof.csv.
+  Adult LightGBM, 179 rows
+  backend\results\EYES-DEFY-ANEMIA\lightgbm\oof.csv
+
+  Pediatric hybrid, 223 rows
+  backend\results\CP-AnemiC-hospital\hybrid\oof.csv
+
+Hb means hemoglobin concentration in g/dL. OOF means out-of-fold. Each
+row was predicted while its group was held out of training. The adult
+run groups by patient key. The pediatric run groups by hospital because
+verified patient IDs were unavailable. These are research results.
+
+
+1. AUDIT FIGURES AND TABLES
+---------------------------
+anemia_audit\plots\                         5 figures
+  errors.png              Measured vs predicted Hb and error distributions
+  baselines.png           Model errors vs training-fold mean and median
+  operating_points.png    ROC curves with actual detection cutoffs marked
+  preprocessing.png       Effect of white balance and manual eye regions
+  retention.png           Source and eligible counts by laboratory Hb range
+
+anemia_audit\tables\                       26 CSV files
+
+  Model performance
+  regression.csv          MAE, RMSE, R-squared, bias and uncertainty
+  classification.csv      Confusion counts, recall, specificity, precision,
+                          F1, ROC-AUC and confidence intervals by cutoff
+  by_lab_hb.csv           Prediction errors within each measured Hb range
+  calibration.csv         Predicted values vs observations by score range
+  coverage.csv            How often the Hb error band includes the lab value
+  paired_mae.csv          Paired differences in mean absolute error (MAE)
+  folds.csv               Fold sizes, positive cases, missed cases and scores
+  subgroups.csv           Results by site, sex, age or eye-region quality
+  country_transfer.csv    Train in India and test in Italy, and vice versa
+  auc_pairs.csv           Ranking within and across sites, sexes and folds
+
+  Data and image processing
+  hb_distribution.csv     Hb counts by dataset, eligibility and subgroup
+  duplicates.csv          Repeated images and conflicting Hb labels
+  image_processing.csv    Region overlap, exposure, clipping and color changes
+  roi_balance.csv         Manual vs automatic regions, original vs corrected RGB
+  feature_signal.csv      Correlation of individual features with measured Hb
+  site_signal.csv         How feature relationships vary by collection site
+  tree_splits.csv         Adult LightGBM split counts and gain by feature
+  formula_check.csv       Numerical checks of EI, HHR and Lab color formulas
+  jpeg.csv                Comparison of fast and full-resolution JPEG decoding
+  review_sample.csv       Coded image sample, Hb ranges and mask overlap
+  review_notes.csv        Visual observations linked by the same review codes
+
+  Findings and verification
+  findings.csv            Evidence, severity and recommended action per issue
+  artifacts.csv           Saved model and encoder paths, hashes and checks
+  integrity.csv           File counts and hashes for the audited project
+  oof_checks.csv          Prediction, fold, log and metric verification
+  replay.csv              Recomputed features and embeddings vs saved arrays
+
+anemia_audit\plots.zip    Copy of the 5 figures
+anemia_audit\tables.zip   Copy of the 26 CSV files
+Both archives matched their folders when checked. The report is separate.
+The .py files in anemia_audit\ are scripts used to produce the audit.
+
+
+2. ORIGINAL EXPERIMENT RESULTS
+------------------------------
+Adult folder       backend\results\EYES-DEFY-ANEMIA\
+Pediatric folder   backend\results\CP-AnemiC-hospital\
+
+Both folders contain these files directly
+  comparison.json         All model scores and the selected model name
+  features.csv            Extracted color features and available lab labels
+  embeddings.npy          Frozen image encoder output aligned to features.csv
+  encoder.pt              Saved image encoder weights
+  preprocessing.json      Processing settings and feature file hash
+  quality.csv             Processing status for each submitted image
+  leakage.json            Cross-validation split and group-overlap checks
+
+Both folders contain these seven model subfolders
+  ei\                     Ridge using erythema index (EI)
+  ei_lab\                 EI plus CIE Lab color features
+  ei_lab_hhr\             EI plus Lab and high hue ratio (HHR)
+  ridge\                  Ridge using all color features
+  lightgbm\               LightGBM using all color features, selected for adults
+  cnn\                    Frozen MobileNetV3-Small image features plus Ridge
+  hybrid\                 Image and color features plus Ridge, selected for children
+
+Inside each model subfolder
+  metrics.json            Overall and per-fold scores, including confusion matrices
+  oof.csv                 Sample key, group, cohort, fold, actual Hb and predicted Hb
+  training_log.csv        Training size, held-out size and MAE for each fold
+  all.png                 Regression, agreement, ROC and confusion matrix plots
+
+Adult extras inside each model subfolder
+  India.png               Indian subset of the pooled cross-validation results
+  Italy.png               Italian subset of the pooled cross-validation results
+  held_out_country.json   Separate tests where the entire country was held out
+
+Pediatric extras in backend\results\CP-AnemiC-hospital\
+  audit.json                      Dataset counts and exclusion summary
+  photo_audit.csv                 Image grouping and exclusion reason per record
+  manifest.csv                    Eligible image records and hospital groups
+  training_median_baseline.json   Scores from the training-fold median predictor
+  lightgbm\pediatric_lightgbm.txt Additional pediatric LightGBM comparison model
+  lightgbm\reference_metadata.json  Feature order and settings for that model
+
+
+3. SAVED MODELS AND RELATED FILES
+--------------------------------
+backend\models\                            Adult LightGBM
+  anemia_model.joblib     Fitted adult estimator
+  model_metadata.json     Feature order, settings, version and evaluation summary
+
+backend\models\CP-AnemiC-hospital\         Pediatric hybrid
+  anemia_model.joblib     Fitted scaler and Ridge estimator
+  encoder.pt              Frozen image encoder used by the hybrid
+  model_metadata.json     Feature order, settings, version and evaluation summary
+
+backend\datasets\manifest.csv              Adult image, mask and label index
+anemia_resource\                           Source datasets and research papers
+test-results\                              Browser test screenshots and run status
+
+Use the OOF files for measured model performance. The saved estimators
+were refitted on all eligible records. Keep row-level files and private
+screening data confidential.

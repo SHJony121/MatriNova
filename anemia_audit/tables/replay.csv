@@ -1,0 +1,3 @@
+dataset,presented,rows,feature_max_abs_diff,embedding_max_abs_diff,embedding_columns,matched_statuses,matched_methods,matched_overlap,unique_resized,min_pair_thumbnail_mad,jpeg_format_mode_orientation_icc
+Adult,218,180,0,0,576,218,180,180,218,16.5485026,"Counter({('JPEG', 'RGB', 6, False): 217, ('JPEG', 'RGB', 1, False): 1})"
+Pediatric,223,223,0,0,576,223,223,0,,,

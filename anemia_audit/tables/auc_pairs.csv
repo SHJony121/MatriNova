@@ -1,0 +1,13 @@
+dataset,by,pairs,count,auc,fraction_pairs
+Adult,country,within,2541,0.83982684,0.427777778
+Adult,country,across,3399,0.925272139,0.572222222
+Adult,sex,within,2172,0.841620626,0.365656566
+Adult,sex,across,3768,0.915870488,0.634343434
+Adult,fold,within,1183,0.891800507,0.199158249
+Adult,fold,across,4757,0.887954593,0.800841751
+Pediatric,hospital,within,1616,0.608292079,0.131382114
+Pediatric,hospital,across,10684,0.601460127,0.868617886
+Pediatric,sex,within,6186,0.597639832,0.502926829
+Pediatric,sex,across,6114,0.607131174,0.497073171
+Pediatric,fold,within,2407,0.607810553,0.195691057
+Pediatric,fold,across,9893,0.601031032,0.804308943

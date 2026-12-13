@@ -44,7 +44,10 @@ async function write(records: { store: string; value: unknown }[]) {
 }
 export const putPatient = (patient: Patient) =>
   write([{ store: "patients", value: patient }]);
-export const saveScreening = (screening: Screening) =>
+export const saveScreening = ({
+  debug_overlay: _overlay,
+  ...screening
+}: Screening) =>
   write([
     { store: "screenings", value: screening },
     {

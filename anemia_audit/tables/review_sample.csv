@@ -1,0 +1,48 @@
+code,cohort,hb_band,status,precision,iou
+A01,India,13+,accepted,0,0
+A02,Italy,13+,accepted,0,0
+A03,Italy,13+,accepted,0,0
+A04,India,9 to <11,accepted,0.0667356441,0.0216755721
+A05,India,9 to <11,accepted,0.366080852,0.324638861
+A06,Italy,7 to <9,accepted,0.367339483,0.293063247
+A07,Italy,11 to <13,accepted,0.452047927,0.328715687
+A08,India,9 to <11,accepted,0.487961177,0.30406296
+A09,India,9 to <11,accepted,0.497660235,0.355319468
+A10,India,9 to <11,roi_missing,,
+A11,Italy,13+,roi_missing,,
+A12,Italy,11 to <13,roi_missing,,
+A13,India,9 to <11,roi_small,,
+A14,Italy,9 to <11,roi_small,,
+A15,India,7 to <9,accepted,0.988865448,0.459081511
+A16,India,7 to <9,accepted,0.672177996,0.309820064
+A17,India,7 to <9,accepted,0.597384866,0.503229231
+A18,Italy,7 to <9,accepted,0.550579996,0.356165935
+A19,Italy,7 to <9,accepted,0.864639397,0.458764064
+A20,India,9 to <11,accepted,0.820713594,0.529807191
+A21,India,9 to <11,accepted,0.936187508,0.602528702
+A22,India,9 to <11,accepted,0.717854255,0.170472004
+A23,Italy,9 to <11,accepted,1,0.186249805
+A24,Italy,9 to <11,accepted,0.569556539,0.183405992
+A25,Italy,9 to <11,accepted,0.713792214,0.573939721
+A26,India,11 to <13,accepted,0.707339835,0.385186126
+A27,India,11 to <13,accepted,0.998503096,0.399624203
+A28,India,11 to <13,accepted,0.907228394,0.475475122
+A29,Italy,11 to <13,accepted,0.90773795,0.358337333
+A30,Italy,11 to <13,accepted,0.883545333,0.632936673
+A31,Italy,11 to <13,accepted,0.975411851,0.388335259
+A32,India,13+,accepted,1,0.378763645
+A33,India,13+,accepted,0.975755925,0.414977177
+A34,India,13+,accepted,0.722395685,0.513743566
+A35,Italy,13+,accepted,0.845353403,0.345892245
+A36,Italy,13+,accepted,0.820765272,0.499693481
+A37,Italy,13+,accepted,0.997359767,0.429763283
+P01,Ghana,<7,accepted,,
+P02,Ghana,<7,accepted,,
+P03,Ghana,7 to <9,accepted,,
+P04,Ghana,7 to <9,accepted,,
+P05,Ghana,9 to <11,accepted,,
+P06,Ghana,9 to <11,accepted,,
+P07,Ghana,11 to <13,accepted,,
+P08,Ghana,11 to <13,accepted,,
+P09,Ghana,13+,accepted,,
+P10,Ghana,13+,accepted,,

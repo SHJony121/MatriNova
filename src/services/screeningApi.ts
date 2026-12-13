@@ -69,18 +69,27 @@ function buildDemoResult(
   >,
 ): Screening {
   if (module === "anemia") {
-    const redFlag = input.answers?.family === true;
+    const redFlag = ["iron", "pallor", "family"].some(
+      (k) => input.answers?.[k] === true,
+    );
     const hb = 9.8;
     return {
       ...base,
       severity: anemiaSeverity(hb, input.patient.weeks),
       value: `${hb} g/dL`,
-      summary: "রক্তস্বল্পতার সম্ভাবনা",
+      summary: redFlag
+        ? "রক্তস্বল্পতার সম্ভাবনা · HbE / থ্যালাসেমিয়া স্ক্রিনিংয়ের সংকেত"
+        : "রক্তস্বল্পতার সম্ভাবনা · আয়রনের ঘাটতির সন্দেহ (IDA)",
       action: redFlag
-        ? "পারিবারিক ইতিহাসের কারণে চিকিৎসকের পরামর্শে Hb Electrophoresis ও CBC পরীক্ষা করুন।"
-        : "CBC পরীক্ষায় নিশ্চিত করুন। গর্ভকালীন পরিচর্যা ও আয়রন সম্পর্কে স্বাস্থ্যকর্মীর পরামর্শ নিন।",
-      labs: redFlag ? ["CBC", "Hb Electrophoresis"] : ["CBC"],
-      metrics: { hb, whiteBalance: "Demo only" },
+        ? "চিকিৎসকের পরামর্শে CBC ও Hb Electrophoresis / HPLC করুন। নিশ্চিত হওয়ার আগে আয়রনের মাত্রা বাড়াবেন না।"
+        : "CBC পরীক্ষায় নিশ্চিত করুন। আয়রন ও ফলিক অ্যাসিড সম্পর্কে স্বাস্থ্যকর্মীর পরামর্শ নিন।",
+      labs: redFlag ? ["CBC", "Hb Electrophoresis", "HPLC (বিকল্প)"] : ["CBC"],
+      metrics: {
+        hb,
+        whiteBalance: "Demo only",
+        ida_thal_flag: redFlag,
+        pregnancy_weeks: input.patient.weeks,
+      },
     };
   }
   if (module === "diabetes") {
@@ -172,8 +181,7 @@ export function createScreeningService(
     };
 
     if (!demo) {
-      if (!input.media?.size)
-        throw new Error("প্রথমে ছবি বা ভিডিও ধারণ করুন।");
+      if (!input.media?.size) throw new Error("প্রথমে ছবি বা ভিডিও ধারণ করুন।");
       const data = new FormData();
       data.append(
         "media",
@@ -182,7 +190,15 @@ export function createScreeningService(
       );
       data.append(
         "context",
-        JSON.stringify({ patient: input.patient, answers: input.answers }),
+        JSON.stringify(
+          module === "anemia"
+            ? {
+                patient: { weeks: input.patient.weeks },
+                answers: input.answers,
+                debug_overlay: input.debugOverlay === true,
+              }
+            : { patient: input.patient, answers: input.answers },
+        ),
       );
       const endpoints = getEndpoints();
       const targetUrl = `${endpoints.baseUrl}${endpoints[module]}`;
@@ -198,10 +214,22 @@ export function createScreeningService(
           "বিশ্লেষণ সেবায় সংযোগ হয়নি। আবার চেষ্টা করুন বা ডেমো মোড ব্যবহার করুন।",
         );
       }
-      if (!response.ok)
+      if (!response.ok) {
+        if (module === "anemia") {
+          let detail;
+          try {
+            detail = (await response.json()).detail;
+          } catch {
+            // A gateway may return plain text or HTML.
+          }
+          if (typeof detail?.message === "string")
+            throw new Error(`${detail.message} (${response.status})`);
+        }
         throw new Error(`বিশ্লেষণ ব্যর্থ (${response.status})। আবার চেষ্টা করুন।`);
-      const result = await response.json();
+      }
+      const result = await response.json().catch(() => null);
       if (
+        !result ||
         !["green", "yellow", "red"].includes(result.severity) ||
         typeof result.value !== "string" ||
         typeof result.summary !== "string" ||
@@ -212,8 +240,30 @@ export function createScreeningService(
         typeof result.metrics !== "object" ||
         Array.isArray(result.metrics) ||
         !Object.values(result.metrics).every(
-          (v) => typeof v === "string" || typeof v === "number",
-        )
+          (v) =>
+            typeof v === "string" ||
+            Number.isFinite(v) ||
+            (module === "anemia" && typeof v === "boolean"),
+        ) ||
+        (module === "anemia" &&
+          (result.demo === true ||
+            ["ida_thal_flag", "possible_icterus", "research_only"].some(
+              (key) =>
+                result.metrics[key] !== undefined &&
+                typeof result.metrics[key] !== "boolean",
+            ) ||
+            !Number.isFinite(result.metrics.hb) ||
+            result.metrics.hb <= 0 ||
+            result.severity !==
+              anemiaSeverity(result.metrics.hb, input.patient.weeks) ||
+            Number.parseFloat(result.value) !== result.metrics.hb ||
+            (result.metrics.hb_mae !== undefined &&
+              (!Number.isFinite(result.metrics.hb_mae) ||
+                result.metrics.hb_mae < 0 ||
+                !Number.isFinite(result.metrics.hb_lower) ||
+                !Number.isFinite(result.metrics.hb_upper) ||
+                result.metrics.hb_lower > result.metrics.hb ||
+                result.metrics.hb_upper < result.metrics.hb))))
       )
         throw new Error("বিশ্লেষণ সেবার ফল সঠিক ফরম্যাটে নেই।");
       return {
@@ -224,6 +274,16 @@ export function createScreeningService(
         action: result.action,
         labs: result.labs,
         metrics: result.metrics,
+        debug_overlay:
+          module === "anemia" &&
+          input.debugOverlay &&
+          typeof result.debug_overlay === "string" &&
+          result.debug_overlay.length < 1_000_000 &&
+          /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(
+            result.debug_overlay,
+          )
+            ? result.debug_overlay
+            : undefined,
       };
     }
 
@@ -236,8 +296,5 @@ export function createScreeningService(
 
 export const defaultScreeningService = createScreeningService();
 
-export const analyze = (
-  module: Module,
-  input: AnalysisInput,
-  demo: boolean,
-) => defaultScreeningService.analyze(module, input, demo);
+export const analyze = (module: Module, input: AnalysisInput, demo: boolean) =>
+  defaultScreeningService.analyze(module, input, demo);

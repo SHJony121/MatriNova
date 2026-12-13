@@ -20,7 +20,9 @@ export interface Screening {
   labs: string[];
   createdAt: string;
   demo: boolean;
-  metrics: Record<string, string | number>;
+  metrics: Record<string, string | number | boolean>;
+  /** In memory only. Never include in the passport or sync queue. */
+  debug_overlay?: string;
   waveform?: string;
 }
 export interface QueueItem {
@@ -33,6 +35,7 @@ export interface AnalysisInput {
   patient: Patient;
   answers?: Record<string, string | number | boolean>;
   media?: Blob;
+  debugOverlay?: boolean;
   waveform?: string;
 }
 export interface EndpointConfig {

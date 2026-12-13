@@ -1,6 +1,8 @@
 # MatriNova
 
-An offline-first, mobile maternal and infant screening **frontend prototype** for community health workers in Bangladesh. The original workspace was empty. This implementation uses React 19, TypeScript, Vite, React Router, plain CSS tokens, native IndexedDB, and the Web Speech API. Fonts are bundled locally.
+An offline-first, mobile maternal and infant screening prototype for community health workers in Bangladesh. The frontend uses React 19, TypeScript, Vite, React Router, plain CSS tokens, native IndexedDB, and the Web Speech API. Fonts are bundled locally.
+
+The [research anemia backend](backend/README.md) runs locally with FastAPI. Read the [implementation and evaluation report](backend/REPORT.md) before use. **Do not use it for clinical triage.** The experimental model missed every held-out Hb below 9 g/dL at that cutoff. Pregnancy performance is unknown.
 
 ## Run
 
@@ -52,7 +54,7 @@ In demo mode, waveform, Hb, HR, HRV, phase, and breathing outputs are **syntheti
 
 Live mode records media and sends it to an external analysis service. Browser frame checks provide only heuristic brightness, edge contrast and motion gates. The raw graph is an intensity visualization, **not validated PPG extraction or chest-motion tracking**. No client-side ML, calibrated Hb estimation, sclera normalization, glucose measurement, HRV analysis, indrawing detector, or apnea alarm is claimed. Live clinical readings remain unavailable until the backend returns them. Failed requests never fall back silently to demo data.
 
-Set `VITE_API_BASE_URL` in `.env.local` (see `.env.example`). Empty means same-origin. The API must allow the frontend origin if deployed separately.
+Set `VITE_API_BASE_URL` in `.env.local` (see `.env.example`). Empty means same-origin. Vite dev and preview proxy only the anemia endpoint to 127.0.0.1 port 8000. Production needs a reverse proxy or an explicitly allowed frontend origin. Diabetes and breathing still require their own services.
 
 | Module    | Endpoint                      |
 | --------- | ----------------------------- |
@@ -63,7 +65,7 @@ Set `VITE_API_BASE_URL` in `.env.local` (see `.env.example`). Empty means same-o
 Multipart request fields:
 
 - `media`: captured image or video Blob, preserving its MIME type.
-- `context`: JSON containing `patient` and `answers` (anemia questions, diabetes inputs, or breathing context).
+- `context` contains `patient` and `answers`. Anemia sends only pregnancy weeks, the three answers and an optional overlay request. Other modules retain their existing context.
 
 Expected JSON response:
 
@@ -78,7 +80,7 @@ Expected JSON response:
 }
 ```
 
-`severity` must be `green`, `yellow`, or `red`. `metrics` contains string/number values; breathing uses `rr`, `threshold`, `indrawing`, `phase`, `apnea`, `ie`; diabetes uses `hr`, `hrv`, `sqi`, `risk`, `pulse`. The frontend supplies the immutable patient ID, record ID, timestamp, and demo provenance. Requests time out after 45 seconds. Clinical validation of returned metrics remains the backend's responsibility.
+`severity` must be `green`, `yellow`, or `red`. Anemia metrics support boolean flags in addition to strings and numbers. The frontend supplies the immutable patient ID, record ID, timestamp, and demo provenance. Requests time out after 45 seconds. Clinical validation of returned metrics remains the backend's responsibility.
 
 ## Persistence, privacy, and speech
 
@@ -90,7 +92,7 @@ Bangla speech selects an installed `bn-BD` / `bn-IN` (or other Bengali) voice. I
 
 ## Clinical references and limits
 
-- [WHO 2024 haemoglobin guideline](https://www.who.int/publications/i/item/9789240088542): display cutoffs include 10.5 g/dL in the second trimester and 11 g/dL in the first/third trimester; pregnancy severe anemia is below 7 g/dL. Nonpregnant adult thresholds differ.
+- MatriNova uses 7 and 11 g/dL for pregnancy screening throughout gestation and 8 and 12 for week zero. This project policy differs from the [WHO 2024 laboratory reference](https://www.ncbi.nlm.nih.gov/books/NBK602183/table/fm-ch1.tab2/) in the second trimester. See the [threshold policy](backend/README.md#threshold-policy).
 - [WHO IMCI handbook](https://iris.who.int/bitstream/handle/10665/42939/9241546441.pdf): age-adjusted fast-breathing thresholds are shown. The prototype's requested 30-second capture does **not** replace a full one-minute clinical respiratory count.
 
 No FDA approval, diagnostic accuracy, or clinical validation is asserted. Severe symptoms require immediate clinical assessment regardless of the screen result. The >15-second pause field is a requested demo presentation, not a functioning safety alarm.

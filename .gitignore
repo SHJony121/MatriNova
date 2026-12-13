@@ -4,3 +4,13 @@ test-results/
 playwright-report/
 .env.local
 *.tsbuildinfo
+.venv/
+__pycache__/
+.pytest_cache/
+tmp/pdfs/
+anemia_resource/
+backend/datasets/
+backend/results/
+backend/models/
+backend/private/
+.ruff_cache/

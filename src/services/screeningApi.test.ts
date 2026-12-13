@@ -24,6 +24,68 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("analysis service contract", () => {
+  it("surfaces Bengali retake instructions without returning demo data", async () => {
+    const service = createScreeningService(async () =>
+      Response.json(
+        {
+          detail: { code: "blur", message: "ফোন স্থির রাখুন" },
+        },
+        { status: 422 },
+      ),
+    );
+    await expect(
+      service.analyze("anemia", { patient, media: new Blob(["x"]) }, false),
+    ).rejects.toThrow("ফোন স্থির রাখুন");
+  });
+  it("rejects contradictory live Hb results", async () => {
+    const service = createScreeningService(async () =>
+      Response.json({
+        severity: "green",
+        value: "7.0 g/dL",
+        summary: "x",
+        action: "x",
+        labs: [],
+        metrics: { hb: 7 },
+      }),
+    );
+    await expect(
+      service.analyze("anemia", { patient, media: new Blob(["x"]) }, false),
+    ).rejects.toThrow("ফরম্যাট");
+  });
+  it("keeps the live overlay opt-in and sends only the required patient context", async () => {
+    const service = createScreeningService(async (_url, options) => {
+      const context = JSON.parse(
+        (options?.body as FormData).get("context") as string,
+      );
+      expect(context.patient).toEqual({ weeks: 32 });
+      return Response.json({
+        severity: "yellow",
+        value: "9.7 g/dL",
+        summary: "x",
+        action: "x",
+        labs: ["CBC"],
+        metrics: {
+          hb: 9.7,
+          ida_thal_flag: true,
+          hb_mae: 1,
+          hb_lower: 8.7,
+          hb_upper: 10.7,
+        },
+        debug_overlay: "data:image/jpeg;base64,AAAA",
+      });
+    });
+    const input = { patient, media: new Blob(["x"]) };
+    expect(
+      (await service.analyze("anemia", input, false)).debug_overlay,
+    ).toBeUndefined();
+    const live = await service.analyze(
+      "anemia",
+      { ...input, debugOverlay: true },
+      false,
+    );
+    expect(live.debug_overlay).toBe("data:image/jpeg;base64,AAAA");
+    expect(live.demo).toBe(false);
+  });
   it("labels all simulated outputs and routes family history to confirmation tests", async () => {
     const result = await analyze(
       "anemia",
@@ -92,7 +154,9 @@ describe("analysis service contract", () => {
         metrics: { hb: 12.4 },
       }),
     });
-    const service = createScreeningService(mockFetch as unknown as typeof fetch);
+    const service = createScreeningService(
+      mockFetch as unknown as typeof fetch,
+    );
     service.setEndpoints({
       baseUrl: "https://health.example.org/",
       anemia: "v2/anemia",

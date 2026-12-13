@@ -1,0 +1,7 @@
+file,kind,width,sha256,check
+backend\models\anemia_model.joblib,LightGBM trees 90,36,11f8b53f25bcd18e3281639ade23e2ee22cf04055b22137d437f9d2667438435,metadata and estimate parity
+backend\results\EYES-DEFY-ANEMIA\encoder.pt,Frozen MobileNetV3-Small,576,8833cab22e4776d95d567bc5a55e24cdb8a3ac1d47d4b376a915b66c3174b797,identical tensors across three states
+backend\results\CP-AnemiC-hospital\lightgbm\pediatric_lightgbm.txt,reference trees 90,31,a3f13980158c3f6175668b667476ef1d148db587bb8bc076b61737d1cedbfeb4,metadata and finite outputs
+backend\models\CP-AnemiC-hospital\anemia_model.joblib,StandardScaler + Ridge alpha 300,607,63ff3e67c6b66f54f9be75d55b82377a9b4440b2d12261836d74fb2a1263d85e,"metadata, scaler means, finite, maternal rejection"
+backend\results\CP-AnemiC-hospital\encoder.pt,Frozen MobileNetV3-Small,576,8833cab22e4776d95d567bc5a55e24cdb8a3ac1d47d4b376a915b66c3174b797,identical tensors across three states
+backend\models\CP-AnemiC-hospital\encoder.pt,Frozen MobileNetV3-Small,576,8833cab22e4776d95d567bc5a55e24cdb8a3ac1d47d4b376a915b66c3174b797,identical tensors across three states

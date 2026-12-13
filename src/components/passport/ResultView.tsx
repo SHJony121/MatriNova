@@ -10,7 +10,7 @@ import {
 import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Listen, ErrorBox } from "../layout/UI";
-import { anemiaThreshold } from "../../services/clinical";
+import { anemiaThreshold, urgentThreshold } from "../../services/clinical";
 export function ResultView({
   result,
   onReset,
@@ -22,10 +22,24 @@ export function ResultView({
     [saved, setSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const weeks =
+    typeof result.metrics.pregnancy_weeks === "number"
+      ? result.metrics.pregnancy_weeks
+      : store.active.weeks;
+  const research = !result.demo && result.module === "anemia";
   return (
     <div className="result-view">
       {result.demo && (
         <div className="demo-result-label">নমুনা রিপোর্ট · বাস্তব পরিমাপ নয়</div>
+      )}
+      {research && (
+        <div className="info-box">
+          <strong>শুধু গবেষণার জন্য · চিকিৎসার সিদ্ধান্তে ব্যবহার করবেন না</strong>
+          <p>
+            গর্ভবতীদের ক্ষেত্রে যাচাই হয়নি। স্বাভাবিক দেখালেও গুরুতর রক্তস্বল্পতা থাকতে
+            পারে। CBC পরীক্ষায় নিশ্চিত করুন।
+          </p>
+        </div>
       )}
       <div className={`result-hero ${result.severity}`}>
         {result.severity === "green" ? (
@@ -38,7 +52,9 @@ export function ResultView({
             ? "জরুরি মূল্যায়ন"
             : result.severity === "yellow"
               ? "স্বাস্থ্যকেন্দ্রে পরীক্ষা করুন"
-              : "নিয়মিত যত্ন চালিয়ে যান"}
+              : research
+                ? "রক্ত পরীক্ষায় নিশ্চিত করুন"
+                : "নিয়মিত যত্ন চালিয়ে যান"}
         </span>
         <strong className="numeric">{result.value}</strong>
         <h2>{result.summary}</h2>
@@ -46,9 +62,9 @@ export function ResultView({
       {result.module === "anemia" && (
         <div className="severity-scale">
           <div>
-            <span>&lt;{store.active.weeks ? 7 : 8}.0</span>
-            <span>&lt;{anemiaThreshold(store.active.weeks).toFixed(1)}</span>
-            <span>≥{anemiaThreshold(store.active.weeks).toFixed(1)}</span>
+            <span>&lt;{urgentThreshold(weeks)}.0</span>
+            <span>&lt;{anemiaThreshold(weeks).toFixed(1)}</span>
+            <span>≥{anemiaThreshold(weeks).toFixed(1)}</span>
           </div>
           <div className="scale-track">
             <i className={result.severity === "red" ? "active" : ""} />
@@ -69,6 +85,48 @@ export function ResultView({
             </span>
           </div>
         </div>
+      )}
+      {result.module === "anemia" && (
+        <>
+          {typeof result.metrics.hb_mae === "number" && (
+            <div className="info-box">
+              <strong className="numeric">
+                Hb ± MAE · {result.metrics.hb_lower}–{result.metrics.hb_upper}{" "}
+                g/dL
+              </strong>
+              <p>
+                যাচাইয়ে গড় পরম ত্রুটি {result.metrics.hb_mae} g/dL। ব্যক্তির প্রকৃত Hb
+                এই সীমার বাইরেও হতে পারে।
+              </p>
+            </div>
+          )}
+          {result.metrics.ida_thal_flag === true && (
+            <p className="info-box">
+              HbE / থ্যালাসেমিয়া স্ক্রিনিংয়ের সংকেত। চোখের ছবি থেকে রক্তস্বল্পতার কারণ
+              জানা যায় না।
+            </p>
+          )}
+          {result.metrics.possible_icterus === true && (
+            <p className="info-box">
+              চোখের সাদা অংশ হলদে দেখাচ্ছে। রঙ পরিবর্তন করা হয়নি। এটি জন্ডিসের
+              নির্ণয় নয়।
+            </p>
+          )}
+          {result.debug_overlay && (
+            <details className="info-box">
+              <summary>ছবির বিশ্লেষণ দেখুন</summary>
+              <p>
+                সবুজে সাদা অংশ, কমলায় নিচের পাতার ভেতর। নিচে রঙ সংশোধনের আগে ও
+                পরে।
+              </p>
+              <img
+                width="100%"
+                src={result.debug_overlay}
+                alt="চোখের চিহ্নিত অংশ ও রঙের তুলনা"
+              />
+            </details>
+          )}
+        </>
       )}
       {result.module === "breathing" && (
         <div className="clinical-metrics">
