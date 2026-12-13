@@ -1,0 +1,8 @@
+PubMed / NCBI E-utilities & PMC BioC API Usage Notice
+Timestamp: 2026-12-13T00:15:00+06:00
+
+Please review the NCBI/PubMed terms and disclaimers at:
+- https://pubmed.ncbi.nlm.nih.gov/disclaimer/
+- https://www.ncbi.nlm.nih.gov/home/about/policies/
+
+Always check the individual license and copyright terms of every retrieved paper before redistribution or reuse.

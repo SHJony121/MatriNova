@@ -1,0 +1,97 @@
+{
+  "n_windows": 7494,
+  "n_cases": 1875,
+  "n_unique_subjects": 1832,
+  "avg_windows_per_case": 4.0,
+  "vitaldb_cv": [
+    {
+      "label": "MW -> Earliest 1-Win PPG-Only",
+      "all": 0.6089,
+      "women": 0.6206,
+      "lt55": 0.6261,
+      "w_lt55": 0.6316
+    },
+    {
+      "label": "MW -> Orig 1-Win PPG-Only",
+      "all": 0.6099,
+      "women": 0.6194,
+      "lt55": 0.6233,
+      "w_lt55": 0.6584
+    },
+    {
+      "label": "MW -> 4-Win Avg PPG-Only",
+      "all": 0.6192,
+      "women": 0.6422,
+      "lt55": 0.618,
+      "w_lt55": 0.6607
+    },
+    {
+      "label": "MW -> Earliest 1-Win Fusion",
+      "all": 0.6762,
+      "women": 0.7096,
+      "lt55": 0.733,
+      "w_lt55": 0.7275
+    },
+    {
+      "label": "MW -> Orig 1-Win Fusion",
+      "all": 0.6784,
+      "women": 0.7096,
+      "lt55": 0.7433,
+      "w_lt55": 0.753
+    },
+    {
+      "label": "MW -> 4-Win Avg Fusion",
+      "all": 0.6777,
+      "women": 0.7126,
+      "lt55": 0.7394,
+      "w_lt55": 0.7512
+    }
+  ],
+  "ppgbp_zeroshot": {
+    "ppg_morph_logreg": {
+      "auroc": 0.5323,
+      "auprc": 0.2139,
+      "brier": 0.214,
+      "sens_at_youden": 0.2632,
+      "spec_at_youden": 0.8453,
+      "opt_threshold": 0.5287
+    },
+    "ppg_morph_lgbm": {
+      "auroc": 0.4892,
+      "auprc": 0.1941,
+      "brier": 0.2314,
+      "sens_at_youden": 0.1842,
+      "spec_at_youden": 0.9006,
+      "opt_threshold": 0.5773
+    },
+    "ppg_papagei_s": {
+      "auroc": 0.5004,
+      "auprc": 0.1731,
+      "brier": 0.3582,
+      "sens_at_youden": 0.7632,
+      "spec_at_youden": 0.3646,
+      "opt_threshold": 0.6157
+    },
+    "ppg_only_ensemble": {
+      "auroc": 0.5122,
+      "auprc": 0.2029,
+      "brier": 0.2471,
+      "sens_at_youden": 0.6579,
+      "spec_at_youden": 0.4254,
+      "opt_threshold": 0.4635
+    },
+    "fusion_full_multimodal": {
+      "auroc": 0.5439,
+      "auprc": 0.2306,
+      "brier": 0.275,
+      "sens_at_youden": 0.8684,
+      "spec_at_youden": 0.3757,
+      "opt_threshold": 0.4333
+    }
+  },
+  "components_win0": {
+    "ppg_only_logreg": 0.6068,
+    "ppg_only_lgbm": 0.6083,
+    "ppg_only_papagei_s": 0.568
+  }
+}

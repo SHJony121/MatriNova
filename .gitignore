@@ -14,3 +14,9 @@ backend/results/
 backend/models/
 backend/private/
 .ruff_cache/
+
+# Raw datasets & large caches (never commit)
+data/
+outputs/v3_single_window_backup/
+outputs/projahnmo_progress.jsonl
+
