@@ -1,0 +1,348 @@
+{
+  "model_type": "lightgbm",
+  "version": "eye-v1-lightgbm-9022c66d25da",
+  "datasets": [
+    "EYES-DEFY-ANEMIA"
+  ],
+  "population": "India and Italy, pregnancy status unknown",
+  "maternal_validation": false,
+  "formats": [
+    "image/jpeg",
+    "image/webp",
+    "image/png"
+  ],
+  "features": [
+    "ei_mean",
+    "ei_std",
+    "ei_p25",
+    "ei_median",
+    "ei_p75",
+    "lab_l_mean",
+    "lab_l_std",
+    "lab_l_p25",
+    "lab_l_median",
+    "lab_l_p75",
+    "lab_a_mean",
+    "lab_a_std",
+    "lab_a_p25",
+    "lab_a_median",
+    "lab_a_p75",
+    "lab_b_mean",
+    "lab_b_std",
+    "lab_b_p25",
+    "lab_b_median",
+    "lab_b_p75",
+    "lab_ratio_mean",
+    "lab_ratio_std",
+    "lab_ratio_p25",
+    "lab_ratio_median",
+    "lab_ratio_p75",
+    "red_chroma_mean",
+    "red_chroma_std",
+    "red_chroma_p25",
+    "red_chroma_median",
+    "red_chroma_p75",
+    "hhr",
+    "sclera_r",
+    "sclera_g",
+    "sclera_b",
+    "sclera_lab_b",
+    "possible_icterus"
+  ],
+  "preprocessing": {
+    "pipeline": "eye-v1",
+    "quality": {
+      "min_side": 240,
+      "max_side": 960,
+      "dark": 40,
+      "bright": 229,
+      "min_focus": 12,
+      "min_sclera": 350,
+      "min_lid": 400,
+      "min_area_fraction": 0.004,
+      "max_gain": 1.45,
+      "yellow_b": 18
+    },
+    "dataset": "EYES-DEFY-ANEMIA",
+    "hue_cutoff": 0.95,
+    "cnn": true,
+    "rows": 180,
+    "feature_sha256": "9022c66d25da43a8314df5125740863388e39bf06a09bca4f199ddab0bf77870"
+  },
+  "training": {
+    "boosting_type": "gbdt",
+    "class_weight": null,
+    "colsample_bytree": 1.0,
+    "importance_type": "split",
+    "learning_rate": 0.035,
+    "max_depth": -1,
+    "min_child_samples": 10,
+    "min_child_weight": 0.001,
+    "min_split_gain": 0.0,
+    "n_estimators": 90,
+    "n_jobs": 1,
+    "num_leaves": 7,
+    "objective": null,
+    "random_state": 42,
+    "reg_alpha": 0.0,
+    "reg_lambda": 0.0,
+    "subsample": 1.0,
+    "subsample_for_bin": 200000,
+    "subsample_freq": 0,
+    "verbosity": -1,
+    "deterministic": true,
+    "force_col_wise": true
+  },
+  "packages": {
+    "scikit-learn": "1.9.1",
+    "numpy": "1.26.4",
+    "lightgbm": "4.7.0",
+    "torch": "2.14.0",
+    "torchvision": "0.29.2",
+    "mediapipe": "0.10.21",
+    "opencv-contrib-python": "4.11.0.86",
+    "scipy": "1.13.1",
+    "Pillow": "11.3.0"
+  },
+  "cv": {
+    "method": "Hb quintiles",
+    "folds": [
+      {
+        "fold": 1,
+        "train_groups": 143,
+        "test_groups": 36,
+        "shared_groups": 0
+      },
+      {
+        "fold": 2,
+        "train_groups": 143,
+        "test_groups": 36,
+        "shared_groups": 0
+      },
+      {
+        "fold": 3,
+        "train_groups": 144,
+        "test_groups": 35,
+        "shared_groups": 0
+      },
+      {
+        "fold": 4,
+        "train_groups": 143,
+        "test_groups": 36,
+        "shared_groups": 0
+      },
+      {
+        "fold": 5,
+        "train_groups": 143,
+        "test_groups": 36,
+        "shared_groups": 0
+      }
+    ],
+    "selection": "minimum pooled out-of-fold MAE",
+    "candidates": {
+      "ei": 1.6664402921014707,
+      "ei_lab": 1.476264401812253,
+      "ei_lab_hhr": 1.4776314489486493,
+      "ridge": 1.3157380396001221,
+      "lightgbm": 1.2535041737096493,
+      "cnn": 1.7713392783481,
+      "hybrid": 1.560056318475211
+    }
+  },
+  "mae": 1.2535041737096493,
+  "metrics": {
+    "n": 179,
+    "mae": 1.2535041737096493,
+    "rmse": 1.6184779909122642,
+    "r2": 0.5269424420560662,
+    "classification": {
+      "lt7": {
+        "accuracy": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "sensitivity": null,
+        "specificity": 1.0,
+        "roc_auc": null,
+        "confusion_matrix": [
+          [
+            179,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "report": {
+          "negative": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 179.0
+          },
+          "positive": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "accuracy": 1.0,
+          "macro avg": {
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1-score": 0.5,
+            "support": 179.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 179.0
+          }
+        }
+      },
+      "lt9": {
+        "accuracy": 0.9217877094972067,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "sensitivity": 0.0,
+        "specificity": 1.0,
+        "roc_auc": 0.8142857142857143,
+        "confusion_matrix": [
+          [
+            165,
+            0
+          ],
+          [
+            14,
+            0
+          ]
+        ],
+        "report": {
+          "negative": {
+            "precision": 0.9217877094972067,
+            "recall": 1.0,
+            "f1-score": 0.9593023255813954,
+            "support": 165.0
+          },
+          "positive": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 14.0
+          },
+          "accuracy": 0.9217877094972067,
+          "macro avg": {
+            "precision": 0.46089385474860334,
+            "recall": 0.5,
+            "f1-score": 0.4796511627906977,
+            "support": 179.0
+          },
+          "weighted avg": {
+            "precision": 0.8496925813801067,
+            "recall": 0.9217877094972067,
+            "f1-score": 0.8842730934130182,
+            "support": 179.0
+          }
+        }
+      },
+      "lt11": {
+        "accuracy": 0.8100558659217877,
+        "precision": 0.65625,
+        "recall": 0.4772727272727273,
+        "f1": 0.5526315789473685,
+        "sensitivity": 0.4772727272727273,
+        "specificity": 0.9185185185185185,
+        "roc_auc": 0.8887205387205387,
+        "confusion_matrix": [
+          [
+            124,
+            11
+          ],
+          [
+            23,
+            21
+          ]
+        ],
+        "report": {
+          "negative": {
+            "precision": 0.8435374149659864,
+            "recall": 0.9185185185185185,
+            "f1-score": 0.8794326241134752,
+            "support": 135.0
+          },
+          "positive": {
+            "precision": 0.65625,
+            "recall": 0.4772727272727273,
+            "f1-score": 0.5526315789473685,
+            "support": 44.0
+          },
+          "accuracy": 0.8100558659217877,
+          "macro avg": {
+            "precision": 0.7498937074829932,
+            "recall": 0.6978956228956229,
+            "f1-score": 0.7160321015304218,
+            "support": 179.0
+          },
+          "weighted avg": {
+            "precision": 0.7975002850302132,
+            "recall": 0.8100558659217877,
+            "f1-score": 0.7991016409441528,
+            "support": 179.0
+          }
+        }
+      },
+      "eyes_le10.5": {
+        "accuracy": 0.8379888268156425,
+        "precision": 0.631578947368421,
+        "recall": 0.35294117647058826,
+        "f1": 0.4528301886792453,
+        "sensitivity": 0.35294117647058826,
+        "specificity": 0.9517241379310345,
+        "roc_auc": 0.8868154158215009,
+        "confusion_matrix": [
+          [
+            138,
+            7
+          ],
+          [
+            22,
+            12
+          ]
+        ],
+        "report": {
+          "negative": {
+            "precision": 0.8625,
+            "recall": 0.9517241379310345,
+            "f1-score": 0.9049180327868852,
+            "support": 145.0
+          },
+          "positive": {
+            "precision": 0.631578947368421,
+            "recall": 0.35294117647058826,
+            "f1-score": 0.4528301886792453,
+            "support": 34.0
+          },
+          "accuracy": 0.8379888268156425,
+          "macro avg": {
+            "precision": 0.7470394736842105,
+            "recall": 0.6523326572008113,
+            "f1-score": 0.6788741107330653,
+            "support": 179.0
+          },
+          "weighted avg": {
+            "precision": 0.8186379006174653,
+            "recall": 0.8379888268156425,
+            "f1-score": 0.8190465987105736,
+            "support": 179.0
+          }
+        }
+      }
+    }
+  },
+  "sha256": {
+    "anemia_model.joblib": "11f8b53f25bcd18e3281639ade23e2ee22cf04055b22137d437f9d2667438435"
+  }
+}
