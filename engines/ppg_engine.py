@@ -102,10 +102,12 @@ def _compute_maternal_screening_risk(
     is_pregnant: bool,
     has_hypertension: bool,
     rmssd_ms: float,
+    gluc_z: float = 0.0,
 ) -> tuple[float, list[dict[str, Any]]]:
-    """Fuse VitalDB-trained PPG vascular log-odds with South Asian maternal priors + explainability."""
+    """Fuse VitalDB-trained PPG vascular + glycemic log-odds with South Asian maternal priors."""
     base_logit = math.log(target_prev / (1.0 - target_prev))  # ~ -1.946 at 12.5%
     ppg_contrib = 0.65 * _logit_scalar(p_ppg_ens)
+    gluc_contrib = 0.22 * float(np.clip(gluc_z, -2.5, 2.5))
     age_contrib = 0.055 * (age - 25.0)
     bmi_contrib = 0.13 * (bmi - 21.5)
     fam_contrib = 0.72 if family_diabetes else 0.0
@@ -120,7 +122,15 @@ def _compute_maternal_screening_risk(
 
     total_logit = float(
         np.clip(
-            base_logit + ppg_contrib + age_contrib + bmi_contrib + fam_contrib + htn_contrib + preg_contrib + hrv_contrib,
+            base_logit
+            + ppg_contrib
+            + gluc_contrib
+            + age_contrib
+            + bmi_contrib
+            + fam_contrib
+            + htn_contrib
+            + preg_contrib
+            + hrv_contrib,
             -8.0,
             8.0,
         )
@@ -130,6 +140,7 @@ def _compute_maternal_screening_risk(
     # Structured per-patient explainability (sorted by positive risk contribution)
     raw_drivers = [
         ("PPG Arterial Stiffness", ppg_contrib),
+        ("Glycemic PPG Signature", gluc_contrib),
         ("Low Autonomic HRV", hrv_contrib),
         ("Elevated BMI", bmi_contrib),
         ("Maternal Age", age_contrib),
@@ -312,12 +323,32 @@ def analyze_ppg(
         p_pg = float(bundle["papagei_lr"].predict_proba(emb_512)[0, 1])
         p_ppg_ens = w["lr"] * p_lr + w["lgb"] * p_lgb + w.get("papagei", 0.25) * p_pg
     else:
+        emb_512 = None
         p_pg = p_lr
         denom = w["lr"] + w["lgb"]
         p_ppg_ens = (w["lr"] * p_lr + w["lgb"] * p_lgb) / max(denom, 1e-6)
 
+    # Multi-task continuous glucose auxiliary signature (z-scored from VitalDB training fold)
+    gluc_z = 0.0
+    if emb_512 is not None and "gluc_ppg_ridge" in bundle and "gluc_papagei_ridge" in bundle:
+        if hrv_ok:
+            g_raw = float(
+                0.6 * bundle["gluc_ppg_ridge"].predict(row_ppg)[0]
+                + 0.4 * bundle["gluc_papagei_ridge"].predict(emb_512)[0]
+            )
+            gluc_z = (g_raw - float(bundle["gluc_mu"])) / max(float(bundle["gluc_sd"]), 1e-6)
+        elif "gluc_morph_ridge" in bundle and "gluc_morph_papagei_ridge" in bundle:
+            g_raw = float(
+                0.6 * bundle["gluc_morph_ridge"].predict(row_morph)[0]
+                + 0.4 * bundle["gluc_morph_papagei_ridge"].predict(emb_512)[0]
+            )
+            gluc_z = (g_raw - float(bundle["gluc_morph_mu"])) / max(float(bundle["gluc_morph_sd"]), 1e-6)
+
     # Stage 2: Hospital-validated VitalDB meta-fusion (audit score) + South Asian Maternal Calibration
-    z_meta = np.array([[_logit_scalar(p_ppg_ens), age_val, bmi_val, sex_m, htn_val]], dtype=np.float64)
+    if bundle.get("female_focused_meta"):
+        z_meta = np.array([[_logit_scalar(p_ppg_ens), gluc_z, age_val, bmi_val, htn_val]], dtype=np.float64)
+    else:
+        z_meta = np.array([[_logit_scalar(p_ppg_ens), age_val, bmi_val, sex_m, htn_val]], dtype=np.float64)
     p_bal = float(meta_model.predict_proba(z_meta)[0, 1])
 
     p_risk, risk_drivers = _compute_maternal_screening_risk(
@@ -329,6 +360,7 @@ def analyze_ppg(
         is_pregnant=bool(is_pregnant),
         has_hypertension=bool(has_hypertension),
         rmssd_ms=float(rmssd_raw),
+        gluc_z=gluc_z,
     )
     risk_pct = round(p_risk * 100.0, 1)
 
@@ -353,7 +385,7 @@ def analyze_ppg(
             f"Elevated diabetes/GDM risk from 30s fingertip PPG ({pulse_label}, HR {hr_val} BPM, "
             f"HRV {hrv_display} ms; primary drivers: {top_driver_str}). Screening risk only — confirm via lab testing."
         )
-    elif p_risk >= 0.18:
+    elif p_risk >= 0.16:
         severity = "yellow"
         risk_tier = "Moderate"
         value_str = f"Moderate Risk ({risk_pct:.0f}%)"
@@ -408,12 +440,14 @@ def analyze_ppg(
             "family_diabetes": bool(family_diabetes),
             "anemia_or_hbe_flag": bool(anemia_or_hbe_flag),
             "ogtt_override_active": must_use_ogtt,
+            "model_version": str(bundle.get("version", "3.1.0")),
             "ppg_vascular_score_pct": round(p_ppg_ens * 100.0, 1),
             "risk_drivers": risk_drivers,
             "model_components": {
                 "apg_logreg": round(p_lr, 4),
                 "apg_lgbm": round(p_lgb, 4),
                 "papagei_s": round(p_pg, 4),
+                "gluc_aux_z": round(float(gluc_z), 3),
                 "ppg_ensemble": round(p_ppg_ens, 4),
                 "hospital_meta_bal": round(p_bal, 4),
                 "calibrated_risk": round(p_risk, 4),
