@@ -40,7 +40,7 @@ res = analyze_ppg(
 ## 2. Engine 3 — Zero-Shot Infant Breathing & Chest Indrawing (`engines/breathing_engine.py`)
 
 - **Method (Zero-Shot Classical CV + DSP, no ML training):**
-  - Dense Farneback optical flow + outer-border handheld camera-shake subtraction + shared-SVD respiratory axis + balanced mechanical-power Welch PSD (`f * P_disp(f)` coarse + untitled `P_disp` refinement) + Hilbert thoraco-abdominal phase angle (`θ` for chest indrawing) + `>15s` apnea detector + WHO IMCI age cutoffs (`<2m: 60`, `2–11m: 50`, `12–59m: 40 BPM`).
+  - Dense Farneback optical flow (`target_h=180` default for fast <15s API latency on 30s mobile clips) + outer-border handheld camera-shake subtraction + shared-SVD respiratory axis + balanced mechanical-power Welch PSD (`f * P_disp(f)` coarse + untitled `P_disp` refinement) + Hilbert thoraco-abdominal phase angle (`θ` for chest indrawing) + `>15s` apnea detector + apnea-safe `SQI >= 85` retake gate (`MIN_RELIABLE_SQI = 85`, preserving red apnea alerts) + WHO IMCI age cutoffs (`<2m: 60`, `2–11m: 50`, `12–59m: 40 BPM`).
 - **Bangladesh Projahnmo Validation (`outputs/projahnmo_benchmark.json`, `outputs/projahnmo_validation_plot.png`):**
   - Evaluated zero-shot on **323 readable Bangladeshi pediatric videos** (`332` in Mendeley `72dd3rkttf/2`; `9` truncated `moov atom` files skipped) across 3 facilities:
     - **All Readable (`N=323`):** `MAE = 3.65 BPM`, `MedAE = 1.28 BPM`, `r = 0.854`, WHO Fast-Breathing **Acc `90.7%` (Sens `91.4%` / Spec `90.5%`)**.

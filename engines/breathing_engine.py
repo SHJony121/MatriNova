@@ -28,6 +28,9 @@ from engines.video_timing import measured_fps
 RESP_LOW_HZ = 0.25
 RESP_HIGH_HZ = 1.80
 
+# Projahnmo (N=323): SQI >= 85 retains 91.6%, lifts WHO Sens 91.4%->97.0%, MAE 3.65->2.48 BPM
+MIN_RELIABLE_SQI = 85
+
 # Default normalized ROIs (x1, y1, x2, y2) matching MatriNova viewfinder framing
 DEFAULT_CHEST_ROI = (0.25, 0.22, 0.75, 0.48)
 DEFAULT_ABDOMEN_ROI = (0.25, 0.52, 0.75, 0.78)
@@ -587,7 +590,7 @@ def extract_video_flow_features(
     chest_roi: tuple[float, float, float, float] | None = None,
     abdomen_roi: tuple[float, float, float, float] | None = None,
     collect_grid: bool = True,
-    target_h: int = 240,
+    target_h: int = 180,
 ) -> dict[str, Any]:
     """Decode video once at ~15 Hz, run dense Farneback optical flow, and extract ROI velocities.
 
@@ -848,7 +851,8 @@ def analyze_from_velocities(
     fast_breathing = rr_rounded >= threshold
 
     # Determine severity & Bangla clinical copy matching MatriNova frontend
-    if sqi_rounded < 45 or valid_duration_s < 8.0 or rr_rounded == 0:
+    # Note: keep >15s apnea alerts red even if silence lowers spectral SQI
+    if (not apnea_detected and (sqi_rounded < MIN_RELIABLE_SQI or rr_rounded == 0)) or valid_duration_s < 8.0:
         severity = "yellow"
         value = "Retake Needed"
         summary = "ভিডিও স্পষ্ট নয় — পুনরায় স্ক্যান করুন"
@@ -954,7 +958,7 @@ def analyze_breathing(
     abdomen_roi: tuple[float, float, float, float] | None = None,
     auto_roi: bool = False,
     save_plot_path: str | None = None,
-    target_h: int = 240,
+    target_h: int = 180,
 ) -> dict[str, Any]:
     """Analyze infant torso video for respiratory rate, chest indrawing, I:E, and apnea.
 

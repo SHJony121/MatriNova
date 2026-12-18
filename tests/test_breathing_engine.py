@@ -13,7 +13,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from engines.breathing_engine import analyze_breathing, who_fast_breathing_cutoff
+from engines.breathing_engine import (
+    MIN_RELIABLE_SQI,
+    analyze_breathing,
+    analyze_from_velocities,
+    who_fast_breathing_cutoff,
+)
 
 
 def _asymmetric_breath_wave(
@@ -204,3 +209,20 @@ def test_apnea_pause_over_15_seconds(tmp_path: pathlib.Path) -> None:
     assert res["details"]["apnea_detected"] is True
     assert res["details"]["longest_pause_s"] >= 15.0
     assert res["severity"] == "red"
+
+
+def test_low_sqi_triggers_retake_needed() -> None:
+    rng = np.random.default_rng(7)
+    n = 450  # 30s at 15 Hz
+    chest_vel = rng.normal(0.0, 2.0, size=(n, 2))
+    abd_vel = rng.normal(0.0, 2.0, size=(n, 2))
+    bg_shake = np.zeros(n, dtype=np.float64)
+    disp = rng.uniform(0.05, 0.25, size=n)
+
+    res = analyze_from_velocities(chest_vel, abd_vel, bg_shake, disp, fps=15.0, baby_age_months=4.0)
+    _assert_frontend_schema(res)
+
+    assert res["metrics"]["sqi"] < MIN_RELIABLE_SQI
+    assert res["details"]["apnea_detected"] is False
+    assert res["value"] == "Retake Needed"
+    assert res["severity"] == "yellow"
