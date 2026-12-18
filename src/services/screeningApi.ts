@@ -215,16 +215,14 @@ export function createScreeningService(
         );
       }
       if (!response.ok) {
-        if (module === "anemia") {
-          let detail;
-          try {
-            detail = (await response.json()).detail;
-          } catch {
-            // A gateway may return plain text or HTML.
-          }
-          if (typeof detail?.message === "string")
-            throw new Error(`${detail.message} (${response.status})`);
+        let detail;
+        try {
+          detail = (await response.json()).detail;
+        } catch {
+          // A gateway may return plain text or HTML.
         }
+        if (typeof detail?.message === "string")
+          throw new Error(`${detail.message} (${response.status})`);
         throw new Error(`বিশ্লেষণ ব্যর্থ (${response.status})। আবার চেষ্টা করুন।`);
       }
       const result = await response.json().catch(() => null);
@@ -254,8 +252,14 @@ export function createScreeningService(
             ) ||
             !Number.isFinite(result.metrics.hb) ||
             result.metrics.hb <= 0 ||
+            (result.metrics.referral_cutoff !== undefined &&
+              typeof result.metrics.referral_cutoff !== "number") ||
             result.severity !==
-              anemiaSeverity(result.metrics.hb, input.patient.weeks) ||
+              anemiaSeverity(
+                result.metrics.hb,
+                input.patient.weeks,
+                result.metrics.referral_cutoff,
+              ) ||
             Number.parseFloat(result.value) !== result.metrics.hb ||
             (result.metrics.hb_mae !== undefined &&
               (!Number.isFinite(result.metrics.hb_mae) ||

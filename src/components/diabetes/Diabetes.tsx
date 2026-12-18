@@ -35,6 +35,16 @@ export function Diabetes() {
     }));
   }, [store.active.id, store.active.age, store.active.weeks]);
 
+  // HbA1c is unreliable with anemia or HbE, so the latest live anemia screening
+  // decides which confirmatory test the engine may recommend.
+  const lastAnemia = store.screenings.find(
+    (s) => s.patientId === store.active.id && s.module === "anemia" && !s.demo,
+  );
+  const anemia_or_hbe =
+    lastAnemia !== undefined &&
+    (lastAnemia.severity !== "green" ||
+      lastAnemia.metrics.ida_thal_flag === true);
+
   return (
     <>
       <PageTitle
@@ -129,7 +139,12 @@ export function Diabetes() {
                   try {
                     const r = await analyze(
                       "diabetes",
-                      { patient: store.active, answers, media, waveform },
+                      {
+                        patient: store.active,
+                        answers: { ...answers, anemia_or_hbe },
+                        media,
+                        waveform,
+                      },
                       store.demo,
                     );
                     if (alive.current) {

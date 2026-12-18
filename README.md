@@ -2,13 +2,21 @@
 
 An offline-first, mobile maternal and infant screening prototype for community health workers in Bangladesh. The frontend uses React 19, TypeScript, Vite, React Router, plain CSS tokens, native IndexedDB, and the Web Speech API. Fonts are bundled locally.
 
-The [research anemia backend](backend/README.md) runs locally with FastAPI. Read the [implementation and evaluation report](backend/REPORT.md) before use. **Do not use it for clinical triage.** The experimental model missed every held-out Hb below 9 g/dL at that cutoff. Pregnancy performance is unknown.
+The [research anemia backend](backend/README.md) runs locally with FastAPI. Read the [implementation and evaluation report](backend/REPORT.md) before use. **Do not use it for clinical triage.** In held-out tests the experimental model missed 6 of 44 people with Hb below 11 g/dL, including 3 of 14 below 9. Pregnancy performance is unknown.
 
 ## Run
 
 ```sh
 npm install
 npm run dev
+```
+
+Live analysis needs two Python services, each with its own environment because MediaPipe requires NumPy 1.x and the engines require 2.x. See the [anemia service](backend/README.md#run-locally) for port 8000. Diabetes and breathing run on port 8001:
+
+```powershell
+py -3.11 -m venv .venv-engines
+.\.venv-engines\Scripts\python.exe -m pip install -r requirements-engines.txt
+.\.venv-engines\Scripts\python.exe -m uvicorn engines.api:app --host 127.0.0.1 --port 8001
 ```
 
 For installable PWA / offline testing:
@@ -54,7 +62,7 @@ In demo mode, waveform, Hb, HR, HRV, phase, and breathing outputs are **syntheti
 
 Live mode records media and sends it to an external analysis service. Browser frame checks provide only heuristic brightness, edge contrast and motion gates. The raw graph is an intensity visualization, **not validated PPG extraction or chest-motion tracking**. No client-side ML, calibrated Hb estimation, sclera normalization, glucose measurement, HRV analysis, indrawing detector, or apnea alarm is claimed. Live clinical readings remain unavailable until the backend returns them. Failed requests never fall back silently to demo data.
 
-Set `VITE_API_BASE_URL` in `.env.local` (see `.env.example`). Empty means same-origin. Vite dev and preview proxy only the anemia endpoint to 127.0.0.1 port 8000. Production needs a reverse proxy or an explicitly allowed frontend origin. Diabetes and breathing still require their own services.
+Set `VITE_API_BASE_URL` in `.env.local` (see `.env.example`). Empty means same-origin. Vite dev and preview proxy anemia to 127.0.0.1 port 8000, and diabetes and breathing to port 8001. Production needs a reverse proxy or an explicitly allowed frontend origin (`ANEMIA_ORIGINS`, `ENGINE_ORIGINS`).
 
 | Module    | Endpoint                      |
 | --------- | ----------------------------- |
@@ -65,7 +73,7 @@ Set `VITE_API_BASE_URL` in `.env.local` (see `.env.example`). Empty means same-o
 Multipart request fields:
 
 - `media`: captured image or video Blob, preserving its MIME type.
-- `context` contains `patient` and `answers`. Anemia sends only pregnancy weeks, the three answers and an optional overlay request. Other modules retain their existing context.
+- `context` contains `patient` and `answers`. Anemia sends only pregnancy weeks, the three answers and an optional overlay request. Other modules retain their existing context; diabetes adds `anemia_or_hbe` from the latest saved live anemia result. Unusable captures return an error with `detail.message`, never a reading.
 
 Expected JSON response:
 

@@ -1,6 +1,6 @@
 # MatriNova — Engine 2 (Diabetes PPG) & Engine 3 (Baby Breathing) Handoff
 
-This document summarizes the standalone **Section 2** and **Section 3** AI/DSP engines, trained models, verified benchmarks, and exact Python interfaces so teammates and AI agents can inspect, improve, or wire them into `backend/app/main.py` later.
+This document summarizes the standalone **Section 2** and **Section 3** AI/DSP engines, trained models, verified benchmarks, and exact Python interfaces so teammates and AI agents can inspect and improve them. `engines/api.py` serves both on port 8001, separately from `backend/app/main.py` because the two need different NumPy versions.
 
 > **Note:** Raw datasets (`data/`) are gitignored (5.8 GB Projahnmo videos + VitalDB + PPG-BP + AIR-400) due to GitHub file size limits. Every dataset can be reproduced using the scripts in `ml/`.
 

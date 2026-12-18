@@ -14,6 +14,7 @@ from ..config import HUE_CUTOFF, MODEL_DIR, PIPELINE, QUALITY
 from ..training.models import CANDIDATES, columns, predict
 from .embeddings import Encoder
 from .image_quality import ScreeningError
+from .lid_finder import FILE, LidFinder, live_finder
 from .preprocessing import Prepared
 
 
@@ -38,9 +39,10 @@ def _load(directory: Path, metadata_bytes: bytes, artifact_times: tuple):
         or config["quality"] != vars(QUALITY)
         or config["hue_cutoff"] != HUE_CUTOFF
         or not 0 <= meta["mae"] < math.inf
+        or not 0 < meta["screening"]["cutoff"] < math.inf
     ):
         raise unavailable()
-    for file in ["anemia_model.joblib"] + (["encoder.pt"] if neural else []):
+    for file in ["anemia_model.joblib", FILE] + (["encoder.pt"] if neural else []):
         if (
             hashlib.sha256((directory / file).read_bytes()).hexdigest()
             != meta["sha256"][file]
@@ -52,6 +54,13 @@ def _load(directory: Path, metadata_bytes: bytes, artifact_times: tuple):
     return model, meta, encoder
 
 
+def load_finder(directory: Path = MODEL_DIR) -> LidFinder:
+    try:
+        return live_finder(directory)
+    except Exception as exc:
+        raise unavailable() from exc
+
+
 def estimate(p: Prepared, directory: Path = MODEL_DIR) -> tuple[float, dict]:
     try:
         # Invalidate the cache if an operator removes or replaces a checkpoint.
@@ -60,6 +69,7 @@ def estimate(p: Prepared, directory: Path = MODEL_DIR) -> tuple[float, dict]:
             directory / "encoder.pt",
         )
         times = (
+            (directory / FILE).stat().st_mtime_ns,
             model_path.stat().st_mtime_ns,
             encoder_path.stat().st_mtime_ns if encoder_path.exists() else None,
         )
@@ -67,9 +77,10 @@ def estimate(p: Prepared, directory: Path = MODEL_DIR) -> tuple[float, dict]:
             directory, (directory / "model_metadata.json").read_bytes(), times
         )
         name = meta["model_type"]
-        if columns(name, list(p.features), 576 if encoder else 0) != meta["features"]:
+        names = columns(name, list(p.features), 576 if encoder else 0)
+        if names != meta["features"]:
             raise unavailable()
-        data = list(p.features.values()) if name != "cnn" else []
+        data = [p.features[k] for k in names if k in p.features]
         if encoder:
             data.extend(encoder.embed([p.crop()])[0])
         hb = float(predict(model, np.array([data], dtype=float), name)[0])

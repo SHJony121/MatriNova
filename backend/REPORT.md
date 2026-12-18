@@ -1,8 +1,56 @@
 # MatriNova implementation and evaluation report
 
-13 December 2026 · Research build `eye-v1-lightgbm-9022c66d25da`
+16 December 2026 · Research build `eye-v3-blend-c35d768c73ef`. The sections from [What changed](#what-changed) onward describe the 13 December build `eye-v1-lightgbm-9022c66d25da` and are kept for comparison.
 
-**Do not use this model to triage patients.** At the 9 g/dL cutoff it missed every one of the 14 low-Hb cases in the held-out folds. At 11 g/dL it missed 23 of 44. No measured Hb was below 7 g/dL. There is no evidence here that the engine can detect urgent cases, distinguish anemia causes or safely rule out anemia during pregnancy.
+**Do not use this model to triage patients.** In nested validation it still missed 6 of 44 people with Hb below 11, including 3 of 14 below 9, and asked 41 of 135 people without anemia to take a blood test. No measured Hb was below 7 g/dL. There is no evidence here that the engine can detect urgent cases, distinguish anemia causes or safely rule out anemia during pregnancy.
+
+## Version 3: learned eyelid finder and blended model
+
+**What.** A small network (MobileNetV3-Small encoder, U-Net decoder, `anemia/lid_finder.py`) now outlines the inner lower eyelid. It was trained on the 218 manual EYES outlines and never sees Hb. The earlier rules still decide whether a photo is usable and find the sclera, so the same 38 photos are rejected as before. Hb is the average of the tint-trained SVR and a LightGBM fitted on the photos as taken, both on 67 colors.
+
+**Fair testing.** Training colors come from five cross-fitted copies of the network, so nobody's colors come from a copy that saw their outline. The app uses one further copy trained on all 218, which has no held-out score of its own. Mean held-out IoU of the network is 0.72 before the edge is trimmed. The trimmed strip used for color scores 0.69, against 0.41 for the rules.
+
+**Compared with v2.** Same 179 people, ten random five-fold splits, nested cutoffs:
+
+| Mean of ten splits | v2 | v3 |
+| --- | ---: | ---: |
+| Anemic found, of 44 | 38.5 | **39.9** |
+| Healthy cleared, of 135 | 94.2 | **96.5** |
+| MAE, normal light | 1.312 | **1.231** |
+| MAE, simulated light | 1.399 | **1.379** |
+| AUC below 11 | 0.867 | **0.906** |
+
+The MAE change is -0.08 g/dL with a 95% bootstrap interval of -0.18 to +0.01, so a small part of the plausible range is no improvement. The simulated-light change is well within chance. On the single reference split v3 finds 38/44 and clears 94/135, against 39/44 and 92/135 for v2.
+
+With a country held out from the Hb model, MAE is 1.40 for India (v2 2.26) and 1.51 for Italy (v2 1.70). AUC rises for Italy (0.90 to 0.96) and falls for India (0.86 to 0.80). The eyelid network had seen outlines from both countries, so these are slightly generous.
+
+**Selection.** Candidates are scored on ten random splits by the mean of normal-light and simulated-light MAE. Models within 0.03 g/dL count as tied and the higher AUC wins. LightGBM alone scored 1.294 and the blend 1.313, a tie that the blend won on AUC (0.868 against 0.862, averaged over all lights). The tie rule was added after seeing that LightGBM had the lower error, so treat the choice between those two as a judgment call. The referral cutoff is now **12.5**.
+
+## Version 2: light-robust model and referral cutoff
+
+**Why.** Every EYES photo was lit by the same LED. When the stored photos were recolored to imitate other light, Ridge on original colors went from 1.25 to more than 2.3 g/dL MAE under a warm or cool cast. The v1 LightGBM was steadier, but its rule (estimate below 11) found only 5% of anemic people in the worst simulated light.
+
+**What.** An SVR sees the lid colors both before and after white balance (67 variables). It trains on each photo plus eight copies with random color casts of about 10% and exposure changes (`training/tint.py`). Copies stay in their person's fold. `evaluate` now selects the lowest held-out MAE averaged over normal and simulated light.
+
+| Model, same five folds | MAE, normal light | MAE across light |
+| --- | ---: | ---: |
+| Ridge | 1.316 | 1.768 |
+| LightGBM (v1) | **1.254** | 1.458 |
+| **SVR, tint trained (v2)** | 1.339 | **1.392** |
+
+The Hb number itself is slightly less accurate in LED light than v1 (RMSE 1.737, R² 0.455, AUC below 11 0.876). Country transfer is still poor: MAE 2.26 for India and 1.70 for Italy when that country is held out.
+
+**Referral cutoff.** Estimates shrink toward the average, so anemic people often land just above 11. The app now recommends a CBC below **12.6 g/dL**, chosen to find 85% of people with Hb below 11 (`training/screening_cutoff.py`). It only widens the yellow tier. The urgent tier is unchanged. In the nested check, neither a person's model nor their cutoff saw that person:
+
+| Nested result | Anemic found | Healthy cleared |
+| --- | ---: | ---: |
+| v1 LightGBM, below 11 | 21/44 (48%) | 124/135 (92%) |
+| **v2, learned cutoff** | **39/44 (89%)** | **92/135 (68%)** |
+| v2, India only | 31/33 | 15/48 |
+| v2, Italy only | 8/11 | 77/87 |
+| v2, simulated light, mean of eight | 84% | 70% |
+
+Most of the gain in anemic people found comes from the cutoff, and more healthy people are sent for a test in exchange. The sensitivity is measured on 44 anemic people, and the model family was picked on the same data, so expect somewhat worse results on new patients. Simulated casts are not a substitute for real phone photos.
 
 ## What changed
 

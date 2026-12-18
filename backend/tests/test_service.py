@@ -36,6 +36,19 @@ def test_tiers(weeks, hb, expected):
     assert screening(hb, Answers(**ANSWERS), weeks)["severity"] == expected
 
 
+def test_referral_cutoff_only_widens():
+    answers = Answers(**ANSWERS)
+    near = screening(11.4, answers, 20, referral_cutoff=11.8)
+    assert near["severity"] == "yellow" and near["labs"] == ["CBC"]
+    assert not near["metrics"]["ida_thal_flag"]
+    assert screening(11.8, answers, 20, referral_cutoff=11.8)["severity"] == "green"
+    assert screening(10.9, answers, 20, referral_cutoff=9)["severity"] == "yellow"
+    assert screening(11.9, answers, 0, referral_cutoff=11.8)["severity"] == "yellow"
+    assert screening(6.9, answers, 20, referral_cutoff=11.8)["severity"] == "red"
+    with pytest.raises(ValueError):
+        screening(11, answers, 20, referral_cutoff=float("nan"))
+
+
 @pytest.mark.parametrize("iron,pallor,family", product([False, True], repeat=3))
 def test_three_questions(iron, pallor, family):
     answers = Answers(iron=iron, pallor=pallor, family=family)
@@ -120,6 +133,10 @@ def test_real_model_api(tmp_path, monkeypatch):
         assert data["metrics"]["hb_mae"] == round(
             json.loads((MODEL_DIR / "model_metadata.json").read_text())["mae"], 2
         )
+        cutoff = json.loads((MODEL_DIR / "model_metadata.json").read_text())[
+            "screening"
+        ]["cutoff"]
+        assert data["metrics"]["referral_cutoff"] == max(11, cutoff)
         jpeg = base64.b64decode(data["debug_overlay"].split(",")[1])
         assert Image.open(BytesIO(jpeg)).size == (640, 798)
         assert [p.name for p in tmp_path.glob("*/*")] == ["features.json"]

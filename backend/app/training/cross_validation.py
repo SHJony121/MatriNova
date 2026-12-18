@@ -2,7 +2,9 @@ import numpy as np
 from sklearn.model_selection import GroupKFold, StratifiedGroupKFold
 
 
-def patient_folds(hb: np.ndarray, groups: np.ndarray, cohorts: np.ndarray):
+def patient_folds(
+    hb: np.ndarray, groups: np.ndarray, cohorts: np.ndarray, seed: int = 42
+):
     if (
         len(hb) != len(groups)
         or not np.isfinite(hb).all()
@@ -26,7 +28,7 @@ def patient_folds(hb: np.ndarray, groups: np.ndarray, cohorts: np.ndarray):
         if len(np.unique(target)) > 1 and all(
             len(set(groups[target == v])) >= 5 for v in np.unique(target)
         ):
-            splitter = StratifiedGroupKFold(5, shuffle=True, random_state=42)
+            splitter = StratifiedGroupKFold(5, shuffle=True, random_state=seed)
             break
     else:
         splitter, method = GroupKFold(5), "GroupKFold (too few patients per Hb stratum)"

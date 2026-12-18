@@ -20,6 +20,8 @@ import cv2
 import numpy as np
 from scipy import signal, stats
 
+from engines.video_timing import measured_fps
+
 TARGET_FS = 30.0
 BEAT_LEN = 64
 
@@ -72,9 +74,7 @@ def extract_ppg_from_video(video_path: str) -> dict[str, Any]:
     if not cap.isOpened():
         raise ValueError(f"Unable to open video: {video_path}")
 
-    raw_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
-    if raw_fps < 10.0 or raw_fps > 120.0:
-        raw_fps = 30.0
+    raw_fps = measured_fps(video_path, 10.0, 120.0)
 
     r_means: list[float] = []
     g_means: list[float] = []

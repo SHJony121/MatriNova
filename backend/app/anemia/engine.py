@@ -8,7 +8,7 @@ from ..config import PRIVATE_DIR
 from ..schemas import Answers, Patient
 from .clinical_rules import screening
 from .image_quality import read_image
-from .inference import estimate
+from .inference import estimate, load_finder
 from .preprocessing import prepare
 from .visualization import render
 
@@ -29,7 +29,7 @@ def analyze_anemia(
     weeks = (
         Patient(weeks=pregnancy_weeks).weeks if pregnancy_weeks is not None else None
     )
-    p = prepare(read_image(image_path, mime))
+    p = prepare(read_image(image_path, mime), load_finder())
     folder = PRIVATE_DIR / uuid4().hex
     folder.mkdir(mode=0o700, parents=True)
     (folder / "features.json").write_text(json.dumps(p.features, allow_nan=False))
@@ -43,7 +43,13 @@ def analyze_anemia(
     # One display precision for both the rule and the number seen by the worker.
     hb = round(raw, 1)
     mae = meta["mae"]
-    result = screening(hb, answers, weeks, bool(p.features["possible_icterus"]))
+    result = screening(
+        hb,
+        answers,
+        weeks,
+        bool(p.features["possible_icterus"]),
+        meta["screening"]["cutoff"],
+    )
     result.update(value=f"{hb:.1f} g/dL", debug_overlay=overlay)
     result["metrics"].update(
         hb=hb,

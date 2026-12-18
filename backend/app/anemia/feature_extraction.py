@@ -1,7 +1,9 @@
 import numpy as np
 
 from ..config import HUE_CUTOFF
-from .white_balance import lab
+from .white_balance import balance, lab
+
+RAW = "raw_"  # colors before white balance
 
 
 def high_hue_ratio(pixels: np.ndarray, threshold: float = HUE_CUTOFF) -> float:
@@ -42,3 +44,13 @@ def extract(rgb: np.ndarray, lid: np.ndarray, reference: dict) -> dict[str, floa
     if not np.isfinite(list(features.values())).all():
         raise ValueError("Nonfinite features")
     return features
+
+
+def light_features(
+    rgb: np.ndarray, sclera: np.ndarray, lid: np.ndarray
+) -> tuple[np.ndarray, dict[str, float]]:
+    """Balanced image, and colors both after and before white balance."""
+    corrected, reference = balance(rgb, sclera)
+    features = extract(corrected, lid, reference)
+    raw = extract(rgb, lid, {})
+    return corrected, features | {RAW + k: v for k, v in raw.items()}

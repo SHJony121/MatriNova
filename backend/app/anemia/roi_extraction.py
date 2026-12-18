@@ -1,5 +1,6 @@
 """Conservative eye geometry and color checks for upright photos."""
 
+from collections.abc import Callable
 from functools import lru_cache
 from threading import Lock
 
@@ -172,16 +173,34 @@ def _segment(eye: np.ndarray, q: Quality) -> tuple[np.ndarray, np.ndarray]:
     return sclera, lid
 
 
+def _outline(
+    eye: np.ndarray, finder: Callable[[np.ndarray], np.ndarray], q: Quality
+) -> tuple[np.ndarray, np.ndarray]:
+    """The rules decide whether the photo is usable. The network outlines the lid."""
+    sclera, _ = _segment(eye, q)
+    lid = finder(eye)
+    # The inner lower lid of an upright eye lies below the sclera.
+    if lid.any() and np.nonzero(lid)[0].mean() <= np.nonzero(sclera)[0].mean():
+        raise ScreeningError(
+            "roi_unclear", "নিচের পাতার ভেতরটা স্পষ্ট নয়। পাতাটি আরও টেনে আবার ছবি তুলুন।"
+        )
+    sclera = sclera & ~lid
+    validate_masks(sclera, lid, q)
+    return sclera, lid
+
+
 def segment(
-    rgb: np.ndarray, q: Quality = QUALITY
+    rgb: np.ndarray,
+    finder: Callable[[np.ndarray], np.ndarray],
+    q: Quality = QUALITY,
 ) -> tuple[np.ndarray, np.ndarray, str]:
     boxes = eye_boxes(rgb)
     if not boxes:  # Single-eye macro photographs have no complete face to landmark.
-        return *_segment(rgb, q), "closeup"
+        return *_outline(rgb, finder, q), "closeup"
     choices = []
     for x1, y1, x2, y2 in boxes:
         try:
-            a, b = _segment(rgb[y1:y2, x1:x2], q)
+            a, b = _outline(rgb[y1:y2, x1:x2], finder, q)
         except ScreeningError:
             continue
         masks = np.zeros((2, *rgb.shape[:2]), dtype=bool)

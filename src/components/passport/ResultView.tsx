@@ -10,7 +10,11 @@ import {
 import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Listen, ErrorBox } from "../layout/UI";
-import { anemiaThreshold, urgentThreshold } from "../../services/clinical";
+import {
+  anemiaThreshold,
+  referralThreshold,
+  urgentThreshold,
+} from "../../services/clinical";
 export function ResultView({
   result,
   onReset,
@@ -26,6 +30,12 @@ export function ResultView({
     typeof result.metrics.pregnancy_weeks === "number"
       ? result.metrics.pregnancy_weeks
       : store.active.weeks;
+  const referral = referralThreshold(weeks, result.metrics.referral_cutoff);
+  // Between the laboratory cutoff and the model's referral cutoff.
+  const borderline =
+    result.severity === "yellow" &&
+    typeof result.metrics.hb === "number" &&
+    result.metrics.hb >= anemiaThreshold(weeks);
   const research = !result.demo && result.module === "anemia";
   return (
     <div className="result-view">
@@ -38,6 +48,16 @@ export function ResultView({
           <p>
             গর্ভবতীদের ক্ষেত্রে যাচাই হয়নি। স্বাভাবিক দেখালেও গুরুতর রক্তস্বল্পতা থাকতে
             পারে। CBC পরীক্ষায় নিশ্চিত করুন।
+          </p>
+        </div>
+      )}
+      {!result.demo && !research && (
+        <div className="info-box">
+          <strong>শুধু গবেষণার জন্য · চিকিৎসার সিদ্ধান্তে ব্যবহার করবেন না</strong>
+          <p>
+            {result.module === "diabetes"
+              ? "গর্ভবতীদের ক্ষেত্রে যাচাই হয়নি। ঝুঁকি কম দেখালেও ডায়াবেটিস থাকতে পারে। রক্ত পরীক্ষায় নিশ্চিত করুন।"
+              : "স্বাভাবিক দেখালেও নিউমোনিয়া থাকতে পারে। পূর্ণ এক মিনিট শ্বাস গণনা করে নিশ্চিত করুন।"}
           </p>
         </div>
       )}
@@ -63,8 +83,8 @@ export function ResultView({
         <div className="severity-scale">
           <div>
             <span>&lt;{urgentThreshold(weeks)}.0</span>
-            <span>&lt;{anemiaThreshold(weeks).toFixed(1)}</span>
-            <span>≥{anemiaThreshold(weeks).toFixed(1)}</span>
+            <span>&lt;{referral.toFixed(1)}</span>
+            <span>≥{referral.toFixed(1)}</span>
           </div>
           <div className="scale-track">
             <i className={result.severity === "red" ? "active" : ""} />
@@ -78,7 +98,7 @@ export function ResultView({
             <span
               className={result.severity === "yellow" ? "active-label" : ""}
             >
-              রক্তস্বল্পতা
+              {borderline ? "পরীক্ষা দরকার" : "রক্তস্বল্পতা"}
             </span>
             <span className={result.severity === "green" ? "active-label" : ""}>
               স্বাভাবিক

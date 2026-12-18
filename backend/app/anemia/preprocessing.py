@@ -1,12 +1,12 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import cv2
 import numpy as np
 
-from .feature_extraction import extract
+from .feature_extraction import extract, light_features
 from .image_quality import ScreeningError, check_quality
 from .roi_extraction import segment
-from .white_balance import balance
 
 
 @dataclass
@@ -26,13 +26,13 @@ class Prepared:
         return roi
 
 
-def prepare(rgb: np.ndarray) -> Prepared:
+def prepare(
+    rgb: np.ndarray, finder: Callable[[np.ndarray], np.ndarray]
+) -> Prepared:
     quality = check_quality(rgb)
-    sclera, lid, method = segment(rgb)
-    corrected, ref = balance(rgb, sclera)
-    return Prepared(
-        rgb, sclera, lid, corrected, extract(corrected, lid, ref), quality, method
-    )
+    sclera, lid, method = segment(rgb, finder)
+    corrected, features = light_features(rgb, sclera, lid)
+    return Prepared(rgb, sclera, lid, corrected, features, quality, method)
 
 
 def pediatric_roi(rgba: np.ndarray) -> Prepared:

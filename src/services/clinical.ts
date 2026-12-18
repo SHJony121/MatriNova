@@ -6,10 +6,21 @@ export function urgentThreshold(weeks: number) {
 export function anemiaThreshold(weeks: number) {
   return weeks === 0 ? 12 : 11;
 }
-export function anemiaSeverity(hb: number, weeks: number): Severity {
+// A validated model may refer above the laboratory cutoff, never below it.
+export function referralThreshold(weeks: number, modelCutoff?: unknown) {
+  const cutoff = anemiaThreshold(weeks);
+  return typeof modelCutoff === "number" && Number.isFinite(modelCutoff)
+    ? Math.max(cutoff, modelCutoff)
+    : cutoff;
+}
+export function anemiaSeverity(
+  hb: number,
+  weeks: number,
+  modelCutoff?: unknown,
+): Severity {
   return hb < urgentThreshold(weeks)
     ? "red"
-    : hb < anemiaThreshold(weeks)
+    : hb < referralThreshold(weeks, modelCutoff)
       ? "yellow"
       : "green";
 }

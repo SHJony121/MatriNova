@@ -22,6 +22,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import signal
 
+from engines.video_timing import measured_fps
+
 # Infant respiratory frequency bounds: 0.25 Hz (15.0 BPM) to 1.80 Hz (108 BPM)
 RESP_LOW_HZ = 0.25
 RESP_HIGH_HZ = 1.80
@@ -601,9 +603,7 @@ def extract_video_flow_features(
     if not cap.isOpened():
         raise ValueError(f"Unable to open video: {video_path}")
 
-    raw_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
-    if raw_fps < 5.0 or raw_fps > 120.0:
-        raw_fps = 30.0
+    raw_fps = measured_fps(video_path, 5.0, 120.0)
     frame_stride = max(1, int(round(raw_fps / 15.0)))
     fps = raw_fps / frame_stride
 
@@ -842,7 +842,7 @@ def analyze_from_velocities(
         chest_disp, abd_disp, chest_vel_1d, abd_vel_1d, artifact_mask, fps
     )
     apnea_label = f"Detected ({longest_pause_s:.1f}s)" if apnea_detected else "None"
-    ie_label = f"1:{ie_exp_ratio:.1f}" if ie_exp_ratio is not None else "1:1.5"
+    ie_label = f"1:{ie_exp_ratio:.1f}" if ie_exp_ratio is not None else "N/A"
 
     threshold = who_fast_breathing_cutoff(baby_age_months)
     fast_breathing = rr_rounded >= threshold

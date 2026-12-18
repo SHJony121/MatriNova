@@ -12,10 +12,12 @@ from PIL import Image
 
 from ..anemia.embeddings import Encoder
 from ..anemia.image_quality import ScreeningError, read_image
+from ..anemia.lid_finder import LidFinder
 from ..anemia.preprocessing import pediatric_roi, prepare
 from ..anemia.roi_extraction import close_mesh
 from ..config import BASE, HUE_CUTOFF, PIPELINE, QUALITY
 from .dataset_loader import CP, EYES, write_rows
+from .tint import tinted_features
 
 
 def read_mask(path: str) -> np.ndarray | None:
@@ -103,10 +105,16 @@ def build(
             continue
         if not key[1] or not group or identities.setdefault(key, group) != group:
             raise ValueError("Missing patient ID or inconsistent split group")
+    if dataset == EYES:
+        # Imported here because the trainer reuses this module's mask decoder.
+        from .train_lid_finder import FOLDS, fold_ids, fold_path
+
+        finders = [LidFinder(fold_path(out, k)) for k in range(FOLDS)]
+        held_out = fold_ids(len(rows))
     encoder = Encoder() if cnn else None
     if encoder:
         encoder.save(out / "encoder.pt")
-    accepted, audit, crops, embeddings = [], [], [], []
+    accepted, audit, crops, embeddings, tinted = [], [], [], [], []
     fingerprints = {}
     for i, row in enumerate(rows):
         path = row["image_path"]
@@ -121,7 +129,7 @@ def build(
         try:
             if dataset == EYES:
                 rgb = read_image(path)
-                prepared = prepare(rgb)
+                prepared = prepare(rgb, finders[held_out[i]])
                 status.update(overlap(row["mask_path"], prepared.lid))
             else:
                 prepared = pediatric_roi(load_rgba(path))
@@ -136,6 +144,11 @@ def build(
                 {k: row[k] for k in ("sample_id", "split_group", "cohort", "hb_g_dl")}
                 | prepared.features
             )
+            if dataset == EYES:
+                copies = tinted_features(
+                    prepared.image, prepared.sclera, prepared.lid, i
+                )
+                tinted.append([[c[k] for k in prepared.features] for c in copies])
             if encoder:
                 crops.append(prepared.crop())
                 if len(crops) == 12:
@@ -154,6 +167,8 @@ def build(
     write_rows(out / "features.csv", accepted)
     if encoder:
         np.save(out / "embeddings.npy", np.array(embeddings))
+    if tinted:
+        np.save(out / "tinted.npy", np.array(tinted))
     metadata = {
         "pipeline": PIPELINE,
         "group_unit": group_unit,
@@ -161,6 +176,7 @@ def build(
         "dataset": dataset,
         "hue_cutoff": HUE_CUTOFF,
         "cnn": cnn,
+        "tinted": bool(tinted),
         "rows": len(accepted),
         "feature_sha256": hashlib.sha256(
             (out / "features.csv").read_bytes()

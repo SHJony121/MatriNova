@@ -1,11 +1,12 @@
 {
-  "model_type": "lightgbm",
-  "version": "eye-v1-lightgbm-9022c66d25da",
+  "model_type": "blend",
+  "version": "eye-v3-blend-c35d768c73ef",
   "datasets": [
     "EYES-DEFY-ANEMIA"
   ],
   "population": "India and Italy, pregnancy status unknown",
   "maternal_validation": false,
+  "research_only": true,
   "formats": [
     "image/jpeg",
     "image/webp",
@@ -47,10 +48,42 @@
     "sclera_g",
     "sclera_b",
     "sclera_lab_b",
-    "possible_icterus"
+    "possible_icterus",
+    "raw_ei_mean",
+    "raw_ei_std",
+    "raw_ei_p25",
+    "raw_ei_median",
+    "raw_ei_p75",
+    "raw_lab_l_mean",
+    "raw_lab_l_std",
+    "raw_lab_l_p25",
+    "raw_lab_l_median",
+    "raw_lab_l_p75",
+    "raw_lab_a_mean",
+    "raw_lab_a_std",
+    "raw_lab_a_p25",
+    "raw_lab_a_median",
+    "raw_lab_a_p75",
+    "raw_lab_b_mean",
+    "raw_lab_b_std",
+    "raw_lab_b_p25",
+    "raw_lab_b_median",
+    "raw_lab_b_p75",
+    "raw_lab_ratio_mean",
+    "raw_lab_ratio_std",
+    "raw_lab_ratio_p25",
+    "raw_lab_ratio_median",
+    "raw_lab_ratio_p75",
+    "raw_red_chroma_mean",
+    "raw_red_chroma_std",
+    "raw_red_chroma_p25",
+    "raw_red_chroma_median",
+    "raw_red_chroma_p75",
+    "raw_hhr"
   ],
   "preprocessing": {
-    "pipeline": "eye-v1",
+    "pipeline": "eye-v3",
+    "group_unit": "patient",
     "quality": {
       "min_side": 240,
       "max_side": 960,
@@ -65,47 +98,27 @@
     },
     "dataset": "EYES-DEFY-ANEMIA",
     "hue_cutoff": 0.95,
-    "cnn": true,
+    "cnn": false,
+    "tinted": true,
     "rows": 180,
-    "feature_sha256": "9022c66d25da43a8314df5125740863388e39bf06a09bca4f199ddab0bf77870"
+    "feature_sha256": "c35d768c73ef434d870b51319b67fd38521998f649adc744d4adf051f0186eae"
   },
-  "training": {
-    "boosting_type": "gbdt",
-    "class_weight": null,
-    "colsample_bytree": 1.0,
-    "importance_type": "split",
-    "learning_rate": 0.035,
-    "max_depth": -1,
-    "min_child_samples": 10,
-    "min_child_weight": 0.001,
-    "min_split_gain": 0.0,
-    "n_estimators": 90,
-    "n_jobs": 1,
-    "num_leaves": 7,
-    "objective": null,
-    "random_state": 42,
-    "reg_alpha": 0.0,
-    "reg_lambda": 0.0,
-    "subsample": 1.0,
-    "subsample_for_bin": 200000,
-    "subsample_freq": 0,
-    "verbosity": -1,
-    "deterministic": true,
-    "force_col_wise": true
-  },
+  "training": {},
   "packages": {
     "scikit-learn": "1.9.1",
     "numpy": "1.26.4",
     "lightgbm": "4.7.0",
-    "torch": "2.14.0",
+    "torch": "2.15.0",
     "torchvision": "0.29.2",
     "mediapipe": "0.10.21",
     "opencv-contrib-python": "4.11.0.86",
-    "scipy": "1.13.1",
-    "Pillow": "11.3.0"
+    "scipy": "1.16.3",
+    "Pillow": "13.0.0"
   },
   "cv": {
     "method": "Hb quintiles",
+    "group_unit": "patient",
+    "patient_ids_available": true,
     "folds": [
       {
         "fold": 1,
@@ -138,23 +151,59 @@
         "shared_groups": 0
       }
     ],
-    "selection": "minimum pooled out-of-fold MAE",
+    "selection": "mean of normal-light and simulated-light MAE over ten random splits, ties within 0.03 g/dL settled by AUC",
+    "simulated_light_training": true,
+    "mae_across_light": {
+      "ei": 1.627258844638507,
+      "ei_lab": 1.427121270281377,
+      "ei_lab_hhr": 1.430656923192307,
+      "ridge": 1.8054639300042488,
+      "lightgbm": 1.3613647331965695,
+      "svr": 1.3709202799584022,
+      "blend": 1.3845570281909165
+    },
+    "repeated_splits": {
+      "ridge": {
+        "normal_light": 1.261703161191154,
+        "simulated_light": 1.8430663488741907,
+        "score": 1.5523847550326724,
+        "auc": 0.8077235316124204
+      },
+      "lightgbm": {
+        "normal_light": 1.2114918064549076,
+        "simulated_light": 1.3763494990188527,
+        "score": 1.29392065273688,
+        "auc": 0.8622399925177703
+      },
+      "svr": {
+        "normal_light": 1.3176568525494452,
+        "simulated_light": 1.3526558196098712,
+        "score": 1.3351563360796583,
+        "auc": 0.8765020576131688
+      },
+      "blend": {
+        "normal_light": 1.2404581259894614,
+        "simulated_light": 1.3852428956736165,
+        "score": 1.312850510831539,
+        "auc": 0.8682903105125328
+      }
+    },
     "candidates": {
-      "ei": 1.6664402921014707,
-      "ei_lab": 1.476264401812253,
-      "ei_lab_hhr": 1.4776314489486493,
-      "ridge": 1.3157380396001221,
-      "lightgbm": 1.2535041737096493,
-      "cnn": 1.7713392783481,
-      "hybrid": 1.560056318475211
+      "ei": 1.6310070590255898,
+      "ei_lab": 1.4017380735569833,
+      "ei_lab_hhr": 1.4041731106897146,
+      "ridge": 1.2707705723573086,
+      "lightgbm": 1.2293006702857892,
+      "svr": 1.3552151759662263,
+      "blend": 1.2653272633544275
     }
   },
-  "mae": 1.2535041737096493,
+  "mae": 1.2653272633544275,
   "metrics": {
     "n": 179,
-    "mae": 1.2535041737096493,
-    "rmse": 1.6184779909122642,
-    "r2": 0.5269424420560662,
+    "mae": 1.2653272633544275,
+    "rmse": 1.6221444846686421,
+    "r2": 0.5247966888054706,
     "classification": {
       "lt7": {
         "accuracy": 1.0,
@@ -203,146 +252,204 @@
         }
       },
       "lt9": {
-        "accuracy": 0.9217877094972067,
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1": 0.0,
-        "sensitivity": 0.0,
+        "accuracy": 0.9273743016759777,
+        "precision": 1.0,
+        "recall": 0.07142857142857142,
+        "f1": 0.13333333333333333,
+        "sensitivity": 0.07142857142857142,
         "specificity": 1.0,
-        "roc_auc": 0.8142857142857143,
+        "roc_auc": 0.8021645021645022,
         "confusion_matrix": [
           [
             165,
             0
           ],
           [
-            14,
-            0
+            13,
+            1
           ]
         ],
         "report": {
           "negative": {
-            "precision": 0.9217877094972067,
+            "precision": 0.9269662921348315,
             "recall": 1.0,
-            "f1-score": 0.9593023255813954,
+            "f1-score": 0.9620991253644315,
             "support": 165.0
           },
           "positive": {
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1-score": 0.0,
+            "precision": 1.0,
+            "recall": 0.07142857142857142,
+            "f1-score": 0.13333333333333333,
             "support": 14.0
           },
-          "accuracy": 0.9217877094972067,
+          "accuracy": 0.9273743016759777,
           "macro avg": {
-            "precision": 0.46089385474860334,
-            "recall": 0.5,
-            "f1-score": 0.4796511627906977,
+            "precision": 0.9634831460674158,
+            "recall": 0.5357142857142857,
+            "f1-score": 0.5477162293488824,
             "support": 179.0
           },
           "weighted avg": {
-            "precision": 0.8496925813801067,
-            "recall": 0.9217877094972067,
-            "f1-score": 0.8842730934130182,
+            "precision": 0.9326784257108782,
+            "recall": 0.9273743016759777,
+            "f1-score": 0.8972794544793177,
             "support": 179.0
           }
         }
       },
       "lt11": {
-        "accuracy": 0.8100558659217877,
-        "precision": 0.65625,
-        "recall": 0.4772727272727273,
-        "f1": 0.5526315789473685,
-        "sensitivity": 0.4772727272727273,
-        "specificity": 0.9185185185185185,
-        "roc_auc": 0.8887205387205387,
+        "accuracy": 0.8547486033519553,
+        "precision": 0.7647058823529411,
+        "recall": 0.5909090909090909,
+        "f1": 0.6666666666666666,
+        "sensitivity": 0.5909090909090909,
+        "specificity": 0.9407407407407408,
+        "roc_auc": 0.9074074074074074,
         "confusion_matrix": [
           [
-            124,
-            11
+            127,
+            8
           ],
           [
-            23,
-            21
+            18,
+            26
           ]
         ],
         "report": {
           "negative": {
-            "precision": 0.8435374149659864,
-            "recall": 0.9185185185185185,
-            "f1-score": 0.8794326241134752,
+            "precision": 0.8758620689655172,
+            "recall": 0.9407407407407408,
+            "f1-score": 0.9071428571428571,
             "support": 135.0
           },
           "positive": {
-            "precision": 0.65625,
-            "recall": 0.4772727272727273,
-            "f1-score": 0.5526315789473685,
+            "precision": 0.7647058823529411,
+            "recall": 0.5909090909090909,
+            "f1-score": 0.6666666666666666,
             "support": 44.0
           },
-          "accuracy": 0.8100558659217877,
+          "accuracy": 0.8547486033519553,
           "macro avg": {
-            "precision": 0.7498937074829932,
-            "recall": 0.6978956228956229,
-            "f1-score": 0.7160321015304218,
+            "precision": 0.8202839756592292,
+            "recall": 0.7658249158249159,
+            "f1-score": 0.7869047619047619,
             "support": 179.0
           },
           "weighted avg": {
-            "precision": 0.7975002850302132,
-            "recall": 0.8100558659217877,
-            "f1-score": 0.7991016409441528,
+            "precision": 0.848538760524437,
+            "recall": 0.8547486033519553,
+            "f1-score": 0.8480313913274806,
             "support": 179.0
           }
         }
       },
       "eyes_le10.5": {
-        "accuracy": 0.8379888268156425,
-        "precision": 0.631578947368421,
-        "recall": 0.35294117647058826,
-        "f1": 0.4528301886792453,
-        "sensitivity": 0.35294117647058826,
-        "specificity": 0.9517241379310345,
-        "roc_auc": 0.8868154158215009,
+        "accuracy": 0.8491620111731844,
+        "precision": 0.6521739130434783,
+        "recall": 0.4411764705882353,
+        "f1": 0.5263157894736842,
+        "sensitivity": 0.4411764705882353,
+        "specificity": 0.9448275862068966,
+        "roc_auc": 0.8768762677484787,
         "confusion_matrix": [
           [
-            138,
-            7
+            137,
+            8
           ],
           [
-            22,
-            12
+            19,
+            15
           ]
         ],
         "report": {
           "negative": {
-            "precision": 0.8625,
-            "recall": 0.9517241379310345,
-            "f1-score": 0.9049180327868852,
+            "precision": 0.8782051282051282,
+            "recall": 0.9448275862068966,
+            "f1-score": 0.9102990033222591,
             "support": 145.0
           },
           "positive": {
-            "precision": 0.631578947368421,
-            "recall": 0.35294117647058826,
-            "f1-score": 0.4528301886792453,
+            "precision": 0.6521739130434783,
+            "recall": 0.4411764705882353,
+            "f1-score": 0.5263157894736842,
             "support": 34.0
           },
-          "accuracy": 0.8379888268156425,
+          "accuracy": 0.8491620111731844,
           "macro avg": {
-            "precision": 0.7470394736842105,
-            "recall": 0.6523326572008113,
-            "f1-score": 0.6788741107330653,
+            "precision": 0.7651895206243032,
+            "recall": 0.693002028397566,
+            "f1-score": 0.7183073963979716,
             "support": 179.0
           },
           "weighted avg": {
-            "precision": 0.8186379006174653,
-            "recall": 0.8379888268156425,
-            "f1-score": 0.8190465987105736,
+            "precision": 0.8352718247666024,
+            "recall": 0.8491620111731844,
+            "f1-score": 0.8373636442672225,
             "support": 179.0
           }
         }
       }
     }
   },
+  "screening": {
+    "target_sensitivity": 0.85,
+    "cutoff": 12.5,
+    "fold_cutoffs": [
+      12.2,
+      12.5,
+      12.7,
+      12.8,
+      12.9
+    ],
+    "nested_normal_light": {
+      "anemic_found": 38,
+      "anemic": 44,
+      "healthy_cleared": 94,
+      "healthy": 135,
+      "sensitivity": 0.8636363636363636,
+      "specificity": 0.6962962962962963,
+      "below_9_found": 11,
+      "below_9": 14
+    },
+    "nested_by_country": {
+      "India": {
+        "anemic_found": 29,
+        "anemic": 33,
+        "healthy_cleared": 15,
+        "healthy": 48,
+        "sensitivity": 0.8787878787878788,
+        "specificity": 0.3125,
+        "below_9_found": 9,
+        "below_9": 11
+      },
+      "Italy": {
+        "anemic_found": 9,
+        "anemic": 11,
+        "healthy_cleared": 79,
+        "healthy": 87,
+        "sensitivity": 0.8181818181818182,
+        "specificity": 0.9080459770114943,
+        "below_9_found": 2,
+        "below_9": 3
+      }
+    },
+    "nested_simulated_light": {
+      "sensitivity": 0.8409090909090909,
+      "specificity": 0.7055555555555555
+    },
+    "previous_rule_below_11": {
+      "anemic_found": 26,
+      "anemic": 44,
+      "healthy_cleared": 129,
+      "healthy": 135,
+      "sensitivity": 0.5909090909090909,
+      "specificity": 0.9555555555555556,
+      "below_9_found": 8,
+      "below_9": 14
+    }
+  },
   "sha256": {
-    "anemia_model.joblib": "11f8b53f25bcd18e3281639ade23e2ee22cf04055b22137d437f9d2667438435"
+    "anemia_model.joblib": "dfae2ef158a9779e1ec455c48a6197f2408d48a05f48e704e2a59fc83ccf6e53",
+    "lid_finder.pt": "10c32409ca46371349df97a95f4f392cfe6cd8873da8fa11aaa97e3abdc0128b"
   }
 }

@@ -54,7 +54,7 @@ def test_no_eye_or_tiny_masks(monkeypatch):
     rgb = np.repeat(np.where(stripes, 200, 58)[:, :, None], 3, axis=2).astype(np.uint8)
     check_quality(rgb)
     with pytest.raises(ScreeningError):
-        roi.segment(rgb)
+        roi.segment(rgb, lambda eye: np.zeros(eye.shape[:2], bool))
     mask = np.zeros((200, 200), bool)
     with pytest.raises(ScreeningError):
         validate_masks(mask, mask)
@@ -72,10 +72,19 @@ def test_face_mesh_crop_and_glare(monkeypatch):
     cv2.circle(eye, (150, 124), 12, (255, 255, 255), -1)
     rgb = np.pad(eye, ((40, 40), (20, 20), (0, 0)))
     monkeypatch.setattr(roi, "eye_boxes", lambda _: [(20, 40, 520, 440)])
-    sclera, lid, method = roi.segment(rgb)
+
+    def outline(crop):
+        assert crop.shape == eye.shape
+        return (crop == [175, 72, 100]).all(2) & (np.indices(crop.shape[:2])[0] > 250)
+
+    sclera, lid, method = roi.segment(rgb, outline)
     assert method == "face_mesh" and sclera.any() and lid.any()
     assert not sclera[164, 170] and not (lid & sclera).any()
     assert (rgb[lid] == [175, 72, 100]).all()
+    # An empty outline, or one above the sclera, asks for another photo.
+    for wrong in (np.zeros((400, 500), bool), np.indices((400, 500))[0] < 60):
+        with pytest.raises(ScreeningError):
+            roi.segment(rgb, lambda _, wrong=wrong: wrong)
 
 
 def test_balance_and_icterus():

@@ -5,6 +5,7 @@ playwright-report/
 .env.local
 *.tsbuildinfo
 .venv/
+.venv-engines/
 __pycache__/
 .pytest_cache/
 tmp/pdfs/

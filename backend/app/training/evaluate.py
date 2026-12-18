@@ -11,11 +11,13 @@ from pathlib import Path
 import joblib
 import numpy as np
 
+from ..anemia.lid_finder import FILE
 from ..config import BASE, HUE_CUTOFF, PIPELINE, QUALITY
 from .cross_validation import hospital_folds, patient_folds
 from .dataset_loader import CP, EYES, write_rows
 from .metrics import metrics, plots, summary
-from .models import ABLATIONS, CANDIDATES, columns, estimator, predict
+from .models import ABLATIONS, CANDIDATES, TINT_TRAINED, columns, fit, predict
+from .screening_cutoff import best, held_out, repeated_error, validate
 
 
 def save_json(path, data):
@@ -48,10 +50,23 @@ def load_data(root: Path, dataset: str):
     return config, [r for r in rows if r["hb_g_dl"]], matrix[valid], features
 
 
+def load_tinted(root: Path, features: list[str]) -> np.ndarray:
+    """Simulated-light copies, shaped people x copies x features."""
+    with (root / "features.csv").open() as f:
+        valid = np.array([bool(r["hb_g_dl"]) for r in csv.DictReader(f)])
+    tinted = np.load(root / "tinted.npy", allow_pickle=False)
+    if tinted.shape[::2] != (len(valid), len(features)):
+        raise ValueError("Simulated light changed. Run prepare_dataset again.")
+    if not np.isfinite(tinted).all():
+        raise ValueError("Nonfinite inputs")
+    return tinted[valid]
+
+
 def run(dataset: str, models: list[str], select: bool, *, root: Path | None = None):
     root = root or BASE / "results" / dataset
     config, rows, matrix, features = load_data(root, dataset)
     dim = matrix.shape[1] - len(features)
+    tinted = load_tinted(root, features) if config.get("tinted") else None
     names = features + [f"embedding_{i}" for i in range(dim)]
     y = np.array([float(r["hb_g_dl"]) for r in rows])
     groups = np.array([r["split_group"] for r in rows])
@@ -92,16 +107,25 @@ def run(dataset: str, models: list[str], select: bool, *, root: Path | None = No
         save_json(
             root / "training_median_baseline.json", metrics(y, median_hb, dataset)
         )
-    scores = {}
+    scores, light_mae, repeated = {}, {}, {}
     for name in models:
         out = root / name
         out.mkdir(exist_ok=True)
         selected = columns(name, features, dim)
-        x = matrix[:, [names.index(k) for k in selected]]
+        index = [names.index(k) for k in selected]
+        x = matrix[:, index]
+        # Frozen embeddings have no simulated-light copies.
+        light = (
+            tinted[:, :, index]
+            if tinted is not None and max(index) < len(features)
+            else None
+        )
         pred = np.full(len(y), np.nan)
         log = []
         for i, (train, test) in enumerate(folds, 1):
-            fitted = estimator(name).fit(x[train], y[train])
+            fitted = fit(
+                name, x[train], y[train], None if light is None else light[train]
+            )
             pred[test] = predict(fitted, x[test], name)
             log.append(
                 {
@@ -159,38 +183,67 @@ def run(dataset: str, models: list[str], select: bool, *, root: Path | None = No
                 test = cohorts == country
                 if set(groups[test]) & set(groups[~test]):
                     raise ValueError("Patient crosses cohorts")
-                trained = estimator(name).fit(x[~test], y[~test])
+                trained = fit(
+                    name, x[~test], y[~test], None if light is None else light[~test]
+                )
                 transfer[country] = metrics(
                     y[test], predict(trained, x[test], name), dataset
                 )
             save_json(out / "held_out_country.json", transfer)
         score = results["all"]["oof"]
         scores[name] = score
+        if light is not None:
+            estimates = held_out(name, x, light, y, folds)
+            light_mae[name] = float(np.abs(estimates - y[:, None]).mean())
+            if select and name in CANDIDATES:
+                repeated[name] = repeated_error(name, x, light, y, groups, cohorts)
         print(
             name,
             "MAE",
             round(score["mae"], 4),
             "RMSE",
             round(score["rmse"], 4),
+            "MAE across light",
+            round(light_mae[name], 4) if name in light_mae else "n/a",
             flush=True,
         )
 
     if not select:
         return
-    winner = min((m for m in CANDIDATES if m in scores), key=lambda m: scores[m]["mae"])
+    # One LED lit every EYES photo. Phones will not, so count normal and simulated
+    # light equally whenever those copies exist.
+    winner = (
+        best(repeated)
+        if repeated
+        else min((m for m in CANDIDATES if m in scores), key=lambda m: scores[m]["mae"])
+    )
     save_json(
         root / "comparison.json",
-        {"selected": winner, "group_unit": group_unit, "oof": scores},
+        {
+            "selected": winner,
+            "group_unit": group_unit,
+            "oof": scores,
+            "mae_across_light": light_mae,
+            "repeated_splits": repeated,
+        },
     )
     selected = columns(winner, features, dim)
-    model = estimator(winner).fit(matrix[:, [names.index(k) for k in selected]], y)
+    index = [names.index(k) for k in selected]
+    x = matrix[:, index]
+    light = tinted[:, :, index] if winner in light_mae else None
+    model = fit(winner, x, y, light)
+    screening = (
+        validate(winner, x, light, y, groups, cohorts, folds)
+        if light is not None
+        else None
+    )
     directory = BASE / "models"
     # The live service also checks the preprocessing dataset before loading.
     if dataset == CP:
         directory = directory / f"CP-AnemiC-{group_unit}"
     directory.mkdir(exist_ok=True, parents=True)
     joblib.dump(model, directory / "anemia_model.joblib")
-    files = ["anemia_model.joblib"]
+    files = ["anemia_model.joblib"] + ([FILE] if dataset == EYES else [])
     if winner in ("cnn", "hybrid"):
         shutil.copyfile(root / "encoder.pt", directory / "encoder.pt")
         files.append("encoder.pt")
@@ -230,11 +283,18 @@ def run(dataset: str, models: list[str], select: bool, *, root: Path | None = No
             "group_unit": group_unit,
             "patient_ids_available": group_unit == "patient",
             "folds": audit,
-            "selection": "minimum pooled out-of-fold MAE",
+            "selection": "mean of normal-light and simulated-light MAE over ten random splits, "
+            "ties within 0.03 g/dL settled by AUC"
+            if repeated
+            else "minimum pooled out-of-fold MAE",
+            "simulated_light_training": winner in TINT_TRAINED and light is not None,
+            "mae_across_light": light_mae,
+            "repeated_splits": repeated,
             "candidates": {k: v["mae"] for k, v in scores.items()},
         },
         "mae": scores[winner]["mae"],
         "metrics": scores[winner],
+        "screening": screening,
         "sha256": {
             f: hashlib.sha256((directory / f).read_bytes()).hexdigest() for f in files
         },
@@ -252,6 +312,8 @@ def main():
     parser.add_argument("--classical-only", action="store_true")
     args = parser.parse_args()
     models = [*ABLATIONS, "ridge", "lightgbm"]
+    if args.dataset == EYES:
+        models.extend(TINT_TRAINED)
     if not args.classical_only:
         models.extend(["cnn", "hybrid"])
     run(args.dataset, [args.model] if args.model else models, not args.model)

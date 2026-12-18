@@ -7,7 +7,7 @@ MODEL_DIR = Path(os.getenv("ANEMIA_MODELS", BASE / "models"))
 PRIVATE_DIR = Path(os.getenv("ANEMIA_PRIVATE", BASE / "private"))
 MAX_BYTES = 15 * 1024**2
 MAX_PIXELS = 24_000_000
-PIPELINE = "eye-v1"
+PIPELINE = "eye-v3"
 HUE_CUTOFF = 0.95  # Dimauro et al., eq. 2, normalized HSI hue
 
 

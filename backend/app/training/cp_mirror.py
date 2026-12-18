@@ -273,9 +273,14 @@ if __name__ == "__main__":
     path = curate()
     if not args.audit_only:
         from .evaluate import run
-        from .models import ABLATIONS, CANDIDATES
+        from .models import ABLATIONS, CANDIDATES, TINT_TRAINED
         from .prepare_dataset import build
 
         build(path, CP, OUT, group_unit="hospital")
-        run(CP, [*ABLATIONS, *CANDIDATES], True, root=OUT)
+        run(
+            CP,
+            [*ABLATIONS, *(m for m in CANDIDATES if m not in TINT_TRAINED)],
+            True,
+            root=OUT,
+        )
         save_lightgbm_reference()
