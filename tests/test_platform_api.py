@@ -156,6 +156,8 @@ def test_labs_endpoint_and_router_mounted_on_engine_app(client):
     assert res["syncedIds"] == ["labReport:l9"]
     from engines import api
 
-    paths = {getattr(r, "path", "") for r in api.app.routes}
+    # Newer FastAPI keeps included routers as `_IncludedRouter` entries in `app.routes`,
+    # so check the generated OpenAPI paths, which list every mounted endpoint.
+    paths = set(api.app.openapi()["paths"])
     for p in ("/api/sync", "/api/vouchers/{code}/redeem", "/api/supervisor/analytics", "/api/labs"):
         assert p in paths

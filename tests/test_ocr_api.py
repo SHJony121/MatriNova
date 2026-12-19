@@ -42,7 +42,7 @@ def test_parse_lab_values_extracts_hb_and_ogtt():
 
 
 def test_ocr_endpoint_accepts_pdf_and_image_and_rejects_bad_types(client):
-    import pymupdf
+    pymupdf = pytest.importorskip("pymupdf", reason="optional OCR dependency (pip install pymupdf)")
 
     doc = pymupdf.open()
     page = doc.new_page()
