@@ -127,6 +127,8 @@ def test_healthy_elastic_fingertip_video(synthetic_videos: dict[str, pathlib.Pat
     assert res["severity"] == "green"
     assert res["metrics"]["risk"] == "Low"
     assert "Elastic" in res["metrics"]["pulse"]
+    assert res["details"]["model_version"] == "3.2.0-maternal"
+    assert "gluc_aux_z" in res["details"]["model_components"]
     assert plot_out.exists()
 
 
