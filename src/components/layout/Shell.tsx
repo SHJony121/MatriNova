@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   House,
   UsersRound,
@@ -9,6 +9,9 @@ import {
   WifiOff,
   Globe2,
   Settings2,
+  RefreshCw,
+  CloudOff,
+  LayoutDashboard,
 } from "lucide-react";
 import { AmbientBackground } from "./AmbientBackground";
 import { Brand, Modal, En, ErrorBox } from "./UI";
@@ -72,8 +75,25 @@ export function Shell() {
                 {store.online ? "অফলাইন রেডি" : "অফলাইন"} <i />{" "}
                 <b className="numeric">{store.pending}</b>{" "}
                 {store.bangla ? "অপেক্ষমাণ" : "pending"}
+                {store.failed > 0 && (
+                  <>
+                    {" "}
+                    <i /> <b className="numeric danger-text">{store.failed}</b> {store.bangla ? "ব্যর্থ" : "failed"}
+                  </>
+                )}
               </span>
             </div>
+            <button
+              type="button"
+              className={`sync-button ${store.syncError ? "error" : ""}`}
+              disabled={store.syncing}
+              title={store.syncError || (store.lastSync ? `Last sync ${store.lastSync}` : "Never synced")}
+              aria-label="সিঙ্ক করুন · Sync now"
+              onClick={() => void store.syncNow()}
+            >
+              {store.syncError ? <CloudOff size={14} /> : <RefreshCw size={14} className={store.syncing ? "spin" : ""} />}
+              <span>{store.syncing ? "সিঙ্ক হচ্ছে…" : "সিঙ্ক করুন"}</span>
+            </button>
             <button
               type="button"
               className="language-button"
@@ -227,10 +247,29 @@ export function Shell() {
                 </button>
               </div>
             </form>
-            <div className="info-box">
-              {store.pending}টি রেকর্ড এই ফোনে সংরক্ষিত। সিঙ্ক সার্ভার যুক্ত না হওয়া
-              পর্যন্ত অপেক্ষমাণ থাকবে। কোনো তথ্য স্বয়ংক্রিয়ভাবে পাঠানো হয় না।
+            <div className="info-box sync-panel">
+              <strong>অফলাইন ↔ সার্ভার সিঙ্ক · Sync</strong>
+              <p className="numeric">
+                অপেক্ষমাণ {store.pending - store.failed} · ব্যর্থ {store.failed} · শেষ সিঙ্ক:{" "}
+                {store.lastSync ? new Date(store.lastSync).toLocaleString("bn-BD") : "কখনো নয় · never"}
+              </p>
+              <p className="small-note">
+                সার্ভার স্বীকার না করা পর্যন্ত রেকর্ড "অপেক্ষমাণ" থাকে; কোনো স্থানীয় তথ্য মোছা হয় না। ইন্টারনেট ফিরলে স্বয়ংক্রিয় সিঙ্ক হয়।
+                Records stay pending until the server acknowledges them; nothing local is deleted.
+              </p>
+              {store.syncError && <ErrorBox>{store.syncError}</ErrorBox>}
+              <button
+                type="button"
+                className="button secondary full"
+                disabled={store.syncing}
+                onClick={() => void store.syncNow()}
+              >
+                <RefreshCw size={16} /> {store.syncing ? "সিঙ্ক হচ্ছে…" : "সিঙ্ক করুন · Sync now"}
+              </button>
             </div>
+            <Link className="button subtle full" to="/supervisor" onClick={() => setSettings(false)}>
+              <LayoutDashboard size={16} /> সুপারভাইজার ড্যাশবোর্ড (PIN) · Supervisor
+            </Link>
             {store.active && (
               <div className="setting-row">
                 <div>

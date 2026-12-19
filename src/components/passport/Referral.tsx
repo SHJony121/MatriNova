@@ -7,6 +7,8 @@ import {
   findNearestScreeningForLab,
 } from "../../services/careCalculations";
 import { Listen, ErrorBox } from "../layout/UI";
+import { VoucherCard } from "./VoucherCard";
+import { DISCLAIMER_BN, DISCLAIMER_EN } from "./DoctorSummary";
 
 export function Referral({ emergency = false }: { emergency?: boolean }) {
   const { active, screenings, labReports, followUps } = useOfflineStore();
@@ -172,6 +174,12 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
           ))}
         </div>
       )}
+
+      {!emergency && <VoucherCard />}
+
+      <p className="disclaimer-line">
+        {DISCLAIMER_BN} <span>{DISCLAIMER_EN}</span>
+      </p>
 
       <Listen text={text} full />
 

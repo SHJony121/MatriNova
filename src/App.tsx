@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import { StoreProvider } from "./hooks/useOfflineStore";
 import { Shell } from "./components/layout/Shell";
@@ -8,6 +9,12 @@ import { Diabetes } from "./components/diabetes/Diabetes";
 import { Breathing } from "./components/breathing/Breathing";
 import { Passport } from "./components/passport/Passport";
 import { PageTitle } from "./components/layout/UI";
+import { VoucherVerify } from "./components/voucher/VoucherVerify";
+
+// Recharts-heavy screen loads on demand (precached by the service worker for offline use).
+const SupervisorDashboard = lazy(() =>
+  import("./components/supervisor/SupervisorDashboard").then((m) => ({ default: m.SupervisorDashboard })),
+);
 export default function App() {
   return (
     <StoreProvider>
@@ -31,6 +38,15 @@ export default function App() {
             <Route path="screen/diabetes" element={<Diabetes />} />
             <Route path="screen/breathing" element={<Breathing />} />
             <Route path="passport" element={<Passport />} />
+            <Route path="voucher/:code" element={<VoucherVerify />} />
+            <Route
+              path="supervisor"
+              element={
+                <Suspense fallback={<p className="loading">লোড হচ্ছে…</p>}>
+                  <SupervisorDashboard />
+                </Suspense>
+              }
+            />
             <Route
               path="*"
               element={

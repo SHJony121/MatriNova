@@ -13,12 +13,76 @@ export type FollowUpKind =
   | "postpartum"
   | "child";
 
+export type ProgramType = "brac_chw" | "rmg_factory" | "dghs_clinic";
+export type ChildSex = "male" | "female";
+export type SyncEntity =
+  | "patient"
+  | "screening"
+  | "labReport"
+  | "voucher"
+  | "pregnancy";
+export type SyncStatus = "pending" | "synced" | "failed";
+export type HplcResult =
+  | "normal"
+  | "hbe_trait"
+  | "hbe_disease"
+  | "beta_thal_trait"
+  | "other";
+
 export interface ChildProfile {
   id: string;
   name: string;
   dob?: string;
   months: number;
   createdAt: string;
+  motherId?: string;
+  sex?: ChildSex;
+  birthWeightKg?: number;
+  linkedPregnancyId?: string;
+  /** EPI vaccine-dose id → ISO date given (YYYY-MM-DD). */
+  vaccinations?: Record<string, string>;
+}
+
+export interface BloodDonor {
+  name: string;
+  phone: string;
+  bloodGroup?: string;
+}
+
+export interface EmergencyContacts {
+  donors: BloodDonor[];
+  hospitalName?: string;
+  hospitalPhone?: string;
+}
+
+/** One pregnancy episode, kept after delivery so history is never lost. */
+export interface PregnancyRecord {
+  id: string;
+  motherId: string;
+  status: "active" | "delivered" | "ended";
+  lmp?: string;
+  edd?: string;
+  deliveredAt?: string;
+  childIds: string[];
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Voucher {
+  /** Opaque public code, e.g. MN-OGTT-4821. Never contains PII. */
+  code: string;
+  id: string;
+  patientId: string;
+  screeningId?: string;
+  test: string;
+  discountPct: number;
+  status: FollowUpStatus;
+  issuedAt: string;
+  expiresAt: string;
+  redeemedAt?: string;
+  history: { status: FollowUpStatus; at: string; note?: string }[];
+  updatedAt: string;
 }
 
 export interface DeliveryRecord {
@@ -44,6 +108,12 @@ export interface Patient {
   children?: ChildProfile[];
   activeChildId?: string;
   deliveryHistory?: DeliveryRecord[];
+  bloodGroup?: string;
+  contact?: string;
+  emergencyContacts?: EmergencyContacts;
+  programType?: ProgramType;
+  facilityName?: string;
+  updatedAt?: string;
 }
 
 export interface Screening {
@@ -79,6 +149,8 @@ export interface LabReport {
   notes?: string;
   source: "ocr" | "manual";
   verified: boolean;
+  labName?: string;
+  hplcResult?: HplcResult;
   linkedScreeningId?: string;
   researchConsent: boolean;
   createdAt: string;
@@ -99,10 +171,19 @@ export interface FollowUp {
 }
 
 export interface QueueItem {
+  /** `${entity}:${recordId}` */
   id: string;
-  screeningId: string;
+  entity: SyncEntity;
+  recordId: string;
+  /** Legacy field, kept for screening entries. */
+  screeningId?: string;
   createdAt: string;
-  status: "pending";
+  queuedAt: string;
+  status: SyncStatus;
+  attempts: number;
+  nextAttemptAt?: string;
+  lastError?: string;
+  syncedAt?: string;
 }
 
 export interface AnalysisInput {

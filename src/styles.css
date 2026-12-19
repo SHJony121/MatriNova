@@ -2283,7 +2283,7 @@
 
 .passport-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: 8px;
   margin: 12px 0;
 }
@@ -2460,3 +2460,132 @@
   background: var(--surface-nested);
 }
 
+
+/* ---------------- Care continuity (Slice 1) ---------------- */
+.care-stack { display: grid; gap: 12px; margin-top: 12px; }
+.care-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  display: grid;
+  gap: 10px;
+}
+.care-card.safety { border-color: var(--rose); background: linear-gradient(180deg, var(--rose-soft), var(--surface)); }
+.care-card-head { display: flex; align-items: center; gap: 10px; }
+.care-card-head > div { flex: 1; min-width: 0; }
+.care-card-head strong { font-size: 15px; }
+.care-inline-form { padding: 10px; border-radius: 10px; background: var(--surface-nested); }
+.care-banner {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px; border-radius: 12px; border: 1px solid var(--amber);
+  background: var(--amber-soft); font-size: 13px; margin: 10px 0;
+}
+.care-banner.danger { border-color: var(--rose); background: var(--rose-soft); }
+.care-banner p { margin-top: 2px; }
+.milestone-list, .epi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.milestone {
+  display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: 10px; background: var(--surface-nested); font-size: 13px;
+}
+.milestone.done { opacity: 0.6; }
+.milestone.due { outline: 2px solid var(--sage); }
+.milestone.mandatory { border-left: 4px solid var(--rose); }
+.milestone-weeks { font-weight: 700; color: var(--sage-ink); }
+.milestone-state, .epi-state { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--sage-tint); white-space: nowrap; }
+.epi-child { display: grid; gap: 8px; }
+.epi-child-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.epi-dose { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--surface-nested); font-size: 13px; }
+.epi-dose label { display: flex; gap: 8px; align-items: center; }
+.epi-dose input { width: 20px; height: 20px; accent-color: var(--sage); }
+.epi-state.overdue { background: var(--rose-soft); color: var(--red); }
+.epi-state.due { background: var(--amber-soft); color: var(--amber); }
+.epi-state.given { background: rgba(5, 150, 105, 0.15); color: var(--green); }
+.safety-grid { display: grid; gap: 8px; }
+.safety-blood { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-nested); }
+.safety-blood strong { font-size: 22px; color: var(--rose); }
+.safety-contact { display: flex; gap: 8px; align-items: center; padding: 10px; border-radius: 10px; background: var(--surface-nested); font-size: 13px; min-height: 48px; }
+.safety-contact span { display: grid; }
+.safety-contact small { color: var(--muted); }
+.safety-contact.empty { color: var(--muted); font-style: italic; }
+
+/* ---------------- Sync, vouchers, supervisor (Slice 2) ---------------- */
+.danger-text { color: var(--red); }
+.sync-button {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 32px !important; padding: 4px 10px; border-radius: 999px;
+  background: var(--sage); color: #fff; font-size: 12px; font-weight: 600;
+}
+.sync-button.error { background: var(--rose); }
+.spin { animation: mn-spin 1s linear infinite; }
+@keyframes mn-spin { to { transform: rotate(360deg); } }
+.sync-panel { display: grid; gap: 6px; }
+.voucher-card, .voucher-verify {
+  display: grid; gap: 10px; padding: 14px; margin: 12px 0; border-radius: 14px;
+  border: 2px dashed var(--sage); background: var(--surface);
+}
+.voucher-head { display: flex; align-items: center; gap: 10px; }
+.voucher-head > div { flex: 1; }
+.voucher-body { display: flex; gap: 12px; align-items: center; }
+.voucher-qr { background: #fff; padding: 4px; border-radius: 8px; line-height: 0; }
+.voucher-info { display: grid; gap: 3px; font-size: 13px; }
+.voucher-code { font-size: 18px; font-weight: 800; letter-spacing: 0.06em; color: var(--sage-ink); }
+.voucher-actions { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+.voucher-actions label { flex: 1; display: grid; font-size: 12px; }
+.voucher-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+.voucher-dl dt { color: var(--muted); }
+.voucher-dl dd { margin: 0; font-weight: 600; }
+.voucher-verify label { display: grid; gap: 4px; font-size: 13px; }
+.data-source { padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; margin: 8px 0; }
+.data-source.live { background: rgba(5, 150, 105, 0.15); color: var(--green); }
+.data-source.offline { background: var(--amber-soft); color: var(--amber); }
+.supervisor-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.supervisor-toolbar select { flex: 1; min-height: 44px; border-radius: 10px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.kpi { padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); display: grid; }
+.kpi strong { font-size: 24px; }
+.kpi span { font-size: 12px; font-weight: 600; }
+.kpi.red strong { color: var(--red); }
+.kpi.yellow strong { color: var(--yellow); }
+.kpi.green strong { color: var(--green); }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mini-table th, .mini-table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.mini-table td small { display: block; color: var(--muted); }
+.lens-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lens-switch .passport-tab { font-size: 11px; }
+.cost-inputs input { width: 100%; }
+.cost-result { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cost-result div { display: grid; padding: 8px; border-radius: 10px; background: var(--surface-nested); font-size: 12px; }
+.cost-result b { font-size: 16px; }
+.cost-result .highlight { background: rgba(5, 150, 105, 0.15); }
+.cost-result .highlight b { color: var(--green); }
+
+/* ---------------- Trends, labs, doctor summary (Slice 3) ---------------- */
+.lab-values { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.lab-values span { padding: 2px 8px; border-radius: 999px; background: var(--sage-tint); }
+.comparison-diff { font-size: 13px; }
+.disclaimer-line {
+  font-size: 12px; font-weight: 600; padding: 8px 10px; border-radius: 10px;
+  background: var(--blue-soft); color: var(--blue); margin: 8px 0;
+}
+.disclaimer-line span { display: block; font-weight: 500; }
+.doctor-summary { display: grid; gap: 12px; margin-top: 12px; padding: 14px; border-radius: 14px; background: #fff; color: #18181b; border: 1px solid var(--border); }
+.ds-header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border-bottom: 2px solid var(--sage); padding-bottom: 8px; }
+.ds-header h2 { font-size: 18px; }
+.ds-disclaimer-chip { display: flex; gap: 6px; font-size: 10px; font-weight: 600; color: var(--rose); max-width: 50%; }
+.ds-section h3 { font-size: 14px; margin-bottom: 6px; color: var(--sage-ink); }
+.ds-section h4 { font-size: 12px; margin: 8px 0 4px; }
+.ds-list { margin: 0; padding-left: 18px; font-size: 12px; }
+.ds-alert { font-size: 12px; font-weight: 700; color: var(--red); padding: 6px 8px; border: 1px solid var(--red); border-radius: 8px; }
+.ds-footer { display: grid; gap: 2px; font-size: 11px; border-top: 1px solid var(--border); padding-top: 8px; }
+
+@media print {
+  body:has(.print-area) .page-content > *:not(.print-area) { display: none !important; }
+  .print-area { border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  .no-print { display: none !important; }
+  .doctor-summary, .doctor-summary * { color: #18181b !important; }
+  .ds-section, .mini-table tr { break-inside: avoid; }
+  .voucher-qr svg, .ds-voucher svg { display: block !important; }
+  .disclaimer-line, .ds-footer { display: block !important; }
+}

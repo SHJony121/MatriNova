@@ -13,10 +13,13 @@
   "dependencies": {
     "@fontsource/hind-siliguri": "^5.2.0",
     "@fontsource/plus-jakarta-sans": "^5.2.0",
+    "date-fns": "^4.4.0",
     "lucide-react": "^0.468.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.9.0"
+    "react-router-dom": "^7.9.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

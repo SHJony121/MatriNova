@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, StrictBool, ValidationError
 from engines.breathing_engine import analyze_breathing
 from engines.ocr_engine import extract_lab_report
 from engines.papagei_embedder import load_papagei_s
+from engines.platform_api import router as platform_router
 from engines.ppg_engine import _load_bundle, analyze_ppg
 
 log = logging.getLogger("matrinova.engines")
@@ -80,9 +81,12 @@ if origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
-        allow_methods=["POST"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Content-Type", "X-Supervisor-Pin"],
     )
+
+# Care-continuity platform: /api/sync, /api/vouchers, /api/supervisor (SQLite).
+app.include_router(platform_router)
 
 
 @app.middleware("http")

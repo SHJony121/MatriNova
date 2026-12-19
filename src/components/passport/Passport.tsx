@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   FileHeart,
   ChevronDown,
@@ -6,21 +6,28 @@ import {
   CalendarClock,
   FileText,
   History,
+  HeartHandshake,
 } from "lucide-react";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { PageTitle, En } from "../layout/UI";
 import { PatientCard } from "../home/PatientCard";
 import { Timeline } from "./Timeline";
 import { Referral } from "./Referral";
-import { TrendCharts } from "./TrendCharts";
-import { LabComparison } from "./LabComparison";
+const Trends = lazy(() => import("./Trends").then((m) => ({ default: m.Trends })));
+import { LabEntry } from "./LabEntry";
 import { FollowUpManager } from "./FollowUpManager";
+import { DoctorSummary } from "./DoctorSummary";
+import { HbeOgttBanner } from "../care/HbeOgttBanner";
+import { MotherProfileCard } from "../care/MotherProfileCard";
+import { PregnancyCard } from "../care/PregnancyCard";
+import { DeliverySafetyCard } from "../care/DeliverySafetyCard";
+import { EpiTimeline } from "../care/EpiTimeline";
 
-type Tab = "history" | "trends" | "followups" | "summary";
+type Tab = "care" | "history" | "trends" | "followups" | "summary";
 
 export function Passport() {
   const { screenings, labReports, followUps, active } = useOfflineStore(),
-    [tab, setTab] = useState<Tab>("history"),
+    [tab, setTab] = useState<Tab>("care"),
     [filter, setFilter] = useState("all"),
     [referral, setReferral] = useState(false);
 
@@ -48,7 +55,19 @@ export function Passport() {
         </div>
       </div>
 
+      <HbeOgttBanner />
+
       <div className="passport-tabs" role="tablist" aria-label="পাসপোর্ট বিভাগ">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "care"}
+          className={`passport-tab ${tab === "care" ? "active" : ""}`}
+          onClick={() => setTab("care")}
+        >
+          <HeartHandshake size={15} />
+          <span>যত্ন</span>
+        </button>
         <button
           type="button"
           role="tab"
@@ -91,6 +110,15 @@ export function Passport() {
         </button>
       </div>
 
+      {tab === "care" && (
+        <div className="care-stack">
+          <MotherProfileCard />
+          <PregnancyCard key={active.id} />
+          <DeliverySafetyCard />
+          <EpiTimeline />
+        </div>
+      )}
+
       {tab === "history" && (
         <>
           <button
@@ -124,18 +152,21 @@ export function Passport() {
 
       {tab === "trends" && (
         <>
-          <TrendCharts
-            screenings={records}
-            labReports={patientLabs}
-            babyMonths={active.babyMonths}
-          />
-          <LabComparison />
+          <Suspense fallback={<p className="loading">গ্রাফ লোড হচ্ছে…</p>}>
+            <Trends
+              screenings={records}
+              labReports={patientLabs}
+              weeks={active.weeks}
+              babyMonths={active.babyMonths}
+            />
+          </Suspense>
+          <LabEntry />
         </>
       )}
 
       {tab === "followups" && <FollowUpManager />}
 
-      {tab === "summary" && <Referral />}
+      {tab === "summary" && <DoctorSummary />}
     </>
   );
 }

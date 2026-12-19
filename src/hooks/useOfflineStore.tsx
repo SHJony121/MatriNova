@@ -5,6 +5,7 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from "react";
 import {
@@ -18,7 +19,17 @@ import {
   deleteFollowUp,
   deleteScreening,
   deletePatientCascade,
+  putPregnancy,
+  putVoucher,
 } from "../services/offlineStore";
+import {
+  SyncError,
+  getLastSync,
+  queueStats,
+  refreshVouchers,
+  syncNow,
+} from "../services/syncService";
+import { activePregnancy, applyDelivery } from "../services/careSchedule";
 import {
   getPatientChildren,
   resolveActivePatient,
@@ -28,8 +39,9 @@ import type {
   FollowUp,
   LabReport,
   Patient,
-  QueueItem,
+  PregnancyRecord,
   Screening,
+  Voucher,
 } from "../types";
 
 function useStoreState() {
@@ -37,7 +49,13 @@ function useStoreState() {
     [screenings, setScreenings] = useState<Screening[]>([]),
     [labReports, setLabReports] = useState<LabReport[]>([]),
     [followUps, setFollowUps] = useState<FollowUp[]>([]),
+    [pregnancies, setPregnancies] = useState<PregnancyRecord[]>([]),
+    [vouchers, setVouchers] = useState<Voucher[]>([]),
     [pending, setPending] = useState(0),
+    [failed, setFailed] = useState(0),
+    [syncing, setSyncing] = useState(false),
+    [syncError, setSyncError] = useState(""),
+    [lastSync, setLastSync] = useState(getLastSync),
     [error, setError] = useState(""),
     [ready, setReady] = useState(false);
 
@@ -55,19 +73,48 @@ function useStoreState() {
   const [online, setOnline] = useState(navigator.onLine);
 
   const refresh = useCallback(async () => {
-    const [p, s, q, l, f] = await Promise.all([
+    const [p, s, q, l, f, pr, v] = await Promise.all([
       all<Patient>("patients"),
       all<Screening>("screenings"),
-      all<QueueItem>("syncQueue"),
+      queueStats(),
       all<LabReport>("labReports"),
       all<FollowUp>("followUps"),
+      all<PregnancyRecord>("pregnancies"),
+      all<Voucher>("vouchers"),
     ]);
+    setPregnancies(pr);
+    setVouchers(v.sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)));
+    setFailed(q.failed);
     setPatients(p);
     setScreenings(s.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     setLabReports(l.sort((a, b) => b.testedAt.localeCompare(a.testedAt)));
     setFollowUps(f.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)));
-    setPending(q.length);
+    setPending(q.pending + q.failed);
   }, []);
+
+  const syncLock = useRef(false);
+  const runSync = useCallback(
+    async (force = true) => {
+      if (syncLock.current) return;
+      syncLock.current = true;
+      setSyncing(true);
+      try {
+        await syncNow({ force });
+        await refreshVouchers();
+        setSyncError("");
+        setLastSync(getLastSync());
+      } catch (e) {
+        setSyncError(
+          e instanceof SyncError ? `${e.bn} · ${e.message}` : (e as Error).message,
+        );
+      } finally {
+        syncLock.current = false;
+        setSyncing(false);
+        await refresh();
+      }
+    },
+    [refresh],
+  );
 
   useEffect(() => {
     seedDatabase()
@@ -78,7 +125,10 @@ function useStoreState() {
           "ফোনে তথ্য সংরক্ষণ করা যাচ্ছে না। ব্রাউজারের স্টোরেজ অনুমতি পরীক্ষা করুন।",
         ),
       );
-    const on = () => setOnline(true),
+    const on = () => {
+        setOnline(true);
+        void runSync(false);
+      },
       off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
@@ -86,7 +136,14 @@ function useStoreState() {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
     };
-  }, [refresh]);
+  }, [refresh, runSync]);
+
+  // Retry failed items with exponential backoff while the app is open.
+  useEffect(() => {
+    if (!online || !failed) return;
+    const t = window.setInterval(() => void runSync(false), 30000);
+    return () => window.clearInterval(t);
+  }, [online, failed, runSync]);
 
   const selectPatient = (id: string) => {
     setActiveId(id);
@@ -148,51 +205,75 @@ function useStoreState() {
 
   const transitionToPostpartum = async (
     patientId: string,
-    newborn?: { name: string; dob: string },
+    newborn?: {
+      name: string;
+      dob: string;
+      sex?: ChildProfile["sex"];
+      birthWeightKg?: number;
+    },
+    patch: Partial<Patient> = {},
   ) => {
     const target = patients.find((p) => p.id === patientId);
     if (!target) return;
-    const existingChildren = getPatientChildren(target);
-    const nextChildren = [...existingChildren];
-    let babyName = target.baby;
-    let babyMonths = target.babyMonths;
-    let activeChildId = target.activeChildId;
+    const { patient, pregnancy } = applyDelivery(
+      { ...target, ...patch, children: getPatientChildren(target) },
+      pregnancies,
+      newborn ? { ...newborn, id: crypto.randomUUID() } : undefined,
+    );
+    await putPregnancy(pregnancy);
+    await putPatient(patient);
+    await refresh();
+  };
 
-    if (newborn && newborn.name.trim()) {
-      const child: ChildProfile = {
-        id: crypto.randomUUID(),
-        name: newborn.name.trim(),
-        dob: newborn.dob || undefined,
-        months: 0,
-        createdAt: new Date().toISOString(),
-      };
-      nextChildren.push(child);
-      babyName = child.name;
-      babyMonths = 0;
-      activeChildId = child.id;
+  /** Update mother profile; starting a new pregnancy opens a new PregnancyRecord. */
+  const updateMotherProfile = async (next: Patient) => {
+    const nowIso = new Date().toISOString();
+    const current = activePregnancy(pregnancies, next.id);
+    if (next.maternalStatus !== "pregnant" && current) {
+      // Pregnancy ended without a recorded delivery: close it, never delete it.
+      await putPregnancy({ ...current, status: "ended" });
     }
+    if (next.maternalStatus === "pregnant") {
+      await putPregnancy(
+        current
+          ? { ...current, lmp: next.lmp, edd: next.edd }
+          : {
+              id: crypto.randomUUID(),
+              motherId: next.id,
+              status: "active",
+              lmp: next.lmp,
+              edd: next.edd,
+              childIds: [],
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            },
+      );
+    }
+    await putPatient(next);
+    await refresh();
+  };
 
-    const history = target.deliveryHistory || [];
-    await putPatient({
-      ...target,
-      maternalStatus: "postpartum",
-      weeks: 0,
-      baby: babyName,
-      babyMonths,
-      activeChildId,
-      children: nextChildren,
-      deliveryHistory: [
-        ...history,
-        {
-          id: crypto.randomUUID(),
-          deliveredAt:
-            newborn?.dob || new Date().toISOString().slice(0, 10),
-          previousLmp: target.lmp,
-          previousEdd: target.edd,
-          babyName: newborn?.name.trim() || undefined,
-        },
-      ],
+  const setVaccination = async (
+    patientId: string,
+    childId: string,
+    doseId: string,
+    givenAt: string | null,
+  ) => {
+    const target = patients.find((p) => p.id === patientId);
+    if (!target) return;
+    const children = getPatientChildren(target).map((c) => {
+      if (c.id !== childId) return c;
+      const vaccinations = { ...(c.vaccinations ?? {}) };
+      if (givenAt) vaccinations[doseId] = givenAt;
+      else delete vaccinations[doseId];
+      return { ...c, vaccinations };
     });
+    await putPatient({ ...target, children });
+    await refresh();
+  };
+
+  const saveVoucher = async (v: Voucher) => {
+    await putVoucher(v);
     await refresh();
   };
 
@@ -201,7 +282,18 @@ function useStoreState() {
     screenings,
     labReports,
     followUps,
+    pregnancies,
+    vouchers,
     pending,
+    failed,
+    syncing,
+    syncError,
+    lastSync,
+    syncNow: () => runSync(true),
+    refresh,
+    updateMotherProfile,
+    setVaccination,
+    saveVoucher,
     ready,
     error,
     online,

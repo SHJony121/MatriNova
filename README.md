@@ -105,11 +105,26 @@ Bangla speech selects an installed `bn-BD` / `bn-IN` (or other Bengali) voice. I
 
 No FDA approval, diagnostic accuracy, or clinical validation is asserted. Severe symptoms require immediate clinical assessment regardless of the screen result. The >15-second pause field is a requested demo presentation, not a functioning safety alarm.
 
+## Care continuity platform (sync, vouchers, supervisor)
+
+**Research-based estimation only — not a clinical diagnosis. / এটি গবেষণামূলক অনুমান — চূড়ান্ত রোগ নির্ণয় নয়।**
+
+- **Health passport** (`/passport` → যত্ন tab): mother profile (status, blood group, contact, program `brac_chw | rmg_factory | dghs_clinic`), preserved pregnancy records (Pregnant → Postpartum closes the record and links the newborn), date-fns gestational week / EDD with clinician-editable LMP/EDD, Bangladesh ANC milestones (mandatory 24–28 w 75g OGTT), Bangladesh EPI timeline with 1-tap `wa.me` Bangla reminders (internet required), and a 3rd-trimester Delivery Safety & Blood Donor card (weeks 28–40, Hb < 11 g/dL).
+- **HbE → OGTT banner** on Passport and Diabetes: anemia / HbE makes HbA1c unreliable, so confirmation routes to 75g OGTT.
+- **IndexedDB `matrinova` v3** adds `pregnancies` and `vouchers` and upgrades `syncQueue` items to `pending | synced | failed` with exponential backoff. Upgrades never delete records. Three demo families are seeded on an empty database (phone numbers are fictional).
+- **Real sync**: `POST /api/sync` upserts patients, screenings, labRecords, vouchers and pregnancies into SQLite (`backend/data/matrinova_platform.db`, gitignored; override with `MATRINOVA_PLATFORM_DB`). Items are marked synced only after the server acknowledges their id. Sync runs from the header button, when the browser comes back online, and on a retry timer.
+- **QR partner-lab voucher**: Yellow/Red screenings can issue an opaque code such as `MN-OGTT-4821`. The QR holds only `/voucher/<code>` (no PII). `/voucher/:code` shows the code, test, proposed 10 % discount and status. Lab staff can mark it redeemed, and a second redemption returns HTTP 409.
+- **Supervisor dashboard** `/supervisor` (Settings → Supervisor): prototype PIN gate. **Default demo PIN `1234`**; set `MATRINOVA_SUPERVISOR_PIN` on the server for any real use. This is a lightweight role gate, not authentication. It shows live analytics, or a labelled offline local preview, plus an editable BDT cost-savings model and PII-free CSV / DHIS2 CSV exports.
+- **Labs & trends**: manual verified lab entry (Hb, fasting / OGTT, Hb-HPLC/HbE). |AI − Lab| is computed only for the same quantity and unit (Hb g/dL, RR BPM), never risk % vs glucose. Recharts trends draw AI estimates dashed and lab values as solid markers. The Doctor Summary tab prints via `window.print()`.
+
+The platform routes live in `engines/platform_api.py`, mounted on the engines service (port 8001). Vite proxies `/api/sync`, `/api/vouchers`, `/api/supervisor` and `/api/labs` to it.
+
 ## Checks
 
 ```sh
 npm test
 npm run build
+pytest tests/test_ppg_engine.py tests/test_breathing_engine.py tests/test_engine_api.py tests/test_platform_api.py -v
 npx playwright install chromium
 npm run test:e2e
 ```

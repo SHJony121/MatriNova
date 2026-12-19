@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { PageTitle, DemoNotice, ErrorBox } from "../layout/UI";
+import { HbeOgttBanner } from "../care/HbeOgttBanner";
 import { CaptureSession } from "../layout/CaptureSession";
 import { ResultView } from "../passport/ResultView";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
@@ -53,6 +54,7 @@ export function Diabetes() {
         kicker={`পরীক্ষা ০২ / ধাপ ${step} / ৩`}
       />
       <DemoNotice />
+      <HbeOgttBanner />
       {result ? (
         <ResultView
           result={result}

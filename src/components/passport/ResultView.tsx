@@ -11,6 +11,7 @@ import {
 import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Listen, ErrorBox } from "../layout/UI";
+import { DISCLAIMER_BN, DISCLAIMER_EN } from "./DoctorSummary";
 import {
   anemiaThreshold,
   referralThreshold,
@@ -63,6 +64,9 @@ export function ResultView({
           </p>
         </div>
       )}
+      <p className="disclaimer-line" data-testid="ai-disclaimer">
+        {DISCLAIMER_BN} <span>{DISCLAIMER_EN}</span>
+      </p>
       <div className={`result-hero ${result.severity}`}>
         {result.severity === "green" ? (
           <CheckCircle2 size={36} />

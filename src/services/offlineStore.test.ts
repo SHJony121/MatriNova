@@ -9,6 +9,7 @@ import {
   putFollowUp,
   deleteLabReport,
   deleteFollowUp,
+  buildSeed,
 } from "./offlineStore";
 import type {
   FollowUp,
@@ -20,9 +21,19 @@ import type {
 describe("durable local records", () => {
   it("seeds once even when simultaneous tabs initialize", async () => {
     await Promise.all([seedDatabase(), seedDatabase()]);
-    expect(await all("patients")).toHaveLength(1);
-    expect(await all("screenings")).toHaveLength(2);
-    expect(await all("syncQueue")).toHaveLength(2);
+    const seed = buildSeed();
+    expect(await all("patients")).toHaveLength(3);
+    expect(await all("screenings")).toHaveLength(seed.screenings.length);
+    expect(await all("pregnancies")).toHaveLength(seed.pregnancies.length);
+    expect(await all("vouchers")).toHaveLength(1);
+    // Every seeded record is queued once for sync.
+    const queued =
+      seed.patients.length +
+      seed.screenings.length +
+      seed.labReports.length +
+      seed.pregnancies.length +
+      seed.vouchers.length;
+    expect(await all("syncQueue")).toHaveLength(queued);
   });
   it("atomically persists reports and pending queue entries without duplicates", async () => {
     const original = (await all<Screening>("screenings"))[0];
@@ -48,7 +59,7 @@ describe("durable local records", () => {
   it("stores added families separately", async () => {
     const patient = (await all<Patient>("patients"))[0];
     await putPatient({ ...patient, id: "second-pair", mother: "Test mother" });
-    expect(await all("patients")).toHaveLength(2);
+    expect(await all("patients")).toHaveLength(4);
   });
   it("persists and deletes v2 labReports and followUps", async () => {
     const lab: LabReport = {
