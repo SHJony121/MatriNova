@@ -159,5 +159,22 @@ def test_labs_endpoint_and_router_mounted_on_engine_app(client):
     # Newer FastAPI keeps included routers as `_IncludedRouter` entries in `app.routes`,
     # so check the generated OpenAPI paths, which list every mounted endpoint.
     paths = set(api.app.openapi()["paths"])
-    for p in ("/api/sync", "/api/vouchers/{code}/redeem", "/api/supervisor/analytics", "/api/labs"):
+    for p in ("/api/sync", "/api/vouchers/{code}/redeem", "/api/supervisor/analytics", "/api/labs", "/api/platform/health"):
         assert p in paths
+
+
+def test_platform_health_and_pg_helpers(client):
+    h = client.get("/api/platform/health")
+    assert h.status_code == 200, h.text
+    assert h.json() == {"status": "ok", "database": "sqlite", "connected": True}
+
+    remote = platform_api.normalize_pg_url("postgres://u:p@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres")
+    assert remote.startswith("postgresql://")
+    assert "sslmode=require" in remote
+
+    local = platform_api.normalize_pg_url("postgresql://postgres:root@127.0.0.1:5432/matrinova")
+    assert "sslmode=" not in local
+
+    assert platform_api._sql_to_pg("SELECT * FROM t WHERE a = ? AND b = '?' AND c = ?") == (
+        "SELECT * FROM t WHERE a = %s AND b = '?' AND c = %s"
+    )
