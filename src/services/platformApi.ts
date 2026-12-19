@@ -38,7 +38,9 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
       msg = body?.detail?.message ?? msg;
       code = body?.detail?.code;
     } catch {
-      /* non-JSON error (e.g. dev proxy with backend down) */
+      // Non-JSON 5xx: the dev proxy or a gateway answered because the server is down.
+      if (res.status >= 500)
+        msg = "সার্ভারে সংযোগ হয়নি · Server unreachable";
     }
     throw new ApiError(res.status, msg, code);
   }

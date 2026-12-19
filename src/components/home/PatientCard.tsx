@@ -97,6 +97,8 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
     [newChildDob, setNewChildDob] = useState(""),
     [newChildMonths, setNewChildMonths] = useState("0"),
     [newbornName, setNewbornName] = useState(""),
+    [newbornSex, setNewbornSex] = useState<"" | "male" | "female">(""),
+    [newbornWeight, setNewbornWeight] = useState(""),
     [newbornDob, setNewbornDob] = useState(
       () => new Date().toISOString().slice(0, 10),
     ),
@@ -297,6 +299,11 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
               await store.transitionToPostpartum(store.active.id, {
                 name: newbornName.trim(),
                 dob: newbornDob,
+                sex: newbornSex || undefined,
+                birthWeightKg:
+                  newbornWeight && Number(newbornWeight) > 0
+                    ? Number(newbornWeight)
+                    : undefined,
               });
               setNewbornName("");
               setDelivering(false);
@@ -329,6 +336,33 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
               onChange={(e) => setNewbornDob(e.target.value)}
             />
           </label>
+          <div className="form-grid">
+            <label>
+              লিঙ্গ
+              <select
+                value={newbornSex}
+                onChange={(e) =>
+                  setNewbornSex(e.target.value as "" | "male" | "female")
+                }
+              >
+                <option value="">—</option>
+                <option value="male">ছেলে</option>
+                <option value="female">মেয়ে</option>
+              </select>
+            </label>
+            <label>
+              জন্ম ওজন (kg)
+              <input
+                type="number"
+                step="0.1"
+                min="0.5"
+                max="6"
+                inputMode="decimal"
+                value={newbornWeight}
+                onChange={(e) => setNewbornWeight(e.target.value)}
+              />
+            </label>
+          </div>
           <ErrorBox>{error}</ErrorBox>
           <button type="submit" className="button full" disabled={saving}>
             {saving ? "রূপান্তর হচ্ছে…" : "প্রসবোত্তর অবস্থায় সংরক্ষণ করুন"}
