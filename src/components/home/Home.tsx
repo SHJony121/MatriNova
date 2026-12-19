@@ -11,6 +11,7 @@ import {
   Activity,
 } from "lucide-react";
 import { PatientCard } from "./PatientCard";
+import { PregnancyDashboard } from "./PregnancyDashboard";
 import { En } from "../layout/UI";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Timeline } from "../passport/Timeline";
@@ -60,6 +61,7 @@ export function Home() {
           <En>A little care. A healthier tomorrow.</En>
         </div>
         <PatientCard />
+        <PregnancyDashboard />
       </section>
       <section className="grid-band grid-crosshairs screening-section">
         <div className="section-heading">
@@ -128,7 +130,9 @@ export function Home() {
       <section className="grid-band grid-footer-band">
         <div className="home-footer">
           <Heart size={13} />
-          <span>মায়ের সুস্থতা, শিশুর সুন্দর আগামী</span>
+          <span>
+            মায়ের সুস্থতা, শিশুর সুন্দর আগামী · From Pregnancy to Parenthood
+          </span>
         </div>
         {demo && (
           <div className="demo-footer">

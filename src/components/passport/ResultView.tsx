@@ -6,6 +6,7 @@ import {
   BookHeart,
   Save,
   RotateCcw,
+  CalendarPlus,
 } from "lucide-react";
 import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
@@ -24,6 +25,7 @@ export function ResultView({
 }) {
   const store = useOfflineStore(),
     [saved, setSaved] = useState(false),
+    [followUpSaved, setFollowUpSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const weeks =
@@ -197,10 +199,49 @@ export function ResultView({
       </div>
       <ErrorBox>{error}</ErrorBox>
       {saved ? (
-        <Link className="button full" to="/passport">
-          <BookHeart size={18} />
-          পাসপোর্টে রিপোর্ট দেখুন
-        </Link>
+        <>
+          <Link className="button full" to="/passport">
+            <BookHeart size={18} />
+            পাসপোর্টে রিপোর্ট দেখুন
+          </Link>
+          {!followUpSaved ? (
+            <button
+              type="button"
+              className="button secondary full"
+              onClick={async () => {
+                const nextDate = new Date(Date.now() + 7 * 86400000)
+                  .toISOString()
+                  .slice(0, 10);
+                await store.saveFollowUp({
+                  id: crypto.randomUUID(),
+                  patientId: store.active.id,
+                  childId:
+                    result.module === "breathing"
+                      ? store.active.activeChildId
+                      : undefined,
+                  title:
+                    result.labs.length > 0
+                      ? `ল্যাব পরীক্ষা: ${result.labs.join(", ")}`
+                      : `${result.module} ফলো-আপ চেকআপ`,
+                  kind: result.labs.length > 0 ? "lab" : "doctor",
+                  scheduledAt: `${nextDate}T10:00`,
+                  status: "upcoming",
+                  linkedScreeningId: result.id,
+                  notes: result.action,
+                  createdAt: new Date().toISOString(),
+                });
+                setFollowUpSaved(true);
+              }}
+            >
+              <CalendarPlus size={17} />
+              ৭ দিনের ফলো-আপ নির্ধারণ করুন
+            </button>
+          ) : (
+            <div className="info-box" role="status">
+              ৭ দিন পর ফলো-আপ রিমাইন্ডার পাসপোর্টে যুক্ত হয়েছে।
+            </div>
+          )}
+        </>
       ) : (
         <button
           type="button"

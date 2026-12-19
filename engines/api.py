@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 
 from engines.breathing_engine import analyze_breathing
+from engines.ocr_engine import extract_lab_report
 from engines.papagei_embedder import load_papagei_s
 from engines.ppg_engine import _load_bundle, analyze_ppg
 
@@ -202,3 +203,26 @@ def breathing(media: Annotated[UploadFile, File()], context: Annotated[str, Form
     if result["value"] == "Retake Needed":
         raise fail(422, "quality", f"{result['summary']}। {result['action']}")
     return result
+
+
+OCR_MAX_BYTES = 15 * 1024**2
+OCR_ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
+
+
+@app.post("/api/ocr/lab-report")
+def ocr_lab_report(media: Annotated[UploadFile, File()]):
+    ctype = (media.content_type or "").lower()
+    if ctype not in OCR_ALLOWED_TYPES:
+        raise fail(415, "format", "JPEG, PNG, WebP ছবি বা PDF রিপোর্ট দিন।")
+    data = media.file.read(OCR_MAX_BYTES + 1)
+    if not data:
+        raise fail(422, "empty", "খালি ফাইল দেওয়া হয়েছে।")
+    if len(data) > OCR_MAX_BYTES:
+        raise fail(413, "too_large", "১৫ MB-এর মধ্যে ল্যাব রিপোর্ট দিন।")
+    try:
+        return extract_lab_report(data, ctype, media.filename or "")
+    except ValueError as exc:
+        raise fail(422, "ocr", str(exc)) from exc
+    except Exception as exc:
+        log.exception("Lab OCR failure")
+        raise fail(503, "ocr_engine", "রিপোর্ট পড়া যায়নি। হাতে লিখে মান দিন।") from exc

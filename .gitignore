@@ -21,3 +21,9 @@ data/
 outputs/v3_single_window_backup/
 outputs/projahnmo_progress.jsonl
 
+
+# Local audit venv & platform SQLite (never commit)
+.venv-audit/
+backend/data/
+*.db
+*.sqlite3

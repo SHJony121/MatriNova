@@ -20,6 +20,7 @@ export default defineConfig({
       "/api/anemia/analyze": "http://127.0.0.1:8000",
       "/api/ppg/analyze": "http://127.0.0.1:8001",
       "/api/breathing/analyze": "http://127.0.0.1:8001",
+      "/api/ocr/lab-report": "http://127.0.0.1:8001",
     },
   },
   build: { target: "es2022" },

@@ -56,6 +56,16 @@ def _logit_scalar(p: float) -> float:
     return math.log(pc / (1.0 - pc))
 
 
+def _patch_sklearn_compat(obj: Any) -> None:
+    """Bridge scikit-learn 1.8+/1.9.1 LogisticRegression pickles when run on <=1.7.x."""
+    if hasattr(obj, "coef_") and not hasattr(obj, "multi_class") and obj.__class__.__name__ == "LogisticRegression":
+        obj.multi_class = "auto"
+    steps = getattr(obj, "named_steps", None)
+    if isinstance(steps, dict):
+        for step in steps.values():
+            _patch_sklearn_compat(step)
+
+
 def _load_bundle(model_path: str | pathlib.Path | None = None) -> dict[str, Any]:
     path = pathlib.Path(model_path) if model_path else DEFAULT_MODEL_PATH
     key = str(path.resolve())
@@ -64,7 +74,10 @@ def _load_bundle(model_path: str | pathlib.Path | None = None) -> dict[str, Any]
             raise FileNotFoundError(
                 f"Trained PPG model not found at {path}. Run `python ml/train_ppg.py` first."
             )
-        _MODEL_CACHE[key] = joblib.load(path)
+        bundle = joblib.load(path)
+        for val in bundle.values():
+            _patch_sklearn_compat(val)
+        _MODEL_CACHE[key] = bundle
     return _MODEL_CACHE[key]
 
 

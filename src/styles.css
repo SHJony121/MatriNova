@@ -2156,4 +2156,307 @@
   .modal-head {
     display: none;
   }
+  .passport-tabs {
+    display: none !important;
+  }
 }
+
+.care-dashboard-card {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  display: grid;
+  gap: 10px;
+}
+.care-dash-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.care-dash-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sage-ink);
+}
+.care-dash-head h2 {
+  font-size: 17px;
+  margin-top: 2px;
+}
+.edd-pill {
+  background: var(--sage-tint);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.edd-pill strong {
+  display: block;
+  font-size: 16px;
+  color: var(--sage-ink);
+}
+.edd-pill span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.pregnancy-progress-wrap {
+  display: grid;
+  gap: 5px;
+}
+.pregnancy-progress-track {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--surface-nested);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.pregnancy-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--sage), #3f6678);
+  border-radius: 999px;
+}
+.pregnancy-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+.care-tip-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.care-dash-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.care-reminder-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.child-switcher-box {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.child-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.child-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-nested);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.child-pill.active {
+  background: var(--sage-tint);
+  border-color: var(--sage);
+  font-weight: 600;
+}
+.patient-action-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.passport-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.passport-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.passport-tab.active {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #fff;
+}
+
+.trend-stack,
+.lab-section,
+.followup-section,
+.comparison-list,
+.followup-list,
+.diabetes-history-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.trend-card,
+.comparison-card,
+.followup-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  display: grid;
+  gap: 8px;
+}
+.trend-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.trend-legend {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dot-ai,
+.dot-lab {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+}
+.dot-ai {
+  border-radius: 50%;
+  background: var(--sage);
+}
+.dot-lab {
+  border-radius: 2px;
+  background: var(--blue);
+}
+.trend-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.history-chip-row,
+.summary-row-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.history-chip-row:last-child,
+.summary-row-item:last-child {
+  border-bottom: 0;
+}
+.lab-badge-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-weight: 600;
+}
+.consent-check {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.consent-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.comparison-head,
+.followup-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.comparison-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--surface-nested);
+  padding: 8px;
+  border-radius: 10px;
+}
+.comparison-metrics span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.comparison-metrics strong {
+  font-size: 13px;
+}
+.followup-kind {
+  display: block;
+  font-size: 11px;
+  color: var(--sage-ink);
+  font-weight: 600;
+}
+.followup-status {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--surface-nested);
+}
+.followup-status.completed {
+  background: rgba(5, 150, 105, 0.16);
+  color: var(--green);
+}
+.followup-status.missed {
+  background: var(--rose-soft);
+  color: var(--red);
+}
+.followup-status.rescheduled {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.followup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.summary-subblock {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-nested);
+}
+

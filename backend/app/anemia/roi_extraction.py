@@ -35,8 +35,11 @@ def close_mesh() -> None:
 
 def eye_boxes(rgb: np.ndarray) -> list[tuple[int, int, int, int]]:
     h, w = rgb.shape[:2]
-    with _lock:
-        faces = _mesh().process(rgb).multi_face_landmarks
+    try:
+        with _lock:
+            faces = _mesh().process(rgb).multi_face_landmarks
+    except ImportError:
+        return []
     if not faces:
         return []
     if len(faces) != 1:

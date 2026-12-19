@@ -231,6 +231,24 @@ export function Shell() {
               {store.pending}টি রেকর্ড এই ফোনে সংরক্ষিত। সিঙ্ক সার্ভার যুক্ত না হওয়া
               পর্যন্ত অপেক্ষমাণ থাকবে। কোনো তথ্য স্বয়ংক্রিয়ভাবে পাঠানো হয় না।
             </div>
+            {store.active && (
+              <div className="setting-row">
+                <div>
+                  <strong>ব্যবহারকারী-নিয়ন্ত্রিত ডেটা মুছুন</strong>
+                  <p>{store.active.mother}-এর স্থানীয় স্ক্রিনিং ও ল্যাব ডেটা মুছে ফেলুন।</p>
+                </div>
+                <button
+                  type="button"
+                  className="button subtle"
+                  onClick={async () => {
+                    await store.deleteFamilyData(store.active.id);
+                    setSettings(false);
+                  }}
+                >
+                  ডেটা মুছুন
+                </button>
+              </div>
+            )}
             <p className="small-note">
               শেয়ার করা ফোনে ব্রাউজারের তথ্য অন্য ব্যবহারকারী দেখতে পারেন। এই
               প্রোটোটাইপে লগইন বা এনক্রিপশন নেই।

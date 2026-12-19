@@ -2,6 +2,7 @@ import type {
   AnalysisInput,
   EndpointConfig,
   Module,
+  OcrLabExtraction,
   Screening,
   ScreeningService,
 } from "../types";
@@ -302,3 +303,50 @@ export const defaultScreeningService = createScreeningService();
 
 export const analyze = (module: Module, input: AnalysisInput, demo: boolean) =>
   defaultScreeningService.analyze(module, input, demo);
+
+export async function extractLabReportOcr(
+  file: File,
+  demo: boolean,
+): Promise<OcrLabExtraction> {
+  if (demo) {
+    await new Promise((r) => setTimeout(r, 350));
+    return {
+      extracted: {
+        testName: "CBC / Hemoglobin (Demo OCR)",
+        hb: 9.9,
+      },
+      raw_text_preview:
+        "DEMO OCR PREVIEW — Hemoglobin (Hb): 9.9 g/dL (বাস্তব পরিমাপ নয়, যাচাই করে সংরক্ষণ করুন)",
+      engine: "demo-preview",
+      needs_verification: true,
+    };
+  }
+  const endpoints = defaultScreeningService.getEndpoints();
+  const data = new FormData();
+  data.append("media", file, file.name || "lab-report");
+  let response: Response;
+  try {
+    response = await fetch(`${endpoints.baseUrl}/api/ocr/lab-report`, {
+      method: "POST",
+      body: data,
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch {
+    throw new Error(
+      "OCR সার্ভারে সংযোগ হয়নি। নিচের ঘরে হাতে লিখে ল্যাব ফল যাচাই করুন।",
+    );
+  }
+  if (!response.ok) {
+    let detail;
+    try {
+      detail = (await response.json()).detail;
+    } catch {
+      // ignore non-json gateway error
+    }
+    if (typeof detail?.message === "string") {
+      throw new Error(`${detail.message} (${response.status})`);
+    }
+    throw new Error(`OCR ব্যর্থ (${response.status})। হাতে লিখে মান দিন।`);
+  }
+  return (await response.json()) as OcrLabExtraction;
+}

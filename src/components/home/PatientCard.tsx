@@ -1,10 +1,35 @@
 import { useState } from "react";
-import { ArrowLeftRight, Baby, Plus, Check, UserRound } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Baby,
+  Plus,
+  Check,
+  UserRound,
+  HeartPulse,
+} from "lucide-react";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
+import {
+  computeChildAgeMonths,
+  computeEddFromLmp,
+  computePregnancyMetrics,
+  getMaternalStatus,
+  getPatientChildren,
+} from "../../services/careCalculations";
+import type { ChildProfile, MaternalStatus } from "../../types";
 import { Modal, En, ErrorBox } from "../layout/UI";
+
+const maternalLabels: Record<MaternalStatus, string> = {
+  pregnant: "গর্ভবতী মা",
+  postpartum: "প্রসবোত্তর মা",
+  non_pregnant: "মা (গর্ভবতী নন)",
+};
+
 export function PatientCard() {
   const { active } = useOfflineStore();
   const [open, setOpen] = useState(false);
+  const preg = computePregnancyMetrics(active);
+  const children = getPatientChildren(active);
+
   return (
     <>
       <button
@@ -25,11 +50,24 @@ export function PatientCard() {
           <strong>{active.mother}</strong>
           <p>
             {active.age} বছর <i />{" "}
-            {active.weeks ? `${active.weeks} সপ্তাহ গর্ভবতী` : "গর্ভবতী নন"}
+            {preg.isPregnant
+              ? `${preg.weeks} সপ্তাহ গর্ভবতী`
+              : preg.status === "postpartum"
+                ? "প্রসবোত্তর"
+                : "গর্ভবতী নন"}
           </p>
           <div className="baby-line">
             <Baby size={14} />
-            {active.baby} <span>• {active.babyMonths} মাস</span>
+            {active.baby ? (
+              <>
+                {active.baby} <span>• {active.babyMonths} মাস</span>
+                {children.length > 1 && (
+                  <span className="numeric"> (+{children.length - 1})</span>
+                )}
+              </>
+            ) : (
+              <span>শিশু প্রোফাইল নেই</span>
+            )}
           </div>
         </div>
         <ArrowLeftRight size={17} className="switch-patient" />
@@ -42,45 +80,270 @@ export function PatientCard() {
     </>
   );
 }
+
 export function PatientManager({ onSelect }: { onSelect?: () => void }) {
   const store = useOfflineStore();
   const [adding, setAdding] = useState(false),
+    [addingChild, setAddingChild] = useState(false),
+    [delivering, setDelivering] = useState(false),
+    [maternalStatus, setMaternalStatus] =
+      useState<MaternalStatus>("pregnant"),
+    [lmp, setLmp] = useState(""),
+    [weeksVal, setWeeksVal] = useState("24"),
+    [edd, setEdd] = useState(""),
+    [childDob, setChildDob] = useState(""),
+    [childMonths, setChildMonths] = useState("4"),
+    [newChildName, setNewChildName] = useState(""),
+    [newChildDob, setNewChildDob] = useState(""),
+    [newChildMonths, setNewChildMonths] = useState("0"),
+    [newbornName, setNewbornName] = useState(""),
+    [newbornDob, setNewbornDob] = useState(
+      () => new Date().toISOString().slice(0, 10),
+    ),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false);
+
+  const activeChildren = store.active ? getPatientChildren(store.active) : [];
+  const activeStatus = store.active
+    ? getMaternalStatus(store.active)
+    : "non_pregnant";
+
   return (
     <>
       <div className="patient-list">
-        {store.patients.map((p) => (
+        {store.patients.map((p) => {
+          const st = getMaternalStatus(p);
+          const kids = getPatientChildren(p);
+          return (
+            <button
+              type="button"
+              key={p.id}
+              className={`patient-option ${store.active.id === p.id ? "selected" : ""}`}
+              onClick={() => {
+                store.selectPatient(p.id);
+                onSelect?.();
+              }}
+            >
+              <UserRound />
+              <span>
+                <strong>{p.mother}</strong>
+                <small>
+                  {maternalLabels[st]} · {p.baby || "শিশু নেই"}
+                  {p.baby ? ` • ${p.babyMonths} মাস` : ""}
+                  {kids.length > 1 ? ` (${kids.length} সন্তান)` : ""}
+                </small>
+              </span>
+              {store.active.id === p.id && <Check size={18} />}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeChildren.length > 0 && !adding && (
+        <div className="child-switcher-box">
+          <span className="eyebrow">
+            সক্রিয় সন্তান ({activeChildren.length})
+          </span>
+          <div className="child-pill-row">
+            {activeChildren.map((c) => (
+              <button
+                type="button"
+                key={c.id}
+                className={`child-pill ${store.active.baby === c.name ? "active" : ""}`}
+                onClick={() => store.selectChild(store.active.id, c.id)}
+              >
+                <Baby size={14} />
+                <span>
+                  {c.name} ({computeChildAgeMonths(c)} মাস)
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!adding && !addingChild && !delivering && (
+        <div className="patient-action-stack">
           <button
             type="button"
-            key={p.id}
-            className={`patient-option ${store.active.id === p.id ? "selected" : ""}`}
+            className="button secondary full"
+            onClick={() => setAdding(true)}
+          >
+            <Plus size={18} />
+            নতুন মা ও শিশু যোগ করুন
+          </button>
+          <button
+            type="button"
+            className="button subtle full"
             onClick={() => {
-              store.selectPatient(p.id);
-              onSelect?.();
+              setError("");
+              setAddingChild(true);
             }}
           >
-            <UserRound />
-            <span>
-              <strong>{p.mother}</strong>
-              <small>
-                {p.baby} • {p.babyMonths} মাস
-              </small>
-            </span>
-            {store.active.id === p.id && <Check size={18} />}
+            <Baby size={17} />
+            {store.active.mother}-এর আরেকটি সন্তান যোগ করুন
           </button>
-        ))}
-      </div>
-      {!adding ? (
-        <button
-          type="button"
-          className="button secondary full"
-          onClick={() => setAdding(true)}
+          {activeStatus === "pregnant" && (
+            <button
+              type="button"
+              className="button subtle full"
+              onClick={() => {
+                setError("");
+                setDelivering(true);
+              }}
+            >
+              <HeartPulse size={17} />
+              প্রসবোত্তর প্রোফাইলে রূপান্তর করুন
+            </button>
+          )}
+        </div>
+      )}
+
+      {addingChild && (
+        <form
+          className="form-stack clinical-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError("");
+            const name = newChildName.trim();
+            const months = newChildDob
+              ? computeChildAgeMonths({ dob: newChildDob, months: 0 })
+              : Number(newChildMonths);
+            if (!name) {
+              setError("সন্তানের নাম লিখুন।");
+              return;
+            }
+            if (Number.isNaN(months) || months < 0 || months > 59) {
+              setError("শিশুর বয়স ০–৫৯ মাসের মধ্যে দিন।");
+              return;
+            }
+            setSaving(true);
+            try {
+              await store.addChildToPatient(store.active.id, {
+                name,
+                dob: newChildDob || undefined,
+                months,
+              });
+              setNewChildName("");
+              setNewChildDob("");
+              setNewChildMonths("0");
+              setAddingChild(false);
+              onSelect?.();
+            } catch {
+              setError("সন্তানের প্রোফাইল যোগ করা যায়নি।");
+            } finally {
+              setSaving(false);
+            }
+          }}
         >
-          <Plus size={18} />
-          নতুন মা ও শিশু যোগ করুন
-        </button>
-      ) : (
+          <label>
+            নতুন সন্তানের নাম
+            <input
+              required
+              maxLength={100}
+              value={newChildName}
+              onChange={(e) => setNewChildName(e.target.value)}
+            />
+          </label>
+          <div className="form-grid">
+            <label>
+              জন্মতারিখ (ঐচ্ছিক)
+              <input
+                type="date"
+                value={newChildDob}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setNewChildDob(v);
+                  if (v) {
+                    setNewChildMonths(
+                      String(computeChildAgeMonths({ dob: v, months: 0 })),
+                    );
+                  }
+                }}
+              />
+            </label>
+            <label>
+              বয়স (মাস)
+              <input
+                type="number"
+                min="0"
+                max="59"
+                value={newChildMonths}
+                onChange={(e) => setNewChildMonths(e.target.value)}
+              />
+            </label>
+          </div>
+          <ErrorBox>{error}</ErrorBox>
+          <button type="submit" className="button full" disabled={saving}>
+            {saving ? "সংরক্ষণ হচ্ছে…" : "সন্তান সংরক্ষণ করুন"}
+          </button>
+          <button
+            type="button"
+            className="button subtle full"
+            onClick={() => setAddingChild(false)}
+          >
+            বাতিল করুন
+          </button>
+        </form>
+      )}
+
+      {delivering && (
+        <form
+          className="form-stack clinical-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSaving(true);
+            try {
+              await store.transitionToPostpartum(store.active.id, {
+                name: newbornName.trim(),
+                dob: newbornDob,
+              });
+              setNewbornName("");
+              setDelivering(false);
+              onSelect?.();
+            } catch {
+              setError("প্রোফাইল আপডেট করা যায়নি।");
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <p className="small-note">
+            গর্ভাবস্থার পূর্ববর্তী ইতিহাস সংরক্ষিত থাকবে এবং মা প্রসবোত্তর
+            (Postpartum) প্রোফাইলে রূপান্তরিত হবেন।
+          </p>
+          <label>
+            নবজাতকের নাম (ঐচ্ছিক)
+            <input
+              maxLength={100}
+              placeholder="যেমন: শিশু রাফি"
+              value={newbornName}
+              onChange={(e) => setNewbornName(e.target.value)}
+            />
+          </label>
+          <label>
+            জন্মতারিখ
+            <input
+              type="date"
+              value={newbornDob}
+              onChange={(e) => setNewbornDob(e.target.value)}
+            />
+          </label>
+          <ErrorBox>{error}</ErrorBox>
+          <button type="submit" className="button full" disabled={saving}>
+            {saving ? "রূপান্তর হচ্ছে…" : "প্রসবোত্তর অবস্থায় সংরক্ষণ করুন"}
+          </button>
+          <button
+            type="button"
+            className="button subtle full"
+            onClick={() => setDelivering(false)}
+          >
+            বাতিল করুন
+          </button>
+        </form>
+      )}
+
+      {adding && (
         <form
           className="form-stack clinical-form"
           onSubmit={async (e) => {
@@ -90,9 +353,17 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
             const mother = String(data.get("mother") || "").trim();
             const baby = String(data.get("baby") || "").trim();
             const age = Number(data.get("age"));
-            const weeks = Number(data.get("weeks"));
+            const weeks =
+              maternalStatus === "pregnant" ? Number(data.get("weeks")) : 0;
             const babyMonths = Number(data.get("months"));
-            if (!mother || !baby) {
+            const medicalHistory = String(data.get("history") || "").trim();
+            const nextAppt = String(data.get("nextAppt") || "").trim();
+
+            if (!mother) {
+              setError("মায়ের নাম লিখুন।");
+              return;
+            }
+            if (!baby && maternalStatus !== "pregnant") {
               setError("মা এবং শিশুর নাম লিখুন।");
               return;
             }
@@ -110,17 +381,49 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
               setError("বয়স ও সপ্তাহ সঠিক সীমার মধ্যে দিন।");
               return;
             }
+
             setSaving(true);
             try {
-              await store.addPatient({
+              const nowIso = new Date().toISOString();
+              const patientId = crypto.randomUUID();
+              const resolvedBaby = baby || "আসন্ন শিশু";
+              const initialChild: ChildProfile = {
                 id: crypto.randomUUID(),
+                name: resolvedBaby,
+                dob: childDob || undefined,
+                months: babyMonths,
+                createdAt: nowIso,
+              };
+              await store.addPatient({
+                id: patientId,
                 mother,
-                baby,
+                baby: resolvedBaby,
                 age,
                 weeks,
                 babyMonths,
-                createdAt: new Date().toISOString(),
+                maternalStatus,
+                lmp: maternalStatus === "pregnant" && lmp ? lmp : undefined,
+                edd:
+                  maternalStatus === "pregnant" && (edd || lmp)
+                    ? edd || computeEddFromLmp(lmp)
+                    : undefined,
+                medicalHistory: medicalHistory || undefined,
+                activeChildId: initialChild.id,
+                children: baby ? [initialChild] : [],
+                createdAt: nowIso,
               });
+              if (nextAppt) {
+                await store.saveFollowUp({
+                  id: crypto.randomUUID(),
+                  patientId,
+                  title: "ডাক্তার সাক্ষাৎ / ANC চেকআপ",
+                  kind: maternalStatus === "pregnant" ? "anc" : "doctor",
+                  scheduledAt: `${nextAppt}T10:00`,
+                  status: "upcoming",
+                  notes: medicalHistory || undefined,
+                  createdAt: nowIso,
+                });
+              }
               setAdding(false);
               onSelect?.();
             } catch {
@@ -130,6 +433,24 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
             }
           }}
         >
+          <label>
+            মায়ের অবস্থা
+            <select
+              value={maternalStatus}
+              onChange={(e) => {
+                const next = e.target.value as MaternalStatus;
+                setMaternalStatus(next);
+                if (next !== "pregnant") setWeeksVal("0");
+                else if (weeksVal === "0") setWeeksVal("24");
+              }}
+            >
+              <option value="pregnant">গর্ভবতী মা (Pregnant)</option>
+              <option value="postpartum">প্রসবোত্তর মা (Postpartum)</option>
+              <option value="non_pregnant">
+                মা / গর্ভবতী নন (Non-pregnant)
+              </option>
+            </select>
+          </label>
           <label>
             মায়ের নাম
             <input name="mother" required maxLength={100} pattern=".*\S.*" />
@@ -153,25 +474,107 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                 type="number"
                 min="0"
                 max="42"
-                defaultValue="0"
+                value={weeksVal}
+                disabled={maternalStatus !== "pregnant"}
+                onChange={(e) => setWeeksVal(e.target.value)}
+                required
+              />
+            </label>
+          </div>
+          {maternalStatus === "pregnant" && (
+            <div className="form-grid">
+              <label>
+                শেষ মাসিক (LMP)
+                <input
+                  type="date"
+                  value={lmp}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setLmp(v);
+                    if (v) {
+                      const nextEdd = computeEddFromLmp(v);
+                      setEdd(nextEdd);
+                      const computed = computePregnancyMetrics({
+                        id: "tmp",
+                        mother: "",
+                        age: 28,
+                        weeks: 0,
+                        baby: "",
+                        babyMonths: 0,
+                        createdAt: "",
+                        maternalStatus: "pregnant",
+                        lmp: v,
+                        edd: nextEdd,
+                      });
+                      setWeeksVal(String(computed.weeks));
+                    }
+                  }}
+                />
+              </label>
+              <label>
+                সম্ভাব্য প্রসব (EDD)
+                <input
+                  type="date"
+                  value={edd}
+                  onChange={(e) => setEdd(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
+          <label>
+            শিশুর নাম
+            <input
+              name="baby"
+              required={maternalStatus !== "pregnant"}
+              maxLength={100}
+              placeholder={
+                maternalStatus === "pregnant"
+                  ? "ঐচ্ছিক (থাকলে লিখুন)"
+                  : "শিশুর নাম"
+              }
+            />
+          </label>
+          <div className="form-grid">
+            <label>
+              শিশুর জন্মতারিখ (ঐচ্ছিক)
+              <input
+                type="date"
+                value={childDob}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setChildDob(v);
+                  if (v) {
+                    setChildMonths(
+                      String(computeChildAgeMonths({ dob: v, months: 0 })),
+                    );
+                  }
+                }}
+              />
+            </label>
+            <label>
+              শিশুর বয়স (মাস)
+              <input
+                name="months"
+                type="number"
+                min="0"
+                max="59"
+                value={childMonths}
+                onChange={(e) => setChildMonths(e.target.value)}
                 required
               />
             </label>
           </div>
           <label>
-            শিশুর নাম
-            <input name="baby" required maxLength={100} pattern=".*\S.*" />
+            পূর্ববর্তী চিকিৎসা ইতিহাস (ঐচ্ছিক)
+            <input
+              name="history"
+              maxLength={200}
+              placeholder="যেমন: পূর্ববর্তী রক্তস্বল্পতা, উচ্চ রক্তচাপ"
+            />
           </label>
           <label>
-            শিশুর বয়স (মাস)
-            <input
-              name="months"
-              type="number"
-              min="0"
-              max="59"
-              defaultValue="4"
-              required
-            />
+            পরবর্তী ডাক্তার অ্যাপয়েন্টমেন্ট (ঐচ্ছিক)
+            <input name="nextAppt" type="date" />
           </label>
           <ErrorBox>{error}</ErrorBox>
           <button type="submit" className="button full" disabled={saving}>
