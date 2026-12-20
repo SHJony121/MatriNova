@@ -51,6 +51,7 @@ export function PriorityList() {
                 {alerts.map((s) => (
                   <small key={s.id}>
                     <AlertTriangle size={12} /> {s.summary} · <span className="numeric">{s.value}</span>
+                    {s.doneBy === "mother" && " · মা ঘরে করেছেন"}
                     {s.demo && " · নমুনা"}
                   </small>
                 ))}

@@ -107,7 +107,7 @@ export function DoctorSummary() {
               <tr key={r.id}>
                 <td className="numeric">{r.createdAt.slice(0, 10)}</td>
                 <td>{MODULE_LABEL[r.module]}</td>
-                <td className="numeric">{r.value}{r.demo ? " (demo)" : ""}</td>
+                <td className="numeric">{r.value}{r.doneBy === "mother" ? " (home check)" : ""}{r.demo ? " (demo)" : ""}</td>
                 <td>{SEV[r.severity]}</td>
               </tr>
             ))}

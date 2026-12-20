@@ -25,6 +25,7 @@ from engines.db import connect
 PUBLIC = {"/api/auth/login", "/api/platform/health", "/api/ready"}
 UPLOAD_PATHS = ("/api/ppg/", "/api/breathing/", "/api/ocr/")
 SCAN_PATHS = (*UPLOAD_PATHS, "/api/scan/")
+SCAN_ROLES = ("health_worker", "mother")
 MB = 1024**2
 MAX_JSON, MAX_VIDEO, MAX_REPORT = 8 * MB, 100 * MB, 15 * MB
 OVERHEAD = 65536  # multipart wrapping around the file
@@ -217,9 +218,11 @@ async def _admit(scope: dict[str, Any], headers: Headers, limit: int, too_large:
                 )
         if user.must_change:
             raise _error(403, "password", "আগে নতুন পাসওয়ার্ড দিন। Set a new password first.")
-    if scan and user.role != "health_worker":
+    # A mother may check herself and her baby; lab reports are read and verified by her health worker.
+    worker_only = path.startswith("/api/ocr/")
+    if scan and user.role not in (("health_worker",) if worker_only else SCAN_ROLES):
         await run_sync(_log_denied, user, path)
-        raise _error(403, "forbidden", "শুধু স্বাস্থ্যকর্মী স্ক্যান করতে পারেন। Health workers only.")
+        raise _error(403, "forbidden", "আপনার অ্যাকাউন্ট থেকে এটি করা যায় না। Your account cannot do this.")
     scope["state"]["user"] = user
 
 

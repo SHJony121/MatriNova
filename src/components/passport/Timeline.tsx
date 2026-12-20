@@ -37,6 +37,11 @@ export function Timeline({
   return (
     <div className="timeline">
       {records.map((record) => {
+        const home = record.doneBy === "mother";
+        const label =
+          home && record.severity === "green"
+            ? "সতর্কতার লক্ষণ নেই"
+            : severityLabels[record.severity];
         const Icon = icons[record.module];
         const SeverityIcon =
           record.severity === "green" ? CheckCircle2 : AlertTriangle;
@@ -55,13 +60,13 @@ export function Timeline({
                 <span>{record.value}</span>
                 <span className="sr-only">
                   {" "}
-                  ({severityLabels[record.severity]})
+                  ({label})
                 </span>
               </span>
             </div>
             <div className="timeline-body">
               <p>
-                {record.summary} · {severityLabels[record.severity]}
+                {record.summary} · {label}
               </p>
               <span className="timestamp">
                 {new Date(record.createdAt).toLocaleString("bn-BD", {
@@ -70,6 +75,7 @@ export function Timeline({
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
+                {home && " · ঘরে করা"}
                 {record.demo && " · নমুনা"}
               </span>
             </div>

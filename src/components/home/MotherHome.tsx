@@ -8,8 +8,9 @@ import { Timeline } from "../passport/Timeline";
 import { VoucherCard } from "../passport/VoucherCard";
 import { PatientCard } from "./PatientCard";
 import { PregnancyDashboard } from "./PregnancyDashboard";
+import { ScreeningCards } from "./ScreeningCards";
 
-/** A mother's own page: her family, her results and what comes next. She can read, not edit. */
+/** A mother's own page: her family, her results and what comes next. She can add home checks, not edit. */
 export function MotherHome() {
   const { active, screenings, followUps, careWorker } = useOfflineStore();
   const results = screenings.filter((s) => s.patientId === active.id);
@@ -25,6 +26,20 @@ export function MotherHome() {
         </div>
         <PatientCard />
         <PregnancyDashboard />
+      </section>
+
+      <section className="grid-band grid-crosshairs screening-section">
+        <div className="section-heading">
+          <div>
+            <h2>ঘরে বসে পরীক্ষা</h2>
+            <En>CHECK AT HOME</En>
+          </div>
+        </div>
+        <ScreeningCards />
+        <p className="small-note">
+          ফল আপনার স্বাস্থ্যকর্মীও দেখতে পাবেন। অসুস্থ লাগলে পরীক্ষার ফলের অপেক্ষা করবেন না, এখনই সাহায্য নিন।
+          <En>Your health worker can see the results too. If you feel unwell, get help now, whatever the result says.</En>
+        </p>
       </section>
 
       <section className="grid-band grid-crosshairs home-columns">

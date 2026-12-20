@@ -2,7 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Ticket } from "lucide-react";
 import { addDays } from "date-fns";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
-import {
+import { decisive,
   hbeOgttSignal,
   newVoucherCode,
   recommendedTest,
@@ -22,7 +22,7 @@ export const voucherUrl = (code: string) =>
 
 /** Latest Yellow/Red screening of the patient, most urgent first. */
 export function referralTrigger(screenings: Screening[], patientId: string) {
-  const latestByModule = screenings
+  const latestByModule = decisive(screenings)
     .filter((s) => s.patientId === patientId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .filter((s, i, arr) => arr.findIndex((x) => x.module === s.module) === i)

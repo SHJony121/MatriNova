@@ -6,6 +6,7 @@ import type {
   ScreeningService,
 } from "../types";
 import { request } from "./http";
+import { getActiveChild } from "./careCalculations";
 import { anemiaSeverity, fastBreathingThreshold } from "./clinical";
 
 const PATHS: Record<Module, string> = {
@@ -99,6 +100,8 @@ export function createScreeningService(
     const base = {
       id: crypto.randomUUID(),
       patientId: input.patient.id,
+      // Fixed now, so choosing another child later cannot move the result.
+      ...(module === "breathing" && { childId: getActiveChild(input.patient)?.id }),
       module,
       createdAt: new Date().toISOString(),
       demo,

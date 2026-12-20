@@ -23,7 +23,7 @@ export function NewLogin({ login }: { login: TemporaryLogin }) {
   );
 }
 
-/** Lets the assigned health worker open, or reset, the mother's own read-only account. */
+/** Lets the assigned health worker open, or reset, the mother's own account. */
 export function MotherLogin({ patientId }: { patientId: string }) {
   const store = useOfflineStore();
   const [login, setLogin] = useState<TemporaryLogin>();

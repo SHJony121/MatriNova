@@ -181,6 +181,13 @@ export function whatsAppLink(phone: string | undefined, message: string) {
 
 /* ------------------------------------------------------- clinical signals */
 
+/**
+ * Results that may change advice. A reassuring home check is shown but never hides an earlier
+ * warning: only a health worker's test or a lab result can do that.
+ */
+export const decisive = (screenings: Screening[]) =>
+  screenings.filter((s) => !(s.doneBy === "mother" && s.severity === "green"));
+
 export function latestScreening(
   screenings: Screening[],
   patientId: string,
@@ -200,7 +207,7 @@ export function hbeOgttSignal(
   labs: LabReport[],
   patientId: string,
 ) {
-  const anemia = latestScreening(screenings, patientId, "anemia");
+  const anemia = latestScreening(decisive(screenings), patientId, "anemia");
   const hplc = labs.find(
     (l) =>
       l.patientId === patientId &&
@@ -221,7 +228,7 @@ export function latestHb(
   patientId: string,
 ): { value: number; source: "ai" | "lab"; at: string } | undefined {
   const points: { value: number; source: "ai" | "lab"; at: string }[] = [];
-  for (const s of screenings)
+  for (const s of decisive(screenings))
     if (s.patientId === patientId && s.module === "anemia" && typeof s.metrics.hb === "number")
       points.push({ value: s.metrics.hb, source: "ai", at: s.createdAt });
   for (const l of labs)

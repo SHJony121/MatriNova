@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2,
@@ -14,14 +14,18 @@ import { Escalate } from "./Escalate";
 import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Listen, ErrorBox } from "../layout/UI";
+import { HomeAdvice } from "./HomeAdvice";
 import { DISCLAIMER_BN, DISCLAIMER_EN } from "./DoctorSummary";
 import {
   anemiaThreshold,
   referralThreshold,
   urgentThreshold,
 } from "../../services/clinical";
+
+const HOME_CLEAR = "এই পরীক্ষায় সতর্কতার লক্ষণ পাওয়া যায়নি";
+
 export function ResultView({
-  result,
+  result: scanned,
   onReset,
 }: {
   result: Screening;
@@ -32,6 +36,27 @@ export function ResultView({
     [followUpSaved, setFollowUpSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const home = store.readOnly;
+  // At home nobody is there to explain the limits, so a clear result never reads as "you are healthy".
+  const result =
+    home && scanned.severity === "green" ? { ...scanned, summary: HOME_CLEAR } : scanned;
+  const keep = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await store.save(result);
+      setSaved(true);
+    } catch {
+      setError("সংরক্ষণ ব্যর্থ। আবার চেষ্টা করুন।");
+    } finally {
+      setBusy(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanned.id]);
+  // Her health worker must see a warning even if she closes the page without pressing anything.
+  useEffect(() => {
+    if (home) void keep();
+  }, [home, keep]);
   const weeks =
     typeof result.metrics.pregnancy_weeks === "number"
       ? result.metrics.pregnancy_weeks
@@ -88,7 +113,9 @@ export function ResultView({
               ? "স্বাস্থ্যকেন্দ্রে পরীক্ষা করুন"
               : research
                 ? "রক্ত পরীক্ষায় নিশ্চিত করুন"
-                : "নিয়মিত যত্ন চালিয়ে যান"}
+                : home
+                  ? "স্বাস্থ্যকর্মীর কাছে নিয়মিত যান"
+                  : "নিয়মিত যত্ন চালিয়ে যান"}
         </span>
         <strong className="numeric">{result.value}</strong>
         <h2>{result.summary}</h2>
@@ -115,7 +142,7 @@ export function ResultView({
               {borderline ? "পরীক্ষা দরকার" : "রক্তস্বল্পতা"}
             </span>
             <span className={result.severity === "green" ? "active-label" : ""}>
-              স্বাভাবিক
+              {home ? "সীমার উপরে" : "স্বাভাবিক"}
             </span>
           </div>
         </div>
@@ -217,6 +244,7 @@ export function ResultView({
         )}
       </div>
       <Escalate result={result} />
+      {home && <HomeAdvice severity={result.severity} saved={saved} />}
       <ErrorBox>{error}</ErrorBox>
       {saved ? (
         <>
@@ -224,7 +252,7 @@ export function ResultView({
             <BookHeart size={18} />
             পাসপোর্টে রিপোর্ট দেখুন
           </Link>
-          {!followUpSaved ? (
+          {home ? null : !followUpSaved ? (
             <button
               type="button"
               className="button secondary full"
@@ -267,17 +295,7 @@ export function ResultView({
           type="button"
           className="button full"
           disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await store.save(result);
-              setSaved(true);
-            } catch {
-              setError("সংরক্ষণ ব্যর্থ। আবার চেষ্টা করুন।");
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onClick={() => void keep()}
         >
           <Save size={18} />
           {busy ? "সংরক্ষণ হচ্ছে…" : "রিপোর্ট ফোনে সংরক্ষণ করুন"}

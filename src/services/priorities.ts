@@ -1,5 +1,5 @@
 import type { FollowUp, LabReport, Patient, Screening } from "../types";
-import { isoDay } from "./careSchedule";
+import { decisive, isoDay } from "./careSchedule";
 import { resolveActivePatient } from "./careCalculations";
 
 const RANK = { red: 2, yellow: 1, green: 0 } as const;
@@ -78,7 +78,8 @@ export function needsAttention(
   today = isoDay(new Date()),
   labs: LabReport[] = [],
 ): Priority[] {
-  const newestFirst = [...screenings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // A mother's own green home check never hides an earlier result from the health worker.
+  const newestFirst = decisive(screenings).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return patients
     .map((raw) => {
       const patient = raw.lmp || raw.edd ? resolveActivePatient(raw) : raw;
