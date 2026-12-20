@@ -2613,6 +2613,7 @@
 .new-login dd { margin: 0 0 6px; font-size: 19px; font-weight: 700; letter-spacing: 0.04em; user-select: all; overflow-wrap: anywhere; }
 .mother-login { margin-top: 10px; display: grid; gap: 8px; }
 .bottom-nav.three { grid-template-columns: repeat(3, 1fr); }
+.bottom-nav.five { grid-template-columns: repeat(5, 1fr); }
 .chw-badge { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0; font-size: 11px; }
 .patient-card:disabled { opacity: 1; cursor: default; }
 .care-banner .icon-button { margin-left: auto; }
@@ -2626,6 +2627,36 @@
 .priority-item.yellow { border-left-color: var(--yellow); }
 .priority-item > span { flex: 1; min-width: 0; }
 .priority-item small { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-top: 3px; color: var(--muted); font-size: 12px; }
+.visit-score {
+  flex: 0 0 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  font-size: 16px; color: #fff; background: var(--muted-soft);
+}
+.visit-score.high { background: var(--red); }
+.visit-score.mid { background: var(--yellow); }
+.priority-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.priority-badges .badge {
+  font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+  background: var(--surface-nested); color: var(--ink); border: 1px solid var(--border);
+}
+.priority-badges .badge.urgent { background: var(--red); color: #fff; border-color: var(--red); }
+.priority-badges .badge.hbe_ogtt, .priority-badges .badge.no_donors { border-color: var(--yellow); }
+
+/* Bangla audio guide */
+.guide-grid { display: grid; gap: 10px; }
+.guide-chapter { display: flex; gap: 12px; align-items: flex-start; }
+.guide-chapter .guide-icon {
+  flex: 0 0 52px; height: 52px; display: grid; place-items: center; border-radius: 14px;
+  background: var(--surface-nested); color: var(--ink);
+}
+.guide-chapter.now { border: 2px solid var(--yellow); }
+.guide-chapter > div { flex: 1; min-width: 0; }
+.guide-chapter h3 { margin: 0 0 4px; font-size: 16px; }
+.guide-chapter .now-tag { display: inline-block; font-size: 11px; font-weight: 600; color: var(--yellow); margin-bottom: 4px; }
+.guide-qa details { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.guide-qa summary { cursor: pointer; font-weight: 600; }
+.guide-qa p { margin: 6px 0; }
+.escalate code { word-break: break-all; }
+.escalate label { display: grid; gap: 4px; margin-bottom: 8px; }
 .home-columns { display: grid; gap: 12px; }
 .home-columns .care-card { margin: 0; }
 

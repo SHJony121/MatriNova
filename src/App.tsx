@@ -14,6 +14,7 @@ import { Anemia } from "./components/anemia/Anemia";
 import { Diabetes } from "./components/diabetes/Diabetes";
 import { Breathing } from "./components/breathing/Breathing";
 import { Passport } from "./components/passport/Passport";
+import { AudioGuide } from "./components/guide/AudioGuide";
 import { LabHome, LabShell } from "./components/voucher/LabHome";
 import { VoucherVerify } from "./components/voucher/VoucherVerify";
 import { AdminShell } from "./components/admin/AdminShell";
@@ -74,6 +75,7 @@ function Gate() {
             </>
           )}
           <Route path="passport" element={<Passport />} />
+          <Route path="guide" element={<AudioGuide />} />
           <Route path="account" element={<Account />} />
           <Route path="*" element={<NotFound />} />
         </Route>

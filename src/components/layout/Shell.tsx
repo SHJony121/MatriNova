@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   BookHeart,
+  Headphones,
   CloudOff,
   Globe2,
   House,
@@ -125,7 +126,7 @@ export function Shell() {
             <NoFamilies worker={worker} problem={store.syncError} />
           )}
         </main>
-        <nav className={`bottom-nav ${worker ? "" : "three"}`} aria-label="প্রধান নেভিগেশন">
+        <nav className={`bottom-nav ${worker ? "five" : ""}`} aria-label="প্রধান নেভিগেশন">
           <NavLink to="/" end>
             <House />
             <span>হোম</span>
@@ -142,6 +143,11 @@ export function Shell() {
             <BookHeart />
             <span>পাসপোর্ট</span>
             <En>Passport</En>
+          </NavLink>
+          <NavLink to="/guide">
+            <Headphones />
+            <span>শুনুন</span>
+            <En>Listen</En>
           </NavLink>
           <button type="button" className="sos-nav" onClick={() => setSos(true)}>
             <Siren />
