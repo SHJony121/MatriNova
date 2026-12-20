@@ -1,0 +1,496 @@
+{
+ "reference": "2026-12-20T06:00:00.000Z",
+ "patients": [
+  {
+   "id": "fatema-ayesha",
+   "mother": "মোছাঃ ফাতেমা বেগম",
+   "age": 28,
+   "weeks": 32,
+   "maternalStatus": "pregnant",
+   "lmp": "2026-05-10",
+   "edd": "2027-02-14",
+   "baby": "শিশু আয়েশা",
+   "babyMonths": 30,
+   "activeChildId": "ayesha-1",
+   "children": [
+    {
+     "id": "ayesha-1",
+     "name": "শিশু আয়েশা",
+     "dob": "2024-06-13",
+     "months": 30,
+     "sex": "female",
+     "birthWeightKg": 2.7,
+     "motherId": "fatema-ayesha",
+     "linkedPregnancyId": "preg-fatema-1",
+     "vaccinations": {
+      "birth": "2024-06-13",
+      "w6": "2024-07-25",
+      "w10": "2024-08-22",
+      "w14": "2024-09-19",
+      "m9": "2025-03-13",
+      "m15": "2025-09-13"
+     },
+     "createdAt": "2026-12-20T06:00:00.000Z"
+    }
+   ],
+   "bloodGroup": "B+",
+   "contact": "01700000001",
+   "emergencyContacts": {
+    "donors": [
+     {
+      "name": "রহিম উদ্দিন (ভাই)",
+      "phone": "01700000011",
+      "bloodGroup": "B+"
+     },
+     {
+      "name": "সালমা আক্তার (প্রতিবেশী)",
+      "phone": "01700000012",
+      "bloodGroup": "O+"
+     }
+    ],
+    "hospitalName": "উপজেলা স্বাস্থ্য কমপ্লেক্স, সাভার (C-section)",
+    "hospitalPhone": "01700000013"
+   },
+   "programType": "brac_chw",
+   "facilityName": "BRAC CHW · Savar",
+   "medicalHistory": "২য় গর্ভাবস্থা; আগের প্রসব স্বাভাবিক।",
+   "createdAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "rabeya-tanvir",
+   "mother": "রাবেয়া খাতুন",
+   "age": 24,
+   "weeks": 0,
+   "maternalStatus": "postpartum",
+   "baby": "শিশু তানভীর",
+   "babyMonths": 1,
+   "activeChildId": "tanvir-1",
+   "children": [
+    {
+     "id": "tanvir-1",
+     "name": "শিশু তানভীর",
+     "dob": "2026-11-08",
+     "months": 1,
+     "sex": "male",
+     "birthWeightKg": 2.9,
+     "motherId": "rabeya-tanvir",
+     "linkedPregnancyId": "preg-rabeya-1",
+     "vaccinations": {
+      "birth": "2026-11-08"
+     },
+     "createdAt": "2026-12-20T06:00:00.000Z"
+    }
+   ],
+   "deliveryHistory": [
+    {
+     "id": "preg-rabeya-1",
+     "deliveredAt": "2026-11-08",
+     "previousLmp": "2026-02-05",
+     "previousEdd": "2026-11-12",
+     "babyName": "শিশু তানভীর"
+    }
+   ],
+   "bloodGroup": "O+",
+   "contact": "01700000002",
+   "programType": "dghs_clinic",
+   "facilityName": "কমিউনিটি ক্লিনিক · ধামরাই",
+   "createdAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "sumaiya-rmg",
+   "mother": "সুমাইয়া আক্তার",
+   "age": 22,
+   "weeks": 25,
+   "maternalStatus": "pregnant",
+   "lmp": "2026-06-28",
+   "edd": "2027-04-04",
+   "baby": "",
+   "babyMonths": 0,
+   "children": [],
+   "bloodGroup": "A+",
+   "contact": "01700000003",
+   "programType": "rmg_factory",
+   "facilityName": "RMG Factory Health Corner · Gazipur",
+   "medicalHistory": "গার্মেন্টস কর্মী; প্রথম গর্ভাবস্থা।",
+   "createdAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "nasrin-demo",
+   "mother": "নাসরিন আক্তার",
+   "age": 19,
+   "weeks": 20,
+   "maternalStatus": "pregnant",
+   "lmp": "2026-08-02",
+   "edd": "2027-05-09",
+   "baby": "",
+   "babyMonths": 0,
+   "children": [],
+   "bloodGroup": "AB+",
+   "contact": "01700000004",
+   "programType": "brac_chw",
+   "facilityName": "BRAC CHW · Savar",
+   "medicalHistory": "প্রথম গর্ভাবস্থা।",
+   "createdAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "moriom-demo",
+   "mother": "মরিয়ম বেগম",
+   "age": 26,
+   "weeks": 0,
+   "maternalStatus": "postpartum",
+   "baby": "শিশু জুঁই",
+   "babyMonths": 4,
+   "activeChildId": "jui-1",
+   "children": [
+    {
+     "id": "jui-1",
+     "name": "শিশু জুঁই",
+     "dob": "2026-08-02",
+     "months": 4,
+     "sex": "female",
+     "birthWeightKg": 2.5,
+     "motherId": "moriom-demo",
+     "vaccinations": {
+      "birth": "2026-08-02"
+     },
+     "createdAt": "2026-12-20T06:00:00.000Z"
+    }
+   ],
+   "bloodGroup": "O+",
+   "contact": "01700000005",
+   "programType": "rmg_factory",
+   "facilityName": "RMG Factory Health Corner · Gazipur",
+   "createdAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "shirin-demo",
+   "mother": "শিরিন সুলতানা",
+   "age": 30,
+   "weeks": 12,
+   "maternalStatus": "pregnant",
+   "lmp": "2026-09-27",
+   "edd": "2027-07-04",
+   "baby": "",
+   "babyMonths": 0,
+   "children": [],
+   "contact": "01700000006",
+   "programType": "dghs_clinic",
+   "facilityName": "কমিউনিটি ক্লিনিক · ধামরাই",
+   "createdAt": "2026-12-20T06:00:00.000Z"
+  }
+ ],
+ "screenings": [
+  {
+   "demo": true,
+   "labs": [
+    "CBC"
+   ],
+   "id": "sample-anemia-old",
+   "patientId": "fatema-ayesha",
+   "module": "anemia",
+   "severity": "yellow",
+   "value": "10.4 g/dL",
+   "summary": "রক্তস্বল্পতার সম্ভাবনা",
+   "action": "CBC পরীক্ষা করান।",
+   "createdAt": "2026-11-15T06:00:00.000Z",
+   "metrics": {
+    "hb": 10.4
+   }
+  },
+  {
+   "demo": true,
+   "labs": [
+    "CBC",
+    "Hb-HPLC"
+   ],
+   "id": "sample-anemia",
+   "patientId": "fatema-ayesha",
+   "module": "anemia",
+   "severity": "yellow",
+   "value": "9.8 g/dL",
+   "summary": "রক্তস্বল্পতার সম্ভাবনা",
+   "action": "নিকটস্থ স্বাস্থ্যকেন্দ্রে CBC ও Hb-HPLC পরীক্ষা এবং গর্ভকালীন পরিচর্যার পরামর্শ নিন।",
+   "createdAt": "2026-12-19T06:00:00.000Z",
+   "metrics": {
+    "hb": 9.8,
+    "ida_thal_flag": true
+   }
+  },
+  {
+   "demo": true,
+   "labs": [
+    "75g OGTT"
+   ],
+   "id": "sample-diabetes",
+   "patientId": "fatema-ayesha",
+   "module": "diabetes",
+   "severity": "yellow",
+   "value": "Moderate Risk",
+   "summary": "ডায়াবেটিসের মাঝারি ঝুঁকির সংকেত",
+   "action": "পরবর্তী সাক্ষাতে 75g OGTT পরীক্ষা করান। রক্তস্বল্পতা বা HbE থাকলে HbA1c নির্ভরযোগ্য নয়।",
+   "createdAt": "2026-12-19T06:00:00.000Z",
+   "metrics": {
+    "risk": "Moderate",
+    "hr": 84,
+    "hrv": 31
+   }
+  },
+  {
+   "demo": true,
+   "labs": [],
+   "id": "sample-breathing-old",
+   "patientId": "rabeya-tanvir",
+   "childId": "tanvir-1",
+   "module": "breathing",
+   "severity": "green",
+   "value": "52 BPM",
+   "summary": "শ্বাসের হার স্বাভাবিক সীমায়",
+   "action": "নিয়মিত খেয়াল রাখুন।",
+   "createdAt": "2026-12-06T06:00:00.000Z",
+   "metrics": {
+    "rr": 52
+   }
+  },
+  {
+   "demo": true,
+   "labs": [],
+   "id": "sample-breathing",
+   "patientId": "rabeya-tanvir",
+   "childId": "tanvir-1",
+   "module": "breathing",
+   "severity": "green",
+   "value": "48 BPM",
+   "summary": "শ্বাসের হার স্বাভাবিক সীমায়",
+   "action": "নিয়মিত খেয়াল রাখুন।",
+   "createdAt": "2026-12-18T06:00:00.000Z",
+   "metrics": {
+    "rr": 48
+   }
+  },
+  {
+   "demo": true,
+   "labs": [],
+   "id": "sample-anemia-rabeya",
+   "patientId": "rabeya-tanvir",
+   "module": "anemia",
+   "severity": "green",
+   "value": "12.3 g/dL",
+   "summary": "রক্তস্বল্পতার লক্ষণ কম",
+   "action": "আয়রন সমৃদ্ধ খাবার চালিয়ে যান।",
+   "createdAt": "2026-12-17T06:00:00.000Z",
+   "metrics": {
+    "hb": 12.3
+   }
+  },
+  {
+   "demo": true,
+   "labs": [],
+   "id": "sample-anemia-sumaiya",
+   "patientId": "sumaiya-rmg",
+   "module": "anemia",
+   "severity": "green",
+   "value": "11.9 g/dL",
+   "summary": "রক্তস্বল্পতার লক্ষণ কম",
+   "action": "নিয়মিত ANC চালিয়ে যান।",
+   "createdAt": "2026-12-16T06:00:00.000Z",
+   "metrics": {
+    "hb": 11.9
+   }
+  },
+  {
+   "demo": true,
+   "labs": [],
+   "id": "sample-diabetes-sumaiya",
+   "patientId": "sumaiya-rmg",
+   "module": "diabetes",
+   "severity": "green",
+   "value": "Low Risk",
+   "summary": "পালস সংকেতে ডায়াবেটিসের ঝুঁকি কম দেখা গেছে",
+   "action": "২৪–২৮ সপ্তাহে 75g OGTT পরীক্ষা করান।",
+   "createdAt": "2026-12-16T06:00:00.000Z",
+   "metrics": {
+    "risk": "Low",
+    "hr": 78,
+    "hrv": 44
+   }
+  },
+  {
+   "demo": true,
+   "id": "sample-anemia-nasrin",
+   "patientId": "nasrin-demo",
+   "module": "anemia",
+   "severity": "red",
+   "value": "6.8 g/dL",
+   "summary": "তীব্র রক্তস্বল্পতার সম্ভাবনা",
+   "action": "আজই উপজেলা স্বাস্থ্য কমপ্লেক্সে পাঠান এবং CBC পরীক্ষা করান।",
+   "labs": [
+    "CBC"
+   ],
+   "createdAt": "2026-12-20T01:12:00.000Z",
+   "metrics": {
+    "hb": 6.8
+   }
+  },
+  {
+   "demo": true,
+   "id": "sample-breathing-jui",
+   "patientId": "moriom-demo",
+   "childId": "jui-1",
+   "module": "breathing",
+   "severity": "yellow",
+   "value": "54 BPM",
+   "summary": "শ্বাসের হার স্বাভাবিকের চেয়ে বেশি",
+   "action": "স্বাস্থ্যকেন্দ্রে শিশুর শ্বাস পরীক্ষা করান।",
+   "labs": [
+    "IMCI Pediatric Exam"
+   ],
+   "createdAt": "2026-12-14T06:00:00.000Z",
+   "metrics": {
+    "rr": 54
+   }
+  }
+ ],
+ "labRecords": [
+  {
+   "id": "lab-fatema-cbc",
+   "patientId": "fatema-ayesha",
+   "category": "anemia",
+   "testName": "CBC / Hemoglobin",
+   "testedAt": "2026-11-16",
+   "hb": 10.1,
+   "labName": "Savar Diagnostic Centre",
+   "source": "manual",
+   "verified": true,
+   "linkedScreeningId": "sample-anemia-old",
+   "researchConsent": false,
+   "createdAt": "2026-11-16T06:00:00.000Z"
+  }
+ ],
+ "vouchers": [
+  {
+   "id": "voucher-fatema-ogtt",
+   "code": "MN-OGTT-4821",
+   "patientId": "fatema-ayesha",
+   "screeningId": "sample-diabetes",
+   "test": "75g OGTT (HbA1c unreliable: anemia/HbE)",
+   "discountPct": 10,
+   "status": "upcoming",
+   "issuedAt": "2026-12-19T06:00:00.000Z",
+   "expiresAt": "2027-01-19T06:00:00.000Z",
+   "history": [
+    {
+     "status": "upcoming",
+     "at": "2026-12-19T06:00:00.000Z",
+     "note": "issued"
+    }
+   ],
+   "updatedAt": "2026-12-19T06:00:00.000Z"
+  }
+ ],
+ "pregnancies": [
+  {
+   "id": "preg-fatema-1",
+   "motherId": "fatema-ayesha",
+   "status": "delivered",
+   "deliveredAt": "2024-06-13",
+   "childIds": [
+    "ayesha-1"
+   ],
+   "createdAt": "2026-12-20T06:00:00.000Z",
+   "updatedAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "preg-fatema-2",
+   "motherId": "fatema-ayesha",
+   "status": "active",
+   "lmp": "2026-05-10",
+   "edd": "2027-02-14",
+   "childIds": [],
+   "createdAt": "2026-12-20T06:00:00.000Z",
+   "updatedAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "preg-rabeya-1",
+   "motherId": "rabeya-tanvir",
+   "status": "delivered",
+   "lmp": "2026-02-05",
+   "edd": "2026-11-12",
+   "deliveredAt": "2026-11-08",
+   "childIds": [
+    "tanvir-1"
+   ],
+   "createdAt": "2026-12-20T06:00:00.000Z",
+   "updatedAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "preg-sumaiya-1",
+   "motherId": "sumaiya-rmg",
+   "status": "active",
+   "lmp": "2026-06-28",
+   "edd": "2027-04-04",
+   "childIds": [],
+   "createdAt": "2026-12-20T06:00:00.000Z",
+   "updatedAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "preg-nasrin-1",
+   "motherId": "nasrin-demo",
+   "status": "active",
+   "lmp": "2026-08-02",
+   "edd": "2027-05-09",
+   "childIds": [],
+   "createdAt": "2026-12-20T06:00:00.000Z",
+   "updatedAt": "2026-12-20T06:00:00.000Z"
+  },
+  {
+   "id": "preg-shirin-1",
+   "motherId": "shirin-demo",
+   "status": "active",
+   "lmp": "2026-09-27",
+   "edd": "2027-07-04",
+   "childIds": [],
+   "createdAt": "2026-12-20T06:00:00.000Z",
+   "updatedAt": "2026-12-20T06:00:00.000Z"
+  }
+ ],
+ "followUps": [
+  {
+   "id": "followup-fatema-ogtt",
+   "patientId": "fatema-ayesha",
+   "title": "75g OGTT ল্যাব পরীক্ষা",
+   "kind": "lab",
+   "scheduledAt": "2026-12-23T10:00",
+   "status": "upcoming",
+   "notes": "সকালে খালি পেটে আসুন।",
+   "createdAt": "2026-12-19T06:00:00.000Z"
+  },
+  {
+   "id": "followup-fatema-anc",
+   "patientId": "fatema-ayesha",
+   "title": "ANC চেকআপ",
+   "kind": "anc",
+   "scheduledAt": "2027-01-03T10:00",
+   "status": "upcoming",
+   "createdAt": "2026-12-19T06:00:00.000Z"
+  },
+  {
+   "id": "followup-rabeya-epi",
+   "patientId": "rabeya-tanvir",
+   "childId": "tanvir-1",
+   "title": "৬ সপ্তাহের EPI টিকা",
+   "kind": "child",
+   "scheduledAt": "2026-12-21T10:00",
+   "status": "upcoming",
+   "createdAt": "2026-12-18T06:00:00.000Z"
+  },
+  {
+   "id": "followup-sumaiya-ogtt",
+   "patientId": "sumaiya-rmg",
+   "title": "২৪–২৮ সপ্তাহের OGTT",
+   "kind": "lab",
+   "scheduledAt": "2026-12-25T10:00",
+   "status": "upcoming",
+   "createdAt": "2026-12-16T06:00:00.000Z"
+  }
+ ]
+}

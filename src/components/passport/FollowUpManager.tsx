@@ -72,11 +72,11 @@ export function FollowUpManager() {
       <div className="section-heading">
         <div>
           <h2>স্মার্ট ফলো-আপ ও রিমাইন্ডার</h2>
-          <En>Schedule appointments, lab visits &amp; track completion</En>
+          <En>{store.readOnly ? "Your appointments and lab visits" : "Schedule appointments, lab visits & track completion"}</En>
         </div>
       </div>
 
-      <form className="form-stack clinical-form" onSubmit={addFollowUp}>
+      {!store.readOnly && <form className="form-stack clinical-form" onSubmit={addFollowUp}>
         <label>
           ফলো-আপের ধরন
           <select
@@ -134,7 +134,7 @@ export function FollowUpManager() {
           <CalendarPlus size={17} />
           ফলো-আপ যোগ করুন
         </button>
-      </form>
+      </form>}
 
       <div className="followup-list">
         {items.length === 0 ? (
@@ -153,7 +153,7 @@ export function FollowUpManager() {
                 </span>
               </div>
               {item.notes && <p className="small-note">{item.notes}</p>}
-              <div className="followup-actions">
+              {!store.readOnly && <div className="followup-actions">
                 <button
                   type="button"
                   className="button secondary"
@@ -183,7 +183,7 @@ export function FollowUpManager() {
                 >
                   <Trash2 size={16} />
                 </button>
-              </div>
+              </div>}
               <Listen
                 text={`মনে করিয়ে দেওয়া হচ্ছে: ${store.active.mother}-এর ${item.title} নির্ধারিত তারিখ ${item.scheduledAt.slice(0, 10)}।`}
               />

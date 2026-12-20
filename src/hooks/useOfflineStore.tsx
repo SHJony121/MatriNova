@@ -10,25 +10,20 @@ import {
 } from "react";
 import {
   all,
-  seedDatabase,
   putPatient,
+  putLocal,
   saveScreening,
   putLabReport,
   deleteLabReport,
   putFollowUp,
   deleteFollowUp,
-  deleteScreening,
-  deletePatientCascade,
   putPregnancy,
   putVoucher,
 } from "../services/offlineStore";
-import {
-  SyncError,
-  getLastSync,
-  queueStats,
-  refreshVouchers,
-  syncNow,
-} from "../services/syncService";
+import { getLastSync, pullRecords, pushChanges, queueStats } from "../services/syncService";
+import { ApiError } from "../services/http";
+import { useLanguage } from "./useLanguage";
+import { useUser } from "./useSession";
 import { activePregnancy, applyDelivery } from "../services/careSchedule";
 import {
   getPatientChildren,
@@ -44,7 +39,12 @@ import type {
   Voucher,
 } from "../types";
 
+const REFRESH_MS = 60000;
+
 function useStoreState() {
+  const user = useUser();
+  /** Mothers read their record; only their health worker changes it. */
+  const readOnly = user.role !== "health_worker";
   const [patients, setPatients] = useState<Patient[]>([]),
     [screenings, setScreenings] = useState<Screening[]>([]),
     [labReports, setLabReports] = useState<LabReport[]>([]),
@@ -57,14 +57,16 @@ function useStoreState() {
     [syncError, setSyncError] = useState(""),
     [lastSync, setLastSync] = useState(getLastSync),
     [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [maintenance, setMaintenance] = useState(""),
+    [careWorker, setCareWorker] = useState<{ name: string; facility: string | null } | null>(null),
+    [withAccount, setWithAccount] = useState<string[]>([]),
     [ready, setReady] = useState(false);
 
   const [activeId, setActiveId] = useState(
-    () => localStorage.getItem("matrinova-patient") || "fatema-ayesha",
+    () => localStorage.getItem("matrinova-patient") || "",
   );
-  const [bangla, setBangla] = useState(
-    () => localStorage.getItem("matrinova-bangla") === "true",
-  );
+  const { bangla, setBangla } = useLanguage();
   const [demo, setDemo] = useState(() =>
     localStorage.getItem("matrinova-demo") !== null
       ? localStorage.getItem("matrinova-demo") === "true"
@@ -92,39 +94,66 @@ function useStoreState() {
     setPending(q.pending + q.failed);
   }, []);
 
-  const syncLock = useRef(false);
+  const running = useRef<Promise<boolean> | null>(null);
+  /** Send what is waiting, then take the server's copy. Resolves to whether both worked. */
   const runSync = useCallback(
-    async (force = true) => {
-      if (syncLock.current) return;
-      syncLock.current = true;
-      setSyncing(true);
-      try {
-        await syncNow({ force });
-        await refreshVouchers();
-        setSyncError("");
-        setLastSync(getLastSync());
-      } catch (e) {
-        setSyncError(
-          e instanceof SyncError ? `${e.bn} · ${e.message}` : (e as Error).message,
-        );
-      } finally {
-        syncLock.current = false;
-        setSyncing(false);
-        await refresh();
-      }
+    (force = true) => {
+      if (running.current) return running.current;
+      const work = async () => {
+        setSyncing(true);
+        try {
+          if (!readOnly) {
+            const sent = await pushChanges({ force });
+            if (sent.refused)
+              setNotice(
+                "কিছু পরিবর্তন রাখা যায়নি, কারণ পরিবারটি আর আপনার তালিকায় নেই। Some changes were not kept because the family is no longer on your list.",
+              );
+            else if (sent.conflicts)
+              setNotice(
+                "অন্য ডিভাইসে আগে বদলানো হয়েছিল, তাই নতুন তথ্যটি রাখা হয়েছে। Another device changed this record first, so that version was kept.",
+              );
+          }
+          const records = await pullRecords();
+          setCareWorker(records.careWorker);
+          setWithAccount(records.withAccount);
+          setSyncError("");
+          setMaintenance("");
+          setLastSync(getLastSync());
+          return true;
+        } catch (e) {
+          if (e instanceof ApiError && e.code === "maintenance") setMaintenance(e.message);
+          else setSyncError((e as Error).message);
+          return false;
+        } finally {
+          setSyncing(false);
+          await refresh().catch(() => undefined);
+        }
+      };
+      running.current = work().finally(() => {
+        running.current = null;
+      });
+      return running.current;
     },
-    [refresh],
+    [refresh, readOnly],
   );
 
   useEffect(() => {
-    seedDatabase()
-      .then(refresh)
-      .then(() => setReady(true))
-      .catch(() =>
+    let open = true;
+    (async () => {
+      try {
+        const saved = await all<Patient>("patients");
+        await refresh();
+        // Show what this device already has at once; a new device waits for the server.
+        if (saved.length) setReady(true);
+      } catch {
         setError(
-          "ফোনে তথ্য সংরক্ষণ করা যাচ্ছে না। ব্রাউজারের স্টোরেজ অনুমতি পরীক্ষা করুন।",
-        ),
-      );
+          "ফোনে তথ্য সংরক্ষণ করা যাচ্ছে না। ব্রাউজারের স্টোরেজ অনুমতি পরীক্ষা করুন। This browser does not allow local storage.",
+        );
+        return;
+      }
+      await runSync(false);
+      if (open) setReady(true);
+    })();
     const on = () => {
         setOnline(true);
         void runSync(false);
@@ -132,18 +161,23 @@ function useStoreState() {
       off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
+    // Picks up redeemed vouchers, moved families and failed uploads while the app is open.
+    const timer = window.setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") void runSync(false);
+    }, REFRESH_MS);
     return () => {
+      open = false;
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
+      window.clearInterval(timer);
     };
   }, [refresh, runSync]);
 
-  // Retry failed items with exponential backoff while the app is open.
-  useEffect(() => {
-    if (!online || !failed) return;
-    const t = window.setInterval(() => void runSync(false), 30000);
-    return () => window.clearInterval(t);
-  }, [online, failed, runSync]);
+  /** Save here first, then send straight away when there is a connection. */
+  const changed = async () => {
+    await refresh();
+    if (navigator.onLine) void (running.current ?? Promise.resolve()).then(() => runSync(false));
+  };
 
   const selectPatient = (id: string) => {
     setActiveId(id);
@@ -162,7 +196,7 @@ function useStoreState() {
 
   const updatePatient = async (p: Patient) => {
     await putPatient(p);
-    await refresh();
+    await changed();
   };
 
   const addChildToPatient = async (
@@ -184,7 +218,7 @@ function useStoreState() {
       activeChildId: newChild.id,
       children: [...existing, newChild],
     });
-    await refresh();
+    await changed();
   };
 
   const selectChild = async (patientId: string, childId: string) => {
@@ -193,14 +227,20 @@ function useStoreState() {
     const existing = getPatientChildren(target);
     const chosen = existing.find((c) => c.id === childId);
     if (!chosen) return;
-    await putPatient({
+    const next = {
       ...target,
       baby: chosen.name,
       babyMonths: chosen.months,
       activeChildId: chosen.id,
       children: existing,
-    });
-    await refresh();
+    };
+    if (readOnly) {
+      await putLocal("patient", next);
+      await refresh();
+      return;
+    }
+    await putPatient(next);
+    await changed();
   };
 
   const transitionToPostpartum = async (
@@ -222,7 +262,7 @@ function useStoreState() {
     );
     await putPregnancy(pregnancy);
     await putPatient(patient);
-    await refresh();
+    await changed();
   };
 
   /** Update mother profile; starting a new pregnancy opens a new PregnancyRecord. */
@@ -250,7 +290,7 @@ function useStoreState() {
       );
     }
     await putPatient(next);
-    await refresh();
+    await changed();
   };
 
   const setVaccination = async (
@@ -269,12 +309,12 @@ function useStoreState() {
       return { ...c, vaccinations };
     });
     await putPatient({ ...target, children });
-    await refresh();
+    await changed();
   };
 
   const saveVoucher = async (v: Voucher) => {
     await putVoucher(v);
-    await refresh();
+    await changed();
   };
 
   return {
@@ -290,6 +330,12 @@ function useStoreState() {
     syncError,
     lastSync,
     syncNow: () => runSync(true),
+    readOnly,
+    notice,
+    dismissNotice: () => setNotice(""),
+    maintenance,
+    careWorker,
+    withAccount,
     refresh,
     updateMotherProfile,
     setVaccination,
@@ -302,17 +348,14 @@ function useStoreState() {
     active,
     rawActive,
     selectPatient,
-    setBangla: (v: boolean) => {
-      setBangla(v);
-      localStorage.setItem("matrinova-bangla", String(v));
-    },
+    setBangla,
     setDemo: (v: boolean) => {
       setDemo(v);
       localStorage.setItem("matrinova-demo", String(v));
     },
     addPatient: async (p: Patient) => {
       await putPatient(p);
-      await refresh();
+      await changed();
       selectPatient(p.id);
     },
     updatePatient,
@@ -328,40 +371,23 @@ function useStoreState() {
           ? { ...s, childId: activeChild.id }
           : s,
       );
-      await refresh();
-    },
-    removeScreening: async (id: string) => {
-      await deleteScreening(id);
-      await refresh();
+      await changed();
     },
     saveLabReport: async (report: LabReport) => {
       await putLabReport(report);
-      await refresh();
+      await changed();
     },
     removeLabReport: async (id: string) => {
       await deleteLabReport(id);
-      await refresh();
+      await changed();
     },
     saveFollowUp: async (followUp: FollowUp) => {
       await putFollowUp(followUp);
-      await refresh();
+      await changed();
     },
     removeFollowUp: async (id: string) => {
       await deleteFollowUp(id);
-      await refresh();
-    },
-    deleteFamilyData: async (patientId: string) => {
-      await deletePatientCascade(patientId);
-      const remaining = patients.filter((p) => p.id !== patientId);
-      if (!remaining.length) {
-        await seedDatabase();
-      }
-      await refresh();
-      if (remaining.length && activeId === patientId) {
-        selectPatient(remaining[0].id);
-      } else if (!remaining.length) {
-        selectPatient("fatema-ayesha");
-      }
+      await changed();
     },
   };
 }
@@ -372,6 +398,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useStoreState();
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
+/** Records of the signed-in health worker or mother. Admin and lab screens do not have a store. */
 export function useOfflineStore() {
   const store = useContext(Context);
   if (!store) throw new Error("Missing StoreProvider");

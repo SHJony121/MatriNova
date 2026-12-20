@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -9,139 +9,49 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Lock, Download, RefreshCw, LogOut, Calculator } from "lucide-react";
-import { useOfflineStore } from "../../hooks/useOfflineStore";
-import {
-  downloadExport,
-  fetchAnalytics,
-  type Analytics,
-} from "../../services/platformApi";
-import {
-  COST_LENSES,
-  bdt,
-  costModel,
-  localAnalytics,
-  type CostInputs,
-} from "../../services/supervisorMetrics";
+import { Calculator, Download } from "lucide-react";
+import { useLive } from "../../hooks/useLive";
+import { admin, downloadExport } from "../../services/platformApi";
+import { COST_LENSES, bdt, costModel, type CostInputs } from "../../services/supervisorMetrics";
 import type { ProgramType } from "../../types";
-import { PageTitle, En, ErrorBox } from "../layout/UI";
+import { En } from "../layout/UI";
 import { PROGRAM_LABELS } from "../care/MotherProfileCard";
+import { Kpi, Loading, Title } from "./parts";
 
-const PIN_KEY = "matrinova-supervisor-pin";
-
-/** Prototype PIN gate. Default demo PIN is 1234 (MATRINOVA_SUPERVISOR_PIN on the server). */
-function PinGate({ onUnlock }: { onUnlock: (pin: string) => void }) {
-  const [pin, setPin] = useState("");
-  return (
-    <form
-      className="form-stack clinical-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (/^\d{4,8}$/.test(pin)) onUnlock(pin);
-      }}
-    >
-      <Lock size={28} />
-      <h2>সুপারভাইজার প্রবেশ</h2>
-      <p>NGO / RMG / DGHS সুপারভাইজারদের জন্য। Supervisor access only.</p>
-      <label>
-        PIN
-        <input type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
-      </label>
-      <button type="submit" className="button full">প্রবেশ করুন</button>
-      <p className="small-note">
-        প্রোটোটাইপ নোট: ডেমো PIN <b className="numeric">1234</b>। এটি হালকা ভূমিকা-গেট, পূর্ণ লগইন বা এনক্রিপশন নয়।
-        Prototype gate; the server re-checks the PIN on every request.
-      </p>
-    </form>
-  );
-}
-
-export function SupervisorDashboard() {
-  const store = useOfflineStore();
-  const [pin, setPin] = useState(() => sessionStorage.getItem(PIN_KEY) || "");
+/** Programme totals without names, the cost model, and exports for partners. */
+export function Programme() {
   const [program, setProgram] = useState<ProgramType | "">("");
-  const [server, setServer] = useState<Analytics>();
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const local = useMemo(
-    () => localAnalytics(store.patients, store.screenings, store.vouchers, program || undefined),
-    [store.patients, store.screenings, store.vouchers, program],
+  const { data: a, error, refresh } = useLive(() => admin.analytics(program || undefined), 60000);
+  const [problem, setProblem] = useState("");
+  const heading = (
+    <Title bn="কার্যক্রমের ফলাফল" en="Programme results" error={error || problem} onRefresh={refresh}>
+      <select
+        aria-label="প্রোগ্রাম · Programme"
+        value={program}
+        onChange={(e) => {
+          setProgram(e.target.value as ProgramType | "");
+          // Ask again once the new choice is in place.
+          window.setTimeout(() => void refresh());
+        }}
+      >
+        <option value="">সব প্রোগ্রাম · All programmes</option>
+        {Object.entries(PROGRAM_LABELS).map(([k, v]) => (
+          <option key={k} value={k}>{v}</option>
+        ))}
+      </select>
+    </Title>
   );
-
-  const load = useCallback(async () => {
-    if (!pin) return;
-    setLoading(true);
-    setError("");
-    try {
-      await store.syncNow();
-      setServer(await fetchAnalytics(pin, program || undefined));
-    } catch (e) {
-      setServer(undefined);
-      const status = (e as { status?: number }).status;
-      if (status === 401) {
-        sessionStorage.removeItem(PIN_KEY);
-        setPin("");
-        setError("PIN সঠিক নয়। Incorrect PIN.");
-      } else setError(`${(e as Error).message}`);
-    } finally {
-      setLoading(false);
-    }
-  }, [pin, program]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (!pin)
-    return (
-      <>
-        <PageTitle title="সুপারভাইজার ড্যাশবোর্ড" english="NGO · RMG · DGHS supervisor" />
-        <PinGate
-          onUnlock={(p) => {
-            sessionStorage.setItem(PIN_KEY, p);
-            setPin(p);
-          }}
-        />
-        <ErrorBox>{error}</ErrorBox>
-      </>
-    );
-
-  const a = server ?? local;
+  if (!a) return error ? heading : <Loading />;
   return (
     <>
-      <PageTitle title="সুপারভাইজার ড্যাশবোর্ড" english="NGO · RMG · DGHS supervisor" />
-      <div className={`data-source ${server ? "live" : "offline"}`} role="status">
-        {server
-          ? `সার্ভার-সিঙ্কড লাইভ ডেটা · Live synced data (${a.generatedAt.slice(0, 16).replace("T", " ")})`
-          : "অফলাইন লোকাল প্রিভিউ — শুধু এই ফোনের তথ্য · Offline local preview (server unreachable)"}
-        {a.demoRecords > 0 && <small> · {a.demoRecords} demo records included</small>}
-      </div>
-      <ErrorBox>{error}</ErrorBox>
+      {heading}
+      {a.demoRecords > 0 && (
+        <p className="data-source offline">
+          {a.demoRecords}টি নমুনা রেকর্ডসহ · includes {a.demoRecords} sample records
+        </p>
+      )}
 
-      <div className="supervisor-toolbar">
-        <select aria-label="প্রোগ্রাম" value={program} onChange={(e) => setProgram(e.target.value as ProgramType | "")}>
-          <option value="">সব প্রোগ্রাম · All programs</option>
-          {Object.entries(PROGRAM_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </select>
-        <button type="button" className="button secondary" disabled={loading} onClick={() => void load()}>
-          <RefreshCw size={16} /> {loading ? "…" : "রিফ্রেশ"}
-        </button>
-        <button
-          type="button"
-          className="button subtle"
-          onClick={() => {
-            sessionStorage.removeItem(PIN_KEY);
-            setPin("");
-          }}
-        >
-          <LogOut size={16} />
-        </button>
-      </div>
-
-      <div className="kpi-grid">
+      <div className="kpi-grid wide">
         <Kpi label="স্ক্রিন করা মা" en="Mothers screened" value={a.mothersScreened} />
         <Kpi label="স্ক্রিন করা শিশু" en="Children screened" value={a.childrenScreened} />
         <Kpi label="লাল সতর্কতা" en="Red alerts" value={a.alerts.red} tone="red" />
@@ -204,11 +114,11 @@ export function SupervisorDashboard() {
               type="button"
               className="button secondary"
               onClick={async () => {
-                setError("");
+                setProblem("");
                 try {
-                  await downloadExport(pin, f);
+                  await downloadExport(f);
                 } catch (e) {
-                  setError(`এক্সপোর্টের জন্য সার্ভার প্রয়োজন · ${(e as Error).message}`);
+                  setProblem((e as Error).message);
                 }
               }}
             >
@@ -219,16 +129,6 @@ export function SupervisorDashboard() {
         <p className="small-note">নাম, ফোন, মান বা রোগ নির্ণয়ের বিবরণ এক্সপোর্টে থাকে না।</p>
       </section>
     </>
-  );
-}
-
-function Kpi({ label, en, value, tone }: { label: string; en: string; value: number | string; tone?: string }) {
-  return (
-    <div className={`kpi ${tone ?? ""}`}>
-      <strong className="numeric">{value}</strong>
-      <span>{label}</span>
-      <En>{en}</En>
-    </div>
   );
 }
 

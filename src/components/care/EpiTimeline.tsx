@@ -61,6 +61,7 @@ export function EpiTimeline() {
                     <input
                       type="checkbox"
                       checked={d.state === "given"}
+                      disabled={store.readOnly}
                       onChange={(e) =>
                         store.setVaccination(
                           mother.id,
@@ -82,7 +83,7 @@ export function EpiTimeline() {
                 </li>
               ))}
             </ul>
-            {next && (
+            {next && !store.readOnly && (
               <>
                 <a
                   className="button secondary full"

@@ -18,6 +18,9 @@ from engines import api
 from engines.ocr_engine import parse_lab_values
 
 
+pytestmark = pytest.mark.usefixtures("as_worker")
+
+
 @pytest.fixture(scope="module")
 def client():
     with TestClient(api.app) as c:

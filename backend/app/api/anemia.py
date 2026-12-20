@@ -12,6 +12,11 @@ from ..schemas import Context, Screening
 router = APIRouter()
 
 
+@router.get("/api/anemia/health")
+def health():
+    return {"status": "ok"}
+
+
 @router.post("/api/anemia/analyze", response_model=Screening)
 async def analyze(
     media: Annotated[UploadFile, File()], context: Annotated[str, Form()]

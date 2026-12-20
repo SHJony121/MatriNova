@@ -29,9 +29,11 @@ export function DeliverySafetyCard() {
             3rd-trimester delivery safety · Hb {hb!.value.toFixed(1)} g/dL ({hb!.source === "lab" ? "lab" : "AI estimate"})
           </En>
         </div>
-        <button type="button" className="icon-button" aria-label="সম্পাদনা" onClick={() => setEditing(!editing)}>
-          <Pencil size={16} />
-        </button>
+        {!store.readOnly && (
+          <button type="button" className="icon-button" aria-label="সম্পাদনা" onClick={() => setEditing(!editing)}>
+            <Pencil size={16} />
+          </button>
+        )}
       </div>
 
       {editing ? (
@@ -111,7 +113,7 @@ export function DeliverySafetyCard() {
                   </span>
                 </a>
               ) : (
-                <div key={i} className="safety-contact empty">রক্তদাতা {i + 1} যোগ করুন</div>
+                <div key={i} className="safety-contact empty">রক্তদাতা {i + 1} {store.readOnly ? "যুক্ত নেই" : "যোগ করুন"}</div>
               ),
             )}
             {ec.hospitalName && (

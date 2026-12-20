@@ -38,9 +38,28 @@ export const ENTITY_STORE: Record<SyncEntity, string> = {
   labReport: "labReports",
   voucher: "vouchers",
   pregnancy: "pregnancies",
+  followUp: "followUps",
 };
 
 let database: Promise<IDBDatabase> | undefined;
+let name = DB_NAME;
+
+/** Each signed-in person has a separate store on a shared phone. */
+export function selectDatabase(owner: string) {
+  const next = `${DB_NAME}-${owner}`;
+  if (next === name) return;
+  void closeDatabase();
+  name = next;
+}
+
+/** Remove everything this person had on the device. */
+export async function deleteOwnDatabase() {
+  await closeDatabase();
+  await new Promise<void>((resolve) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+  });
+}
 
 export const queueId = (entity: SyncEntity, id: string) => `${entity}:${id}`;
 
@@ -124,9 +143,16 @@ function migrate(request: IDBOpenDBRequest, oldVersion: number) {
 export function openDatabase() {
   if (!database)
     database = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      const request = indexedDB.open(name, DB_VERSION);
       request.onupgradeneeded = (e) => migrate(request, e.oldVersion);
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        // Let another tab delete or upgrade the store instead of blocking it.
+        request.result.onversionchange = () => {
+          request.result.close();
+          database = undefined;
+        };
+        resolve(request.result);
+      };
       request.onerror = () => {
         database = undefined;
         reject(request.error);
@@ -137,10 +163,10 @@ export function openDatabase() {
   return database;
 }
 
-/** Test helper: forget the cached connection (after deleting/recreating the DB). */
 export async function closeDatabase() {
-  if (database) (await database).close();
+  const open = database;
   database = undefined;
+  if (open) (await open.catch(() => undefined))?.close();
 }
 
 export async function all<T>(store: string): Promise<T[]> {
@@ -172,19 +198,6 @@ export async function write(records: { store: string; value: unknown }[]) {
   });
 }
 
-async function removeIds(store: string, ids: string[]) {
-  if (!ids.length) return;
-  const db = await openDatabase();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
-    const os = tx.objectStore(store);
-    for (const id of ids) os.delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-  });
-}
-
 /** Write a record and (re)queue it for sync atomically. */
 function writeQueued(entity: SyncEntity, value: { id: string; createdAt?: string; issuedAt?: string }) {
   const created = value.createdAt ?? value.issuedAt ?? new Date().toISOString();
@@ -207,50 +220,95 @@ export const putPregnancy = (p: PregnancyRecord) => writeQueued("pregnancy", tou
 
 export const putVoucher = (v: Voucher) => writeQueued("voucher", touch(v));
 
-/** Store server state for a voucher without re-queuing it (server is the source of truth). */
-export const putVoucherFromServer = (v: Voucher) => write([{ store: "vouchers", value: v }]);
+export const putFollowUp = (f: FollowUp) => writeQueued("followUp", touch(f));
 
-export const deleteLabReport = (id: string) =>
-  Promise.all([removeIds("labReports", [id]), removeIds("syncQueue", [queueId("labReport", id)])]);
+/** Change something on this device only, such as which child is open. */
+export const putLocal = (entity: SyncEntity, value: { id: string }) =>
+  write([{ store: ENTITY_STORE[entity], value }]);
 
-export const putFollowUp = (followUp: FollowUp) =>
-  write([{ store: "followUps", value: followUp }]);
+/** Remove a record here and tell the server about it on the next sync. */
+async function deleteQueued(entity: SyncEntity, id: string) {
+  await inTransaction([ENTITY_STORE[entity], "syncQueue"], (tx) => {
+    tx.objectStore(ENTITY_STORE[entity]).delete(id);
+    tx.objectStore("syncQueue").put({
+      ...queueEntry(entity, id, new Date().toISOString()),
+      deleted: true,
+    } satisfies QueueItem);
+  });
+}
+export const deleteLabReport = (id: string) => deleteQueued("labReport", id);
+export const deleteFollowUp = (id: string) => deleteQueued("followUp", id);
 
-export const deleteFollowUp = (id: string) => removeIds("followUps", [id]);
+async function inTransaction(stores: string[], work: (tx: IDBTransaction) => void) {
+  const db = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(stores, "readwrite");
+    work(tx);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
 
-export const deleteScreening = async (id: string) => {
-  await removeIds("screenings", [id]);
-  await removeIds("syncQueue", [queueId("screening", id), id]);
-};
+/**
+ * Apply the server's answer. Finished items leave the queue unless they were edited again
+ * while the request was in flight; those keep waiting, but build on the new version.
+ */
+export function settleQueue(
+  finished: QueueItem[],
+  retry: QueueItem[],
+  versions: Record<string, number>,
+) {
+  return inTransaction([...STORES], (tx) => {
+    const queue = tx.objectStore("syncQueue");
+    const ifUnchanged = (item: QueueItem, then: () => void) => {
+      queue.get(item.id).onsuccess = (e) => {
+        const current = (e.target as IDBRequest<QueueItem | undefined>).result;
+        if (current?.queuedAt === item.queuedAt) then();
+      };
+    };
+    for (const item of finished) ifUnchanged(item, () => queue.delete(item.id));
+    for (const item of retry) ifUnchanged(item, () => queue.put(item));
+    for (const item of finished) {
+      const rev = versions[item.id];
+      if (rev === undefined) continue;
+      const records = tx.objectStore(ENTITY_STORE[item.entity]);
+      records.get(item.recordId).onsuccess = (e) => {
+        const record = (e.target as IDBRequest).result;
+        if (record) records.put({ ...record, rev });
+      };
+    }
+  });
+}
 
-export async function deletePatientCascade(patientId: string) {
-  const [screenings, labs, followUps, pregnancies, vouchers] = await Promise.all([
-    all<Screening>("screenings"),
-    all<LabReport>("labReports"),
-    all<FollowUp>("followUps"),
-    all<PregnancyRecord>("pregnancies"),
-    all<Voucher>("vouchers"),
-  ]);
-  const sIds = screenings.filter((s) => s.patientId === patientId).map((s) => s.id);
-  const lIds = labs.filter((l) => l.patientId === patientId).map((l) => l.id);
-  const fIds = followUps.filter((f) => f.patientId === patientId).map((f) => f.id);
-  const pIds = pregnancies.filter((p) => p.motherId === patientId).map((p) => p.id);
-  const vIds = vouchers.filter((v) => v.patientId === patientId).map((v) => v.id);
-  await Promise.all([
-    removeIds("patients", [patientId]),
-    removeIds("screenings", sIds),
-    removeIds("labReports", lIds),
-    removeIds("followUps", fIds),
-    removeIds("pregnancies", pIds),
-    removeIds("vouchers", vIds),
-    removeIds("syncQueue", [
-      queueId("patient", patientId),
-      ...sIds.flatMap((id) => [queueId("screening", id), id]),
-      ...lIds.map((id) => queueId("labReport", id)),
-      ...pIds.map((id) => queueId("pregnancy", id)),
-      ...vIds.map((id) => queueId("voucher", id)),
-    ]),
-  ]);
+export type Snapshot = Record<(typeof MIRRORED)[number], { id: string }[]>;
+const MIRRORED = ["patients", "screenings", "labReports", "pregnancies", "followUps", "vouchers"] as const;
+
+/**
+ * Make this device match the server: families moved to someone else disappear, new ones appear.
+ * Changes still waiting to be sent are kept as they are.
+ */
+export function mirrorServer(snapshot: Snapshot) {
+  return inTransaction([...STORES], (tx) => {
+    tx.objectStore("syncQueue").getAll().onsuccess = (e) => {
+      const waiting = new Set((e.target as IDBRequest<QueueItem[]>).result.map((q) => q.id));
+      for (const [entity, storeName] of Object.entries(ENTITY_STORE) as [SyncEntity, keyof Snapshot][]) {
+        const store = tx.objectStore(storeName);
+        store.getAll().onsuccess = (found) => {
+          const local = new Map(
+            (found.target as IDBRequest<Record<string, unknown>[]>).result.map((r) => [String(r.id), r]),
+          );
+          for (const id of local.keys()) if (!waiting.has(queueId(entity, id))) store.delete(id);
+          for (const record of snapshot[storeName] ?? []) {
+            if (waiting.has(queueId(entity, record.id))) continue;
+            // Signal pictures stay on the device that recorded them.
+            const waveform = local.get(record.id)?.waveform;
+            store.put(waveform ? { ...record, waveform } : record);
+          }
+        };
+      }
+    };
+  });
 }
 
 /* ------------------------------------------------------------------ seed */
@@ -272,7 +330,7 @@ export function buildSeed(nowDate: Date = new Date()): SeedData {
 
   // 1) Fatema — 32 w, 3rd-trimester anemia + moderate diabetes risk.
   const fatemaLmp = lmpFor(32);
-  const ayeshaDob = isoDay(subDays(nowDate, 30 * 30 + 10));
+  const ayeshaDob = isoDay(subDays(nowDate, 920));
   // Ayesha's EPI doses were all given on their due dates.
   const allGiven = Object.fromEntries(
     epiStatus({ dob: ayeshaDob }, nowDate).map((d) => [d.dose.id, d.dueDate]),

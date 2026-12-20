@@ -3,6 +3,7 @@ import { UserRoundCog, History } from "lucide-react";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import type { MaternalStatus, ProgramType } from "../../types";
 import { En } from "../layout/UI";
+import { MotherLogin } from "./MotherLogin";
 
 export const PROGRAM_LABELS: Record<ProgramType, string> = {
   brac_chw: "BRAC NGO CHW",
@@ -40,9 +41,11 @@ export function MotherProfileCard() {
             {mother.facilityName ? ` · ${mother.facilityName}` : ""}
           </En>
         </div>
-        <button type="button" className="button subtle" onClick={() => setEditing(!editing)}>
-          {editing ? "বন্ধ" : "সম্পাদনা"}
-        </button>
+        {!store.readOnly && (
+          <button type="button" className="button subtle" onClick={() => setEditing(!editing)}>
+            {editing ? "বন্ধ" : "সম্পাদনা"}
+          </button>
+        )}
       </div>
 
       {editing && (
@@ -112,6 +115,8 @@ export function MotherProfileCard() {
           <button type="submit" className="button secondary full">সংরক্ষণ</button>
         </form>
       )}
+
+      {!store.readOnly && <MotherLogin key={mother.id} patientId={mother.id} />}
 
       {history.length > 0 && (
         <div className="summary-subblock">

@@ -94,7 +94,7 @@ Expected JSON response:
 
 Saving a result writes the screening and its queue item in one IndexedDB transaction. Seeds are idempotent, including simultaneous initializations. Only summary metrics and a waveform snapshot are stored; raw camera media stays in memory. Family selection and display preferences persist in localStorage. Camera tracks and object URLs are released when leaving a capture view.
 
-Queue entries remain visibly pending: no synchronization endpoint, account authentication, or encryption is configured. Connectivity never pretends to mean successful sync. This prototype should use sample data on shared devices. A production deployment needs access control, consent, a retention policy, and an authenticated idempotent sync contract before collecting real patient records.
+Queue entries remain visibly pending until the server acknowledges them. Accounts, roles and sync are described below. Use fictional sample data only: real patient records still need consent, a retention policy and an independent security review.
 
 Bangla speech selects an installed `bn-BD` / `bn-IN` (or other Bengali) voice. If no Bengali voice or speech engine is available, the exact summary is shown for a health worker to read aloud. The app does not download cloud audio. Actual sound/voice availability is device dependent.
 
@@ -105,20 +105,22 @@ Bangla speech selects an installed `bn-BD` / `bn-IN` (or other Bengali) voice. I
 
 No FDA approval, diagnostic accuracy, or clinical validation is asserted. Severe symptoms require immediate clinical assessment regardless of the screen result. The >15-second pause field is a requested demo presentation, not a functioning safety alarm.
 
-## Care continuity platform (sync, vouchers, supervisor)
+## Care continuity platform (accounts, sync, vouchers, admin)
 
 **Research-based estimation only — not a clinical diagnosis. / এটি গবেষণামূলক অনুমান — চূড়ান্ত রোগ নির্ণয় নয়।**
 
 - **Health passport** (`/passport` → যত্ন tab): mother profile (status, blood group, contact, program `brac_chw | rmg_factory | dghs_clinic`), preserved pregnancy records (Pregnant → Postpartum closes the record and links the newborn), date-fns gestational week / EDD with clinician-editable LMP/EDD, Bangladesh ANC milestones (mandatory 24–28 w 75g OGTT), Bangladesh EPI timeline with 1-tap `wa.me` Bangla reminders (internet required), and a 3rd-trimester Delivery Safety & Blood Donor card (weeks 28–40, Hb < 11 g/dL).
 - **HbE → OGTT banner** on Passport and Diabetes: anemia / HbE makes HbA1c unreliable, so confirmation routes to 75g OGTT.
 - **IndexedDB `matrinova` v3** adds `pregnancies` and `vouchers` and upgrades `syncQueue` items to `pending | synced | failed` with exponential backoff. Upgrades never delete records. Three demo families are seeded on an empty database (phone numbers are fictional).
-- **Real sync**: `POST /api/sync` upserts patients, screenings, labRecords, vouchers and pregnancies into **Supabase PostgreSQL** when `DATABASE_URL` (or `SUPABASE_DATABASE_URL`) is set in `.env`, or local SQLite (`backend/data/matrinova_platform.db`, gitignored; override with `MATRINOVA_PLATFORM_DB`) otherwise. Check the active DB via `GET /api/platform/health`. Items are marked synced only after the server acknowledges their id. Sync runs from the header button, when the browser comes back online, and on a retry timer.
-- **Supabase PostgreSQL setup**: Create a Supabase project (Singapore `ap-southeast-1` recommended), paste your pooler/direct Postgres URI into `.env` as `DATABASE_URL=postgresql://...` (never commit `.env`), and optionally run [`supabase/migrations/001_matrinova_platform.sql`](supabase/migrations/001_matrinova_platform.sql) in the SQL Editor (FastAPI also auto-creates both RLS-protected tables on first request).
-- **QR partner-lab voucher**: Yellow/Red screenings can issue an opaque code such as `MN-OGTT-4821`. The QR holds only `/voucher/<code>` (no PII). `/voucher/:code` shows the code, test, proposed 10 % discount and status. Lab staff can mark it redeemed, and a second redemption returns HTTP 409.
-- **Supervisor dashboard** `/supervisor` (Settings → Supervisor): prototype PIN gate. **Default demo PIN `1234`**; set `MATRINOVA_SUPERVISOR_PIN` on the server for any real use. This is a lightweight role gate, not authentication. It shows live analytics, or a labelled offline local preview, plus an editable BDT cost-savings model and PII-free CSV / DHIS2 CSV exports.
+- **Real sync**: `POST /api/sync` upserts patients, screenings, labRecords, vouchers and pregnancies into **Supabase PostgreSQL** when `DATABASE_URL` (or `SUPABASE_DATABASE_URL`) is set in `.env`, or local SQLite (`backend/data/matrinova_platform.db`, gitignored; override with `MATRINOVA_PLATFORM_DB`) otherwise. Check the active DB via the admin System page. Items are marked synced only after the server acknowledges their id. Sync runs from the header button, when the browser comes back online, and on a retry timer.
+- **Supabase PostgreSQL setup**: Create a Supabase project (Singapore `ap-southeast-1` recommended), paste your pooler/direct Postgres URI into `.env` as `DATABASE_URL=postgresql://...` (never commit `.env`), and restart the engines service. It creates every table with row security on; the same SQL is in [`supabase/migrations`](supabase/migrations) if you prefer to run it yourself.
+- **QR partner-lab voucher**: Yellow/Red screenings can issue an opaque code such as `MN-OGTT-4821`. The QR holds only `/voucher/<code>` (no PII). `/voucher/:code` shows the code, test, proposed 10 % discount and status. Only a signed-in partner lab can mark it redeemed, and a second redemption returns HTTP 409.
+- **Accounts and roles**: every page and API needs a sign-in. *Mothers* see only their own family, read-only. *Health workers* see only families assigned to them and are the only ones who can scan. *Partner labs* check and redeem voucher codes without seeing a patient. *Admins* manage accounts, sign-ins and sign-outs, assignments, activity, service health and maintenance mode; they do not see health results.
+- **First start**: copy the server settings from `.env.example` to `.env` and set `MATRINOVA_ADMIN_PASSWORD` (10+ characters). The first admin is created only when the database has no accounts. `MATRINOVA_DEMO_PASSWORD` also adds fictional families and staff. There are no built-in passwords.
+- **Programme page** (admin): totals without names, an editable BDT cost-savings model, and CSV / DHIS2 CSV exports without names, phones or values.
 - **Labs & trends**: manual verified lab entry (Hb, fasting / OGTT, Hb-HPLC/HbE). |AI − Lab| is computed only for the same quantity and unit (Hb g/dL, RR BPM), never risk % vs glucose. Recharts trends draw AI estimates dashed and lab values as solid markers. The Doctor Summary tab prints via `window.print()`.
 
-The platform routes live in `engines/platform_api.py`, mounted on the engines service (port 8001). Vite proxies `/api/sync`, `/api/vouchers`, `/api/supervisor` and `/api/labs` to it.
+The platform routes live in `engines/platform_api.py`, mounted on the engines service (port 8001). Vite proxies every `/api` path except `/api/anemia` to it.
 
 ## Checks
 

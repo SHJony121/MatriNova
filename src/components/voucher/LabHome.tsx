@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ScanLine } from "lucide-react";
+import { useUser } from "../../hooks/useSession";
+import { fetchRedemptions, type PublicVoucher } from "../../services/platformApi";
+import { when } from "../../services/format";
+import { StaffShell } from "../layout/StaffShell";
+import { En, ErrorBox } from "../layout/UI";
+
+export const LabShell = () => <StaffShell className="lab" />;
+
+/** A partner lab can look up a voucher code and see its own redemptions, nothing about patients. */
+export function LabHome() {
+  const user = useUser();
+  const navigate = useNavigate();
+  const [done, setDone] = useState<{ total: number; vouchers: PublicVoucher[] }>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    fetchRedemptions().then(setDone, (e: Error) => setError(e.message));
+  }, []);
+  return (
+    <>
+      <div className="staff-title">
+        <div>
+          <h1>ভাউচার যাচাই</h1>
+          <En>Check a voucher · {user.facility ?? user.name}</En>
+        </div>
+      </div>
+      <form
+        className="form-stack care-card"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const code = String(new FormData(e.currentTarget).get("code")).trim().toUpperCase();
+          navigate(`/voucher/${encodeURIComponent(code)}`);
+        }}
+      >
+        <label>
+          ভাউচার কোড · Voucher code
+          <input
+            name="code"
+            className="numeric"
+            required
+            autoFocus
+            maxLength={24}
+            placeholder="MN-OGTT-482137"
+            autoCapitalize="characters"
+            autoComplete="off"
+          />
+        </label>
+        <button type="submit" className="button full">
+          <ScanLine size={17} /> যাচাই করুন · Check
+        </button>
+        <p className="small-note">
+          অথবা ফোনের ক্যামেরায় রোগীর QR কোড স্ক্যান করুন।
+          <En>Or scan the patient's QR code with the phone camera.</En>
+        </p>
+      </form>
+      <section className="care-card">
+        <strong>
+          আপনাদের সম্পন্ন করা ভাউচার {done && <span className="numeric">({done.total})</span>}
+          <En>Vouchers completed by your lab</En>
+        </strong>
+        <ErrorBox>{error}</ErrorBox>
+        {done && !done.vouchers.length && <p className="small-note">এখনও নেই। None yet.</p>}
+        {!!done?.vouchers.length && (
+          <div className="table-scroll">
+            <table className="mini-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>পরীক্ষা · Test</th>
+                  <th>সময় · When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {done.vouchers.map((v) => (
+                  <tr key={v.code}>
+                    <td className="numeric">{v.code}</td>
+                    <td>{v.test}</td>
+                    <td className="numeric">{when(v.redeemedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

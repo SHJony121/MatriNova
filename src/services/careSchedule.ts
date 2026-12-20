@@ -322,7 +322,7 @@ export function recommendedTest(
 }
 
 export function newVoucherCode(slug: string, rand: () => number = Math.random) {
-  return `MN-${slug}-${String(1000 + Math.floor(rand() * 9000))}`;
+  return `MN-${slug}-${String(100000 + Math.floor(rand() * 900000))}`;
 }
 
 /* -------------------------------------------------------- lab comparison */

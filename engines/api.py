@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -21,14 +20,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 
+from engines.admin_api import anemia_health
+from engines.admin_api import router as admin_router
+from engines.auth import router as auth_router
 from engines.breathing_engine import analyze_breathing
+from engines.db import DB_ERRORS, close_pool, connect
+from engines.guard import MAX_VIDEO, Guard, scans
 from engines.ocr_engine import extract_lab_report
 from engines.papagei_embedder import load_papagei_s
 from engines.platform_api import router as platform_router
 from engines.ppg_engine import _load_bundle, analyze_ppg
+from engines.startup import is_ready, prepare
 
 log = logging.getLogger("matrinova.engines")
-MAX_BYTES = 100 * 1024**2  # Same limit as the upload control in CaptureSession.tsx
+MAX_BYTES = MAX_VIDEO  # Same limit as the upload control in CaptureSession.tsx
 
 
 class PpgAnswers(BaseModel):
@@ -72,7 +77,13 @@ async def lifespan(app: FastAPI):
     # Load both models now so the first scan does not risk the client's 45 s timeout.
     _load_bundle()
     load_papagei_s()
+    try:
+        prepare()
+    except (RuntimeError, *DB_ERRORS):
+        # Scans stay up without the database; /api/ready reports the fault and retries.
+        log.exception("Database is not ready")
     yield
+    close_pool()
 
 
 app = FastAPI(title="MatriNova PPG and breathing engines", lifespan=lifespan)
@@ -81,32 +92,37 @@ if origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
-        allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Content-Type", "X-Supervisor-Pin"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+        allow_headers=["Content-Type"],
+        allow_credentials="*" not in origins,
     )
 
-# Care-continuity platform: /api/sync, /api/vouchers, /api/supervisor (SQLite).
+app.add_middleware(Guard)  # login, roles, size and rate limits for every /api path
+app.include_router(auth_router)
 app.include_router(platform_router)
+app.include_router(admin_router)
 
 
-@app.middleware("http")
-async def private_response(request: Request, call_next):
-    size = request.headers.get("content-length", "0")
-    if not size.isdecimal() or len(size) > 12 or int(size) > MAX_BYTES + 65536:
-        response = JSONResponse(
-            {"detail": {"code": "too_large", "message": "১০০ MB-এর মধ্যে ভিডিও দিন।"}}, 413
-        )
-    else:
-        response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
-    return response
+@app.get("/api/ready")
+def ready():
+    """200 only when the database, the models and the anemia service can all do their work."""
+    try:
+        prepare()
+        with connect() as con:
+            con.execute("SELECT 1").fetchone()
+        database = is_ready()
+    except (RuntimeError, *DB_ERRORS):
+        database = False
+    anemia = anemia_health()["ok"]
+    ok = database and anemia
+    return JSONResponse({"ready": ok, "database": database, "anemia": anemia}, 200 if ok else 503)
 
 
 @app.exception_handler(RequestValidationError)
 async def invalid_form(request: Request, exc: RequestValidationError):
     # Never echo multipart values or patient details in validation errors.
     return JSONResponse(
-        {"detail": {"code": "form", "message": "ভিডিও ও রোগীর তথ্য দিন।"}}, 422
+        {"detail": {"code": "form", "message": "তথ্যগুলো সঠিকভাবে দিন। Check the form."}}, 422
     )
 
 
@@ -125,12 +141,18 @@ def run(media: UploadFile, engine: Callable[[str], dict[str, Any]]) -> dict[str,
         raise fail(415, "format", "একটি সঠিক ভিডিও দিন।")
     with tempfile.TemporaryDirectory(prefix="matrinova-") as folder:
         path = Path(folder) / "capture"
+        size = 0
         with path.open("wb") as out:
-            shutil.copyfileobj(media.file, out)
-        if path.stat().st_size > MAX_BYTES:
-            raise fail(413, "too_large", "১০০ MB-এর মধ্যে ভিডিও দিন।")
+            while chunk := media.file.read(1024**2):
+                size += len(chunk)
+                if size > MAX_BYTES:
+                    raise fail(413, "too_large", "১০০ MB-এর মধ্যে ভিডিও দিন।")
+                out.write(chunk)
         try:
-            return engine(str(path))
+            with scans.slot():
+                return engine(str(path))
+        except HTTPException:
+            raise  # the queue is full
         except ValueError as exc:
             # Unreadable, too short, or no trustworthy frame rate.
             raise fail(
@@ -224,7 +246,10 @@ def ocr_lab_report(media: Annotated[UploadFile, File()]):
     if len(data) > OCR_MAX_BYTES:
         raise fail(413, "too_large", "১৫ MB-এর মধ্যে ল্যাব রিপোর্ট দিন।")
     try:
-        return extract_lab_report(data, ctype, media.filename or "")
+        with scans.slot():
+            return extract_lab_report(data, ctype, media.filename or "")
+    except HTTPException:
+        raise  # the queue is full
     except ValueError as exc:
         raise fail(422, "ocr", str(exc)) from exc
     except Exception as exc:

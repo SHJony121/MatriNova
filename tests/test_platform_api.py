@@ -1,180 +1,196 @@
-"""Contract tests for the care-continuity platform router (`engines/platform_api.py`)."""
+"""Contract tests for care records (`engines/platform_api.py`)."""
 
 from __future__ import annotations
 
 import csv
 import io
-import pathlib
-import sys
 
-import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from engines import platform_api  # noqa: E402
-
-PIN = {"X-Supervisor-Pin": "1234"}
+from engines import db, platform_api
 
 
-@pytest.fixture()
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("MATRINOVA_PLATFORM_DB", str(tmp_path / "platform.db"))
-    monkeypatch.delenv("MATRINOVA_SUPERVISOR_PIN", raising=False)
-    app = FastAPI()
-    app.include_router(platform_api.router)
-    with TestClient(app) as c:
-        yield c
-
-
-def batch():
+def family(pid: str, mother: str) -> dict:
+    """One complete family as a health worker's device would upload it."""
     return {
-        "patients": [
-            {"id": "p1", "mother": "মোছাঃ ফাতেমা বেগম", "contact": "01700000001", "programType": "brac_chw",
-             "facilityName": "Savar", "updatedAt": "2026-12-01T00:00:00Z"},
-            {"id": "p2", "mother": "সুমাইয়া", "contact": "01700000003", "programType": "rmg_factory",
-             "updatedAt": "2026-12-01T00:00:00Z"},
-        ],
+        "patients": [{"id": pid, "mother": mother, "contact": "01700000001"}],
         "screenings": [
-            {"id": "s1", "patientId": "p1", "module": "anemia", "severity": "yellow", "value": "9.8 g/dL",
+            {"id": f"s1-{pid}", "patientId": pid, "module": "anemia", "severity": "yellow", "value": "9.8 g/dL",
              "summary": "রক্তস্বল্পতা", "createdAt": "2026-12-10T08:00:00Z", "waveform": "data:image/png;base64,xx"},
-            {"id": "s2", "patientId": "p1", "module": "diabetes", "severity": "red", "createdAt": "2026-12-11T08:00:00Z"},
-            {"id": "s3", "patientId": "p2", "module": "breathing", "childId": "c1", "severity": "green",
+            {"id": f"s2-{pid}", "patientId": pid, "module": "diabetes", "severity": "red", "createdAt": "2026-12-11T08:00:00Z"},
+            {"id": f"s3-{pid}", "patientId": pid, "module": "breathing", "childId": "c1", "severity": "green",
              "createdAt": "2026-12-11T09:00:00Z"},
         ],
-        "labRecords": [{"id": "l1", "patientId": "p1", "hb": 9.6, "testedAt": "2026-12-12"}],
+        "labRecords": [{"id": f"lab-{pid}", "patientId": pid, "hb": 9.6, "testedAt": "2026-12-12"}],
         "vouchers": [
-            {"id": "v1", "code": "MN-OGTT-4821", "patientId": "p1", "test": "75g OGTT", "discountPct": 10,
-             "status": "upcoming", "issuedAt": "2026-12-11T08:00:00Z", "expiresAt": "2099-01-01T00:00:00Z",
-             "updatedAt": "2026-12-11T08:00:00Z"}
+            {"id": f"v-{pid}", "code": f"MN-OGTT-{pid}", "patientId": pid, "test": "75g OGTT", "discountPct": 10,
+             "status": "upcoming", "screeningId": f"s2-{pid}"}
         ],
-        "pregnancies": [{"id": "g1", "motherId": "p1", "status": "active", "updatedAt": "2026-12-01T00:00:00Z"}],
+        "pregnancies": [{"id": f"g-{pid}", "motherId": pid, "status": "active"}],
+        "followUps": [
+            {"id": f"f-{pid}", "patientId": pid, "title": "ANC", "kind": "anc", "status": "upcoming",
+             "scheduledAt": "2026-12-25T10:00"}
+        ],
     }
 
 
-def test_sync_is_idempotent_and_acknowledges_each_record(client):
-    first = client.post("/api/sync", json=batch()).json()
+CODE = "MN-OGTT-P1"
+
+
+def test_sync_can_be_repeated_after_a_lost_reply(sign_in):
+    worker = sign_in("worker1")
+    first = worker.post("/api/sync", json=family("p1", "Fatema")).json()
     assert sorted(first["syncedIds"]) == sorted(
-        ["patient:p1", "patient:p2", "screening:s1", "screening:s2", "screening:s3",
-         "labReport:l1", "voucher:v1", "pregnancy:g1"]
+        ["patient:p1", "screening:s1-p1", "screening:s2-p1", "screening:s3-p1", "labReport:lab-p1",
+         "voucher:v-p1", "pregnancy:g-p1", "followUp:f-p1"]
     )
-    assert first["failedIds"] == [] and first["serverTime"]
-    second = client.post("/api/sync", json=batch()).json()
-    assert sorted(second["syncedIds"]) == sorted(first["syncedIds"])
-    with platform_api.connect() as con:
-        assert con.execute("SELECT COUNT(*) FROM records").fetchone()[0] == 8
-        assert con.execute("SELECT COUNT(*) FROM vouchers").fetchone()[0] == 1
-        payload = con.execute("SELECT payload FROM records WHERE id = 's1'").fetchone()[0]
-        assert "waveform" not in payload
+    assert first["failedIds"] == [] and first["conflictIds"] == []
+    second = worker.post("/api/sync", json=family("p1", "Fatema")).json()
+    assert sorted(second["syncedIds"]) == sorted(first["syncedIds"]) and second["conflictIds"] == []
+    with db.connect() as con:
+        assert con.execute("SELECT COUNT(*) AS n FROM records").fetchone()["n"] == 8
+        assert con.execute("SELECT COUNT(*) AS n FROM vouchers").fetchone()["n"] == 1
+        assert "waveform" not in con.execute("SELECT payload FROM records WHERE id = 's1-p1'").fetchone()["payload"]
+    record = worker.get("/api/records").json()
+    assert record["patients"][0]["programType"] == "brac_chw"  # taken from the worker's own programme
+    assert record["vouchers"][0]["screeningId"] == "s2-p1"
 
 
-def test_sync_reports_invalid_records_and_keeps_newer_server_copy(client):
-    client.post("/api/sync", json=batch())
-    stale = {"patients": [{"id": "p1", "mother": "old", "updatedAt": "2020-01-01T00:00:00Z"}, {"mother": "no id"}]}
-    res = client.post("/api/sync", json=stale).json()
-    assert "patient:p1" in res["syncedIds"] and "patient:p1" in res["conflictIds"]
-    assert res["failedIds"] == ["patient:"]
-    with platform_api.connect() as con:
-        assert "ফাতেমা" in con.execute("SELECT payload FROM records WHERE id = 'p1'").fetchone()[0]
+def test_results_are_never_rewritten(sign_in):
+    worker = sign_in("worker1")
+    worker.post("/api/sync", json=family("p1", "Fatema"))
+    changed = {"screenings": [{**family("p1", "")["screenings"][1], "severity": "green"}]}
+    assert worker.post("/api/sync", json=changed).json()["conflictIds"] == ["screening:s2-p1"]
+    saved = {s["id"]: s for s in worker.get("/api/records").json()["screenings"]}
+    assert saved["s2-p1"]["severity"] == "red"
 
 
-def test_voucher_lookup_has_no_pii_and_redeem_blocks_duplicates(client):
-    client.post("/api/sync", json=batch())
-    info = client.get("/api/vouchers/MN-OGTT-4821")
+def test_a_wrong_phone_clock_cannot_win(sign_in):
+    worker = sign_in("worker1")
+    worker.post("/api/sync", json=family("p1", "Fatema"))
+    for stamp, name in (("2099-01-01T00:00:00Z", "From the future"), ("2001-01-01T00:00:00Z", "From the past")):
+        worker.post("/api/sync", json={"patients": [{"id": "p1", "mother": name, "updatedAt": stamp}]})
+        saved = worker.get("/api/records").json()["patients"][0]
+        assert saved["mother"] == name and saved["updatedAt"][:4] not in ("2099", "2001")
+    future = {"screenings": [{**family("p1", "")["screenings"][0], "id": "s9", "createdAt": "2099-01-01T00:00:00Z"}]}
+    assert worker.post("/api/sync", json=future).json()["failedIds"] == ["screening:s9"]
+
+
+def test_an_old_copy_from_a_second_device_does_not_overwrite(sign_in):
+    phone, tablet = sign_in("worker1"), sign_in("worker1")
+    phone.post("/api/sync", json=family("p1", "Fatema"))
+    seen = tablet.get("/api/records").json()["patients"][0]
+    phone.post("/api/sync", json={"patients": [{**seen, "mother": "Edited on phone"}]})
+    late = tablet.post("/api/sync", json={"patients": [{**seen, "mother": "Old tablet edit"}]}).json()
+    assert late["conflictIds"] == ["patient:p1"]
+    assert tablet.get("/api/records").json()["patients"][0]["mother"] == "Edited on phone"
+
+
+def test_bad_records_are_refused_without_losing_the_rest(sign_in):
+    batch = family("p1", "Fatema")
+    batch["patients"].append({"mother": "no id"})
+    batch["screenings"].append({"id": "bad", "patientId": "p1", "module": "anemia", "severity": "purple", "createdAt": "x"})
+    batch["followUps"].append({"id": "huge", "patientId": "p1", "title": "x" * 200_000, "status": "upcoming", "scheduledAt": "2026-12-25"})
+    result = sign_in("worker1").post("/api/sync", json=batch).json()
+    assert sorted(result["failedIds"]) == ["followUp:huge", "patient:", "screening:bad"]
+    assert len(result["syncedIds"]) == 8
+
+
+def test_deleted_follow_ups_stay_deleted(sign_in):
+    worker = sign_in("worker1")
+    worker.post("/api/sync", json=family("p1", "Fatema"))
+    assert worker.post("/api/sync", json={"deleted": ["followUp:f-p1"]}).json()["syncedIds"] == ["followUp:f-p1"]
+    assert worker.get("/api/records").json()["followUps"] == []
+    again = worker.post("/api/sync", json={"followUps": family("p1", "")["followUps"]}).json()
+    assert again["reasons"] == {"followUp:f-p1": "deleted"}
+    assert worker.post("/api/sync", json={"deleted": ["patient:p1"]}).json()["syncedIds"] == []
+
+
+def test_voucher_lookup_has_no_pii_and_redeems_once(sign_in):
+    worker, lab, other = sign_in("worker1"), sign_in("lab1"), sign_in("lab2")
+    worker.post("/api/sync", json=family("p1", "ফাতেমা"))
+    info = lab.get(f"/api/vouchers/{CODE.lower()}")
     assert info.status_code == 200
-    text = info.text
-    for secret in ("ফাতেমা", "01700000001", "p1", "9.8", "patientId"):
-        assert secret not in text
+    for secret in ("ফাতেমা", "01700000001", '"p1"', "9.8", "patientId"):
+        assert secret not in info.text
     assert info.json()["discountPct"] == 10 and info.json()["status"] == "upcoming"
 
-    ok = client.post("/api/vouchers/MN-OGTT-4821/redeem", json={"labName": "Popular Diagnostic"})
-    assert ok.status_code == 200 and ok.json()["status"] == "completed"
-    dup = client.post("/api/vouchers/MN-OGTT-4821/redeem", json={})
-    assert dup.status_code == 409
-    assert dup.json()["detail"]["code"] == "already_redeemed"
-    # A device re-syncing its stale "upcoming" copy must not undo the redemption.
-    client.post("/api/sync", json=batch())
-    assert client.get("/api/vouchers/MN-OGTT-4821").json()["status"] == "completed"
-    assert client.get("/api/vouchers/MN-NOPE-0000").status_code == 404
+    done = lab.post(f"/api/vouchers/{CODE}/redeem")
+    assert done.status_code == 200 and done.json()["status"] == "completed"
+    repeat = other.post(f"/api/vouchers/{CODE}/redeem")
+    assert repeat.status_code == 409 and repeat.json()["detail"]["code"] == "already_redeemed"
+    # A device re-sending its old "upcoming" copy must not undo the redemption.
+    worker.post("/api/sync", json={"vouchers": [{**family("p1", "")["vouchers"][0], "status": "missed"}]})
+    assert lab.get(f"/api/vouchers/{CODE}").json()["status"] == "completed"
+    assert worker.patch(f"/api/vouchers/{CODE}/status", json={"status": "missed"}).status_code == 409
+    assert worker.get("/api/records").json()["vouchers"][0]["status"] == "completed"
+    assert lab.get("/api/lab/redemptions").json()["total"] == 1
+    assert other.get("/api/lab/redemptions").json()["total"] == 0
+    assert lab.get("/api/vouchers/MN-NOPE-0000").status_code == 404
 
 
-def test_voucher_create_and_status_history(client):
-    created = client.post("/api/vouchers", json={"test": "CBC + Hb-HPLC", "slug": "CBC", "patientId": "p9"})
-    assert created.status_code == 201
-    code = created.json()["code"]
-    assert code.startswith("MN-CBC-")
-    upd = client.patch(f"/api/vouchers/{code}/status", json={"status": "rescheduled", "note": "lab closed"})
-    assert upd.status_code == 200
-    assert [h["status"] for h in upd.json()["history"]] == ["upcoming", "rescheduled"]
-    assert client.patch(f"/api/vouchers/{code}/status", json={"status": "bogus"}).status_code == 422
+def test_devices_cannot_complete_or_enrich_vouchers(sign_in):
+    worker = sign_in("worker1")
+    batch = family("p1", "Fatema")
+    batch["vouchers"][0].update(status="completed", redeemedAt="2026-12-01", discountPct=100, expiresAt="2099-01-01")
+    worker.post("/api/sync", json=batch)
+    saved = worker.get("/api/records").json()["vouchers"][0]
+    assert saved["status"] == "upcoming" and saved["redeemedAt"] is None
+    assert saved["discountPct"] == 10 and saved["expiresAt"] < "2099"
+    assert worker.patch(f"/api/vouchers/{CODE}/status", json={"status": "completed"}).status_code == 422
 
 
-def test_supervisor_analytics_requires_pin_and_aggregates(client):
-    client.post("/api/sync", json=batch())
-    client.post("/api/vouchers/MN-OGTT-4821/redeem", json={})
-    assert client.get("/api/supervisor/analytics").status_code == 401
-    assert client.get("/api/supervisor/analytics", headers={"X-Supervisor-Pin": "0000"}).status_code == 401
-    a = client.get("/api/supervisor/analytics", headers=PIN).json()
-    assert a["mothersScreened"] == 1 and a["childrenScreened"] == 1
-    assert a["alerts"] == {"red": 1, "yellow": 1, "green": 1}
-    assert a["referrals"]["completed"] == 1 and a["referrals"]["completionRate"] == 100.0
+def test_voucher_create_and_status_history(sign_in):
+    worker = sign_in("worker1")
+    worker.post("/api/sync", json=family("p1", "Fatema"))
+    made = worker.post("/api/vouchers", json={"patientId": "p1", "test": "CBC + Hb-HPLC", "slug": "CBC"})
+    assert made.status_code == 201 and made.json()["code"].startswith("MN-CBC-")
+    code = made.json()["code"]
+    moved = worker.patch(f"/api/vouchers/{code}/status", json={"status": "rescheduled", "note": "lab closed"})
+    assert [h["status"] for h in moved.json()["history"]] == ["upcoming", "rescheduled"]
+
+
+def test_programme_totals(sign_in):
+    sign_in("worker1").post("/api/sync", json=family("p1", "Fatema"))
+    sign_in("worker2").post("/api/sync", json=family("p2", "Sumaiya"))
+    sign_in("lab1").post(f"/api/vouchers/{CODE}/redeem")
+    admin = sign_in("admin")
+    a = admin.get("/api/supervisor/analytics").json()
+    assert a["mothersScreened"] == 2 and a["alerts"] == {"red": 2, "yellow": 2, "green": 2}
+    assert a["referrals"]["completed"] == 1 and a["referrals"]["completionRate"] == 50.0
     assert [d["date"] for d in a["screeningsOverTime"]] == ["2026-12-10", "2026-12-11"]
-    progs = {p["program"]: p for p in a["programs"]}
-    assert progs["brac_chw"]["alerts"] == 2 and progs["rmg_factory"]["screenings"] == 1
-    only = client.get("/api/supervisor/analytics?program=rmg_factory", headers=PIN).json()
-    assert only["screeningsTotal"] == 1 and only["referrals"]["issued"] == 0
+    only = admin.get("/api/supervisor/analytics?program=rmg_factory").json()
+    assert only["screeningsTotal"] == 3 and only["referrals"]["completed"] == 0
 
 
-def test_csv_and_dhis2_exports_strip_pii(client):
-    client.post("/api/sync", json=batch())
-    assert client.get("/api/supervisor/export?format=csv").status_code == 401
-    res = client.get("/api/supervisor/export?format=csv", headers=PIN)
+def test_csv_and_dhis2_exports_strip_pii(sign_in):
+    sign_in("worker1").post("/api/sync", json=family("p1", "ফাতেমা"))
+    admin = sign_in("admin")
+    res = admin.get("/api/supervisor/export?format=csv")
     assert res.status_code == 200 and res.headers["content-type"].startswith("text/csv")
     rows = list(csv.DictReader(io.StringIO(res.text)))
-    assert list(rows[0].keys()) == platform_api.CSV_COLUMNS
-    assert len(rows) == 3
-    for secret in ("ফাতেমা", "সুমাইয়া", "01700000001", "9.8 g/dL", "p1", "p2"):
+    assert list(rows[0].keys()) == platform_api.CSV_COLUMNS and len(rows) == 3
+    for secret in ("ফাতেমা", "01700000001", "9.8 g/dL", "p1"):
         assert secret not in res.text
     assert rows[0]["patient_ref"].startswith("P-")
-
-    d = client.get("/api/supervisor/export?format=dhis2", headers=PIN)
-    drows = list(csv.DictReader(io.StringIO(d.text)))
+    drows = list(csv.DictReader(io.StringIO(admin.get("/api/supervisor/export?format=dhis2").text)))
     assert list(drows[0].keys()) == platform_api.DHIS2_COLUMNS
     values = {(r["dataelement"], r["orgunit"]): r["value"] for r in drows}
-    assert values[("MN_MOTHERS_SCREENED", "BRAC_CHW")] == "1"
-    assert values[("MN_ALERT_RED", "BRAC_CHW")] == "1"
-    assert values[("MN_CHILDREN_SCREENED", "RMG_FACTORY")] == "1"
-    assert all(r["period"] == "202612" for r in drows)
-    assert "ফাতেমা" not in d.text
+    assert values[("MN_MOTHERS_SCREENED", "BRAC_CHW")] == "1" and values[("MN_ALERT_RED", "BRAC_CHW")] == "1"
+    assert any(a["action"] == "export" for a in admin.get("/api/admin/activity").json())
 
 
-def test_labs_endpoint_and_router_mounted_on_engine_app(client):
-    res = client.post("/api/labs", json={"id": "l9", "patientId": "p1", "hb": 10.2}).json()
-    assert res["syncedIds"] == ["labReport:l9"]
-    from engines import api
-
-    # Newer FastAPI keeps included routers as `_IncludedRouter` entries in `app.routes`,
-    # so check the generated OpenAPI paths, which list every mounted endpoint.
-    paths = set(api.app.openapi()["paths"])
-    for p in ("/api/sync", "/api/vouchers/{code}/redeem", "/api/supervisor/analytics", "/api/labs", "/api/platform/health"):
-        assert p in paths
-
-
-def test_platform_health_and_pg_helpers(client):
-    h = client.get("/api/platform/health")
-    assert h.status_code == 200, h.text
-    assert h.json() == {"status": "ok", "database": "sqlite", "connected": True}
-
-    remote = platform_api.normalize_pg_url("postgres://u:p@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres")
-    assert remote.startswith("postgresql://")
-    assert "sslmode=require" in remote
-
-    local = platform_api.normalize_pg_url("postgresql://postgres:root@127.0.0.1:5432/matrinova")
-    assert "sslmode=" not in local
-
-    assert platform_api._sql_to_pg("SELECT * FROM t WHERE a = ? AND b = '?' AND c = ?") == (
+def test_health_and_pg_helpers(app, sign_in):
+    h = sign_in("admin").get("/api/platform/health").json()
+    assert h["status"] == "ok" and h["connected"] is True
+    remote = db.normalize_pg_url("postgres://u:p@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres")
+    assert remote.startswith("postgresql://") and "sslmode=require" in remote
+    assert "sslmode=" not in db.normalize_pg_url("postgresql://u:p@127.0.0.1:5432/matrinova")
+    assert db._sql_to_pg("SELECT * FROM t WHERE a = ? AND b = '?' AND c = ?") == (
         "SELECT * FROM t WHERE a = %s AND b = '?' AND c = %s"
     )
+    with db.connect() as con:
+        if con.dialect == "postgresql":
+            open_tables = con.execute(
+                "SELECT relname FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace"
+                " AND NOT relrowsecurity"
+            ).fetchall()
+            assert open_tables == []  # Supabase's public API must not reach any table

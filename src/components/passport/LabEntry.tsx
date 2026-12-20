@@ -44,9 +44,9 @@ export function LabEntry() {
         <h2>
           <FlaskConical size={18} /> যাচাইকৃত ল্যাব ফল
         </h2>
-        <En>Verified clinic lab values · manual entry</En>
+        <En>Verified clinic lab values</En>
       </div>
-      <form
+      {!store.readOnly && <form
         className="form-stack clinical-form"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -138,7 +138,7 @@ export function LabEntry() {
         <button type="submit" className="button full">
           <CheckCircle2 size={16} /> যাচাইকৃত ফল সংরক্ষণ
         </button>
-      </form>
+      </form>}
 
       <div className="comparison-list">
         {labs.map((lab) => {
@@ -151,14 +151,14 @@ export function LabEntry() {
                   {lab.testedAt}
                   {lab.labName ? ` · ${lab.labName}` : ""}
                 </span>
-                <button
+                {!store.readOnly && <button
                   type="button"
                   className="icon-button"
                   aria-label="মুছুন"
                   onClick={() => store.removeLabReport(lab.id)}
                 >
                   <Trash2 size={15} />
-                </button>
+                </button>}
               </div>
               <div className="lab-values numeric">
                 {lab.hb !== undefined && <span>Hb {lab.hb} g/dL</span>}

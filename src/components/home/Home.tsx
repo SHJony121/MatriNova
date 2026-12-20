@@ -11,6 +11,7 @@ import {
   Activity,
 } from "lucide-react";
 import { PatientCard } from "./PatientCard";
+import { PriorityList } from "./PriorityList";
 import { PregnancyDashboard } from "./PregnancyDashboard";
 import { En } from "../layout/UI";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
@@ -63,6 +64,7 @@ export function Home() {
         <PatientCard />
         <PregnancyDashboard />
       </section>
+      <PriorityList />
       <section className="grid-band grid-crosshairs screening-section">
         <div className="section-heading">
           <div>
@@ -111,7 +113,7 @@ export function Home() {
           <ShieldCheck size={18} />
           <span>
             বাড়তি যন্ত্র নয়। আপনার ফোনই যথেষ্ট।
-            <En>Private on your device. Ready without internet.</En>
+            <En>No extra device needed. Records are kept when offline.</En>
           </span>
         </div>
       </section>

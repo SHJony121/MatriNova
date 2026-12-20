@@ -103,7 +103,7 @@ describe("analysis service contract", () => {
     );
     await expect(
       analyze("diabetes", { patient, media: new Blob(["capture"]) }, false),
-    ).rejects.toThrow("503");
+    ).rejects.toThrow("unreachable");
   });
   it("rejects malformed backend results", async () => {
     vi.stubGlobal(
@@ -141,36 +141,5 @@ describe("analysis service contract", () => {
     );
     expect(result.patientId).toBe("test");
     expect(result.demo).toBe(false);
-  });
-  it("supports configurable endpoints behind a mockable service interface", async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        severity: "green",
-        value: "12.4 g/dL",
-        summary: "স্বাভাবিক",
-        action: "নিয়মিত যত্ন",
-        labs: [],
-        metrics: { hb: 12.4 },
-      }),
-    });
-    const service = createScreeningService(
-      mockFetch as unknown as typeof fetch,
-    );
-    service.setEndpoints({
-      baseUrl: "https://health.example.org/",
-      anemia: "v2/anemia",
-    });
-    await service.analyze(
-      "anemia",
-      { patient, media: new Blob(["capture"]) },
-      false,
-    );
-    expect(mockFetch).toHaveBeenCalledWith(
-      "https://health.example.org/v2/anemia",
-      expect.objectContaining({ method: "POST" }),
-    );
-    const defaults = service.resetEndpoints();
-    expect(defaults.anemia).toBe("/api/anemia/analyze");
   });
 });

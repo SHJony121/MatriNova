@@ -36,7 +36,7 @@ export function PregnancyCard() {
           </strong>
           <En>Gestational age · trimester (from LMP, Naegele's rule)</En>
         </div>
-        <button
+        {!store.readOnly && <button
           type="button"
           className="icon-button"
           aria-label="LMP/EDD সম্পাদনা"
@@ -47,7 +47,7 @@ export function PregnancyCard() {
           }}
         >
           <Pencil size={16} />
-        </button>
+        </button>}
       </div>
 
       {g && (

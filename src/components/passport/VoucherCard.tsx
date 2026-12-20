@@ -1,7 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { Ticket, ScanLine } from "lucide-react";
+import { Ticket } from "lucide-react";
 import { addDays } from "date-fns";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import {
@@ -9,7 +7,6 @@ import {
   newVoucherCode,
   recommendedTest,
 } from "../../services/careSchedule";
-import { patchVoucherStatus } from "../../services/platformApi";
 import type { FollowUpStatus, Screening, Voucher } from "../../types";
 import { En } from "../layout/UI";
 
@@ -42,12 +39,13 @@ export function referralTrigger(screenings: Screening[], patientId: string) {
 export function VoucherCard({ compact = false }: { compact?: boolean }) {
   const store = useOfflineStore();
   const { active } = store;
-  const [msg, setMsg] = useState("");
   const voucher = store.vouchers.find((v) => v.patientId === active.id && v.status !== "completed")
     ?? store.vouchers.find((v) => v.patientId === active.id);
   const trigger = referralTrigger(store.screenings, active.id);
 
   if (!voucher && !trigger) return null;
+
+  if (!voucher && store.readOnly) return null;
 
   if (!voucher && trigger) {
     const hbe = hbeOgttSignal(store.screenings, store.labReports, active.id).flagged;
@@ -77,7 +75,6 @@ export function VoucherCard({ compact = false }: { compact?: boolean }) {
               updatedAt: now.toISOString(),
             };
             await store.saveVoucher(v);
-            if (store.online) void store.syncNow();
           }}
         >
           ভাউচার তৈরি করুন · Generate lab voucher
@@ -109,36 +106,29 @@ export function VoucherCard({ compact = false }: { compact?: boolean }) {
           <small className="small-note">QR-এ শুধু ভাউচার কোড — নাম/ফোন/রোগ নেই। Opaque code only, no PII.</small>
         </div>
       </div>
-      {!compact && (
+      {!compact && !store.readOnly && !v.redeemedAt && (
         <div className="voucher-actions">
           <label>
-            রেফারেল অবস্থা
+            রেফারেল অবস্থা · Referral status
             <select
               value={v.status}
-              disabled={!!v.redeemedAt}
-              onChange={async (e) => {
+              onChange={(e) => {
                 const status = e.target.value as FollowUpStatus;
                 const at = new Date().toISOString();
-                await store.saveVoucher({ ...v, status, history: [...v.history, { status, at }] });
-                setMsg("");
-                try {
-                  await patchVoucherStatus(v.code, status);
-                } catch {
-                  setMsg("অফলাইনে সংরক্ষিত — সিঙ্কের সময় পাঠানো হবে। Saved offline; will sync.");
-                }
+                void store.saveVoucher({ ...v, status, history: [...v.history, { status, at }] });
               }}
             >
-              {(Object.keys(VOUCHER_STATUS_BN) as FollowUpStatus[]).map((s) => (
+              {(["upcoming", "missed", "rescheduled"] as const).map((s) => (
                 <option key={s} value={s}>{VOUCHER_STATUS_BN[s]}</option>
               ))}
             </select>
           </label>
-          <Link className="button secondary" to={`/voucher/${v.code}`}>
-            <ScanLine size={16} /> ল্যাব যাচাই · Lab verify
-          </Link>
+          <p className="small-note">
+            পরীক্ষা শেষে পার্টনার ল্যাব এটি "সম্পন্ন" করে।
+            <En>The partner lab marks it completed after the test.</En>
+          </p>
         </div>
       )}
-      {msg && <p className="small-note" role="status">{msg}</p>}
     </div>
   );
 }

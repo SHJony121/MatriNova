@@ -1,65 +1,20 @@
 import type {
   AnalysisInput,
-  EndpointConfig,
   Module,
   OcrLabExtraction,
   Screening,
   ScreeningService,
 } from "../types";
+import { request } from "./http";
 import { anemiaSeverity, fastBreathingThreshold } from "./clinical";
 
-const ENDPOINT_STORAGE_KEY = "matrinova-endpoints";
-
-function getDefaultEndpoints(): EndpointConfig {
-  return {
-    baseUrl: (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, ""),
-    anemia: "/api/anemia/analyze",
-    diabetes: "/api/ppg/analyze",
-    breathing: "/api/breathing/analyze",
-  };
-}
-
-function normalizePath(path: string, fallback: string): string {
-  const trimmed = path.trim();
-  if (!trimmed) return fallback;
-  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
-}
-
-function sanitizeBaseUrl(url: string): string {
-  const trimmed = url.trim().replace(/\/+$/, "");
-  if (!trimmed) return "";
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  throw new Error("সার্ভার URL অবশ্যই http:// বা https:// দিয়ে শুরু হতে হবে।");
-}
-
-function readStoredEndpoints(): EndpointConfig {
-  const defaults = getDefaultEndpoints();
-  try {
-    const raw = localStorage.getItem(ENDPOINT_STORAGE_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<EndpointConfig>;
-    return {
-      baseUrl:
-        typeof parsed.baseUrl === "string"
-          ? parsed.baseUrl.replace(/\/+$/, "")
-          : defaults.baseUrl,
-      anemia:
-        typeof parsed.anemia === "string"
-          ? normalizePath(parsed.anemia, defaults.anemia)
-          : defaults.anemia,
-      diabetes:
-        typeof parsed.diabetes === "string"
-          ? normalizePath(parsed.diabetes, defaults.diabetes)
-          : defaults.diabetes,
-      breathing:
-        typeof parsed.breathing === "string"
-          ? normalizePath(parsed.breathing, defaults.breathing)
-          : defaults.breathing,
-    };
-  } catch {
-    return defaults;
-  }
-}
+const PATHS: Record<Module, string> = {
+  anemia: "/api/anemia/analyze",
+  diabetes: "/api/ppg/analyze",
+  breathing: "/api/breathing/analyze",
+};
+/** Long enough to wait in the server's scan queue on a busy day. */
+const SCAN_TIMEOUT_MS = 90000;
 
 function buildDemoResult(
   module: Module,
@@ -136,37 +91,6 @@ function buildDemoResult(
 export function createScreeningService(
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): ScreeningService {
-  const getEndpoints = () => readStoredEndpoints();
-
-  const setEndpoints = (next: Partial<EndpointConfig>): EndpointConfig => {
-    const current = readStoredEndpoints();
-    const updated: EndpointConfig = {
-      baseUrl:
-        next.baseUrl !== undefined
-          ? sanitizeBaseUrl(next.baseUrl)
-          : current.baseUrl,
-      anemia:
-        next.anemia !== undefined
-          ? normalizePath(next.anemia, current.anemia)
-          : current.anemia,
-      diabetes:
-        next.diabetes !== undefined
-          ? normalizePath(next.diabetes, current.diabetes)
-          : current.diabetes,
-      breathing:
-        next.breathing !== undefined
-          ? normalizePath(next.breathing, current.breathing)
-          : current.breathing,
-    };
-    localStorage.setItem(ENDPOINT_STORAGE_KEY, JSON.stringify(updated));
-    return updated;
-  };
-
-  const resetEndpoints = (): EndpointConfig => {
-    localStorage.removeItem(ENDPOINT_STORAGE_KEY);
-    return getDefaultEndpoints();
-  };
-
   const analyze = async (
     module: Module,
     input: AnalysisInput,
@@ -201,31 +125,11 @@ export function createScreeningService(
             : { patient: input.patient, answers: input.answers },
         ),
       );
-      const endpoints = getEndpoints();
-      const targetUrl = `${endpoints.baseUrl}${endpoints[module]}`;
-      let response: Response;
-      try {
-        response = await fetcher(targetUrl, {
-          method: "POST",
-          body: data,
-          signal: AbortSignal.timeout(45000),
-        });
-      } catch {
-        throw new Error(
-          "বিশ্লেষণ সেবায় সংযোগ হয়নি। আবার চেষ্টা করুন বা ডেমো মোড ব্যবহার করুন।",
-        );
-      }
-      if (!response.ok) {
-        let detail;
-        try {
-          detail = (await response.json()).detail;
-        } catch {
-          // A gateway may return plain text or HTML.
-        }
-        if (typeof detail?.message === "string")
-          throw new Error(`${detail.message} (${response.status})`);
-        throw new Error(`বিশ্লেষণ ব্যর্থ (${response.status})। আবার চেষ্টা করুন।`);
-      }
+      const response = await request(
+        PATHS[module],
+        { method: "POST", body: data },
+        { fetchImpl: fetcher, timeoutMs: SCAN_TIMEOUT_MS },
+      );
       const result = await response.json().catch(() => null);
       if (
         !result ||
@@ -296,7 +200,7 @@ export function createScreeningService(
     return buildDemoResult(module, input, base);
   };
 
-  return { analyze, getEndpoints, setEndpoints, resetEndpoints };
+  return { analyze };
 }
 
 export const defaultScreeningService = createScreeningService();
@@ -321,32 +225,8 @@ export async function extractLabReportOcr(
       needs_verification: true,
     };
   }
-  const endpoints = defaultScreeningService.getEndpoints();
   const data = new FormData();
   data.append("media", file, file.name || "lab-report");
-  let response: Response;
-  try {
-    response = await fetch(`${endpoints.baseUrl}/api/ocr/lab-report`, {
-      method: "POST",
-      body: data,
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch {
-    throw new Error(
-      "OCR সার্ভারে সংযোগ হয়নি। নিচের ঘরে হাতে লিখে ল্যাব ফল যাচাই করুন।",
-    );
-  }
-  if (!response.ok) {
-    let detail;
-    try {
-      detail = (await response.json()).detail;
-    } catch {
-      // ignore non-json gateway error
-    }
-    if (typeof detail?.message === "string") {
-      throw new Error(`${detail.message} (${response.status})`);
-    }
-    throw new Error(`OCR ব্যর্থ (${response.status})। হাতে লিখে মান দিন।`);
-  }
+  const response = await request("/api/ocr/lab-report", { method: "POST", body: data });
   return (await response.json()) as OcrLabExtraction;
 }

@@ -1,5 +1,32 @@
 import type { FollowUpStatus, ProgramType } from "../types";
-import { apiBase } from "./syncService";
+import { call, json, request } from "./http";
+
+export { ApiError } from "./http";
+
+/* ------------------------------------------------------------------ session */
+
+export type Role = "mother" | "health_worker" | "lab" | "admin";
+
+export interface User {
+  id: string;
+  username: string;
+  name: string;
+  role: Role;
+  patientId: string | null;
+  program: ProgramType | null;
+  facility: string | null;
+  mustChangePassword: boolean;
+}
+
+export const login = (username: string, password: string) =>
+  call<User>("/api/auth/login", json("POST", { username, password }));
+export const fetchMe = () => call<User>("/api/auth/me");
+export const logout = (everywhere = false) =>
+  call(`/api/auth/${everywhere ? "logout-all" : "logout"}`, json("POST"));
+export const changePassword = (current: string, next: string) =>
+  call<User>("/api/auth/password", json("POST", { current, new: next }));
+
+/* ----------------------------------------------------------------- vouchers */
 
 export interface PublicVoucher {
   code: string;
@@ -13,54 +40,24 @@ export interface PublicVoucher {
   history: { status: FollowUpStatus; at: string; note?: string | null }[];
 }
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public code?: string,
-  ) {
-    super(message);
-  }
+const voucherPath = (code: string) => `/api/vouchers/${encodeURIComponent(code.trim().toUpperCase())}`;
+export const fetchVoucher = (code: string) => call<PublicVoucher>(voucherPath(code));
+export const redeemVoucher = (code: string) =>
+  call<PublicVoucher>(`${voucherPath(code)}/redeem`, json("POST"));
+export const fetchRedemptions = () =>
+  call<{ total: number; vouchers: PublicVoucher[] }>("/api/lab/redemptions");
+
+/* ------------------------------------------------------------ mothers' logins */
+
+export interface TemporaryLogin {
+  username: string;
+  temporaryPassword: string;
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${apiBase()}${path}`, init);
-  } catch {
-    throw new ApiError(0, "সার্ভারে সংযোগ হয়নি (অফলাইন?) · Server unreachable");
-  }
-  if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
-    let code: string | undefined;
-    try {
-      const body = await res.json();
-      msg = body?.detail?.message ?? msg;
-      code = body?.detail?.code;
-    } catch {
-      // Non-JSON 5xx: the dev proxy or a gateway answered because the server is down.
-      if (res.status >= 500)
-        msg = "সার্ভারে সংযোগ হয়নি · Server unreachable";
-    }
-    throw new ApiError(res.status, msg, code);
-  }
-  return res.json() as Promise<T>;
-}
+export const openMotherAccount = (patientId: string) =>
+  call<TemporaryLogin>(`/api/patients/${encodeURIComponent(patientId)}/account`, json("POST"));
 
-const json = (method: string, body: unknown): RequestInit => ({
-  method,
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
-});
-
-export const fetchVoucher = (code: string) =>
-  call<PublicVoucher>(`/api/vouchers/${encodeURIComponent(code)}`);
-
-export const redeemVoucher = (code: string, labName?: string) =>
-  call<PublicVoucher>(`/api/vouchers/${encodeURIComponent(code)}/redeem`, json("POST", { labName }));
-
-export const patchVoucherStatus = (code: string, status: FollowUpStatus, note?: string) =>
-  call<PublicVoucher>(`/api/vouchers/${encodeURIComponent(code)}/status`, json("PATCH", { status, note }));
+/* -------------------------------------------------------------------- admin */
 
 export interface Analytics {
   generatedAt: string;
@@ -76,23 +73,118 @@ export interface Analytics {
   demoRecords: number;
 }
 
-export const fetchAnalytics = (pin: string, program?: ProgramType) =>
-  call<Analytics>(`/api/supervisor/analytics${program ? `?program=${program}` : ""}`, {
-    headers: { "X-Supervisor-Pin": pin },
-  });
+export type SignInState = "online" | "signed_in" | "signed_out";
 
-export async function downloadExport(pin: string, format: "csv" | "dhis2") {
-  let res: Response;
-  try {
-    res = await fetch(`${apiBase()}/api/supervisor/export?format=${format}`, {
-      headers: { "X-Supervisor-Pin": pin },
-    });
-  } catch {
-    throw new ApiError(0, "সার্ভারে সংযোগ হয়নি · Server unreachable");
-  }
-  if (!res.ok) throw new ApiError(res.status, `HTTP ${res.status}`);
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
+export interface AdminUser {
+  id: string;
+  username: string;
+  name: string;
+  role: Role;
+  program: ProgramType | null;
+  facility: string | null;
+  active: boolean;
+  mustChangePassword: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+  lastSeenAt: string | null;
+  state: SignInState;
+  openSessions: number;
+  families: number;
+  lockedSeconds: number;
+}
+
+export interface AdminSession {
+  id: string;
+  userId: string;
+  username: string;
+  name: string;
+  role: Role;
+  state: SignInState;
+  device: string;
+  signedInAt: string;
+  lastSeenAt: string;
+  signedOutAt: string | null;
+  reason: string | null;
+}
+
+export interface AdminFamily {
+  id: string;
+  mother: string;
+  program: ProgramType | null;
+  facility: string | null;
+  workerId: string | null;
+  workerName: string | null;
+  account: string | null;
+  screenings: number;
+  lastActivityAt: string | null;
+}
+
+export interface ActivityEntry {
+  id: string;
+  at: string;
+  username: string | null;
+  role: Role | null;
+  action: string;
+  outcome: "ok" | "failed" | "denied";
+  target: string | null;
+  detail: string | null;
+}
+
+export interface SystemStatus {
+  checkedAt: string;
+  uptimeSeconds: number;
+  version: string;
+  database: { ok: boolean; kind: "sqlite" | "postgresql"; ms: number };
+  anemia: { ok: boolean; ms: number };
+  engines: { ok: boolean; running: number; waiting: number; limit: number; rejected: number };
+  traffic: { minutes: number; requests: number; serverErrors: number; busyReplies: number; medianMs: number; p95Ms: number };
+  memoryMb: number | null;
+  diskFreeGb: number;
+  people: { online: number; signedIn: number; workersOnline: number };
+  security: { failedLogins24h: number; denied24h: number };
+  lastSyncAt: string | null;
+  rows: Record<string, number>;
+  maintenance: { on: boolean; message: string };
+}
+
+export interface NewUser {
+  username: string;
+  name: string;
+  role: Role;
+  program?: ProgramType;
+  facility?: string;
+  patientId?: string;
+}
+
+const id = encodeURIComponent;
+export const admin = {
+  analytics: (program?: ProgramType) =>
+    call<Analytics>(`/api/supervisor/analytics${program ? `?program=${program}` : ""}`),
+  users: () => call<AdminUser[]>("/api/admin/users"),
+  addUser: (body: NewUser) => call<TemporaryLogin>("/api/admin/users", json("POST", body)),
+  setActive: (userId: string, active: boolean) => call(`/api/admin/users/${id(userId)}`, json("PATCH", { active })),
+  resetPassword: (userId: string) =>
+    call<TemporaryLogin>(`/api/admin/users/${id(userId)}/reset-password`, json("POST")),
+  signOut: (userId: string) => call<{ ended: number }>(`/api/admin/users/${id(userId)}/sign-out`, json("POST")),
+  sessions: () => call<AdminSession[]>("/api/admin/sessions"),
+  families: () => call<AdminFamily[]>("/api/admin/families"),
+  assign: (patientId: string, workerId: string | null) =>
+    call(`/api/admin/families/${id(patientId)}/worker`, json("PUT", { workerId })),
+  erase: (patientId: string) => call(`/api/admin/families/${id(patientId)}`, { method: "DELETE" }),
+  activity: (only?: "signin" | "problems", before?: string) => {
+    const query = new URLSearchParams({ limit: "100" });
+    if (only) query.set("only", only);
+    if (before) query.set("before", before);
+    return call<ActivityEntry[]>(`/api/admin/activity?${query}`);
+  },
+  status: () => call<SystemStatus>("/api/admin/status"),
+  maintenance: (on: boolean, message: string) =>
+    call<{ on: boolean; message: string }>("/api/admin/maintenance", json("PUT", { on, message })),
+};
+
+export async function downloadExport(format: "csv" | "dhis2") {
+  const res = await request(`/api/supervisor/export?format=${format}`);
+  const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
   a.download = format === "csv" ? "matrinova-screenings.csv" : "matrinova-dhis2-datavalues.csv";

@@ -20,8 +20,9 @@ export type SyncEntity =
   | "screening"
   | "labReport"
   | "voucher"
-  | "pregnancy";
-export type SyncStatus = "pending" | "synced" | "failed";
+  | "pregnancy"
+  | "followUp";
+export type SyncStatus = "pending" | "failed";
 export type HplcResult =
   | "normal"
   | "hbe_trait"
@@ -181,9 +182,10 @@ export interface QueueItem {
   queuedAt: string;
   status: SyncStatus;
   attempts: number;
+  /** Set when the record was deleted here and the server still has to be told. */
+  deleted?: true;
   nextAttemptAt?: string;
   lastError?: string;
-  syncedAt?: string;
 }
 
 export interface AnalysisInput {
@@ -194,22 +196,12 @@ export interface AnalysisInput {
   waveform?: string;
 }
 
-export interface EndpointConfig {
-  baseUrl: string;
-  anemia: string;
-  diabetes: string;
-  breathing: string;
-}
-
 export interface ScreeningService {
   analyze: (
     module: Module,
     input: AnalysisInput,
     demo: boolean,
   ) => Promise<Screening>;
-  getEndpoints: () => EndpointConfig;
-  setEndpoints: (next: Partial<EndpointConfig>) => EndpointConfig;
-  resetEndpoints: () => EndpointConfig;
 }
 
 export interface OcrLabExtraction {

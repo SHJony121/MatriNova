@@ -2,9 +2,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, Volume2, Square, X, HeartHandshake } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
+import { useLanguage } from "../../hooks/useLanguage";
 import { useBanglaTTS } from "../../hooks/useBanglaTTS";
 export function En({ children }: { children: ReactNode }) {
-  const { bangla } = useOfflineStore();
+  const { bangla } = useLanguage();
   return bangla ? null : <span className="en">{children}</span>;
 }
 export function Brand() {

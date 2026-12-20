@@ -25,7 +25,7 @@ const maternalLabels: Record<MaternalStatus, string> = {
 };
 
 export function PatientCard() {
-  const { active } = useOfflineStore();
+  const { active, readOnly } = useOfflineStore();
   const [open, setOpen] = useState(false);
   const preg = computePregnancyMetrics(active);
   const children = getPatientChildren(active);
@@ -35,6 +35,7 @@ export function PatientCard() {
       <button
         type="button"
         className="patient-card"
+        disabled={readOnly && children.length < 2}
         onClick={() => setOpen(true)}
       >
         <div className="patient-avatar">
@@ -45,7 +46,7 @@ export function PatientCard() {
         </div>
         <div className="patient-details">
           <div className="eyebrow">
-            সক্রিয় মা ও শিশু <En>ACTIVE FAMILY</En>
+            {readOnly ? "আমার পরিবার" : "সক্রিয় মা ও শিশু"} <En>{readOnly ? "MY FAMILY" : "ACTIVE FAMILY"}</En>
           </div>
           <strong>{active.mother}</strong>
           <p>
@@ -70,10 +71,10 @@ export function PatientCard() {
             )}
           </div>
         </div>
-        <ArrowLeftRight size={17} className="switch-patient" />
+        {(!readOnly || children.length > 1) && <ArrowLeftRight size={17} className="switch-patient" />}
       </button>
       {open && (
-        <Modal title="মা ও শিশু নির্বাচন" onClose={() => setOpen(false)}>
+        <Modal title={readOnly ? "শিশু নির্বাচন" : "মা ও শিশু নির্বাচন"} onClose={() => setOpen(false)}>
           <PatientManager onSelect={() => setOpen(false)} />
         </Modal>
       )}
@@ -112,7 +113,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
 
   return (
     <>
-      <div className="patient-list">
+      <div className="patient-list" hidden={store.readOnly}>
         {store.patients.map((p) => {
           const st = getMaternalStatus(p);
           const kids = getPatientChildren(p);
@@ -120,7 +121,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
             <button
               type="button"
               key={p.id}
-              className={`patient-option ${store.active.id === p.id ? "selected" : ""}`}
+              className={`patient-option ${store.active?.id === p.id ? "selected" : ""}`}
               onClick={() => {
                 store.selectPatient(p.id);
                 onSelect?.();
@@ -135,7 +136,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                   {kids.length > 1 ? ` (${kids.length} সন্তান)` : ""}
                 </small>
               </span>
-              {store.active.id === p.id && <Check size={18} />}
+              {store.active?.id === p.id && <Check size={18} />}
             </button>
           );
         })}
@@ -164,7 +165,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
         </div>
       )}
 
-      {!adding && !addingChild && !delivering && (
+      {!store.readOnly && !adding && !addingChild && !delivering && (
         <div className="patient-action-stack">
           <button
             type="button"
@@ -174,17 +175,19 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
             <Plus size={18} />
             নতুন মা ও শিশু যোগ করুন
           </button>
-          <button
-            type="button"
-            className="button subtle full"
-            onClick={() => {
-              setError("");
-              setAddingChild(true);
-            }}
-          >
-            <Baby size={17} />
-            {store.active.mother}-এর আরেকটি সন্তান যোগ করুন
-          </button>
+          {store.active && (
+            <button
+              type="button"
+              className="button subtle full"
+              onClick={() => {
+                setError("");
+                setAddingChild(true);
+              }}
+            >
+              <Baby size={17} />
+              {store.active.mother}-এর আরেকটি সন্তান যোগ করুন
+            </button>
+          )}
           {activeStatus === "pregnant" && (
             <button
               type="button"

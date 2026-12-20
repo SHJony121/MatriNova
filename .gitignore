@@ -28,3 +28,8 @@ outputs/projahnmo_progress.jsonl
 backend/data/
 *.db
 *.sqlite3
+
+# Private working notes and raw datasets
+BACKEND_PLAN.md
+*.zip
+.claude/

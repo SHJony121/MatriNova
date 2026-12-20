@@ -1,43 +1,45 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
-  House,
-  UsersRound,
   BookHeart,
+  CloudOff,
+  Globe2,
+  House,
+  LogOut,
+  RefreshCw,
+  Settings2,
   Siren,
+  UserRound,
+  UsersRound,
   Wifi,
   WifiOff,
-  Globe2,
-  Settings2,
-  RefreshCw,
-  CloudOff,
-  LayoutDashboard,
+  X,
 } from "lucide-react";
 import { AmbientBackground } from "./AmbientBackground";
-import { Brand, Modal, En, ErrorBox } from "./UI";
+import { Brand, En, ErrorBox, Modal } from "./UI";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
-import { defaultScreeningService } from "../../services/screeningApi";
+import { useSession, useUser } from "../../hooks/useSession";
 import { Referral } from "../passport/Referral";
+import { PatientManager } from "../home/PatientCard";
 
+/** Frame for health workers and mothers. */
 export function Shell() {
-  const store = useOfflineStore(),
-    [sos, setSos] = useState(false),
-    [settings, setSettings] = useState(false),
-    [endpoints, setEndpoints] = useState(() =>
-      defaultScreeningService.getEndpoints(),
-    ),
-    [endpointMsg, setEndpointMsg] = useState(""),
-    [endpointErr, setEndpointErr] = useState("");
+  const store = useOfflineStore();
+  const user = useUser();
+  const { signOut } = useSession();
+  const [sos, setSos] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const location = useLocation();
+  const worker = user.role === "health_worker";
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const openSettings = () => {
-    setEndpoints(defaultScreeningService.getEndpoints());
-    setEndpointMsg("");
-    setEndpointErr("");
-    setSettings(true);
+  const leave = async () => {
+    // Nothing recorded in the field may disappear because someone signed out.
+    if (store.pending && !(await store.syncNow())) return setLeaving(true);
+    await signOut();
   };
 
   return (
@@ -47,23 +49,20 @@ export function Shell() {
         <header className="app-header">
           <div className="header-top">
             <Brand />
-            <span className="chw-badge">CHW MODE</span>
-            <button
-              type="button"
-              className={`mode-pill ${store.demo ? "demo" : "live"}`}
-              aria-label="ডেমো বা লাইভ মোড পরিবর্তন করুন"
-              onClick={() => store.setDemo(!store.demo)}
-            >
-              <span className="mode-pill-badge">
-                <span className="status-dot" />
-                {store.demo ? "DEMO" : "LIVE"}
+            <span className="chw-badge">{user.name}</span>
+            {worker && store.demo && (
+              <span className="mode-pill demo">
+                <span className="mode-pill-badge">
+                  <span className="status-dot" />
+                  DEMO
+                </span>
               </span>
-            </button>
+            )}
             <button
               type="button"
               className="icon-button settings"
-              aria-label="সেটিংস"
-              onClick={openSettings}
+              aria-label="সেটিংস ও অ্যাকাউন্ট · Settings and account"
+              onClick={() => setSettings(true)}
             >
               <Settings2 size={20} />
             </button>
@@ -72,13 +71,11 @@ export function Shell() {
             <div className="offline-pill">
               {store.online ? <Wifi size={13} /> : <WifiOff size={13} />}
               <span>
-                {store.online ? "অফলাইন রেডি" : "অফলাইন"} <i />{" "}
-                <b className="numeric">{store.pending}</b>{" "}
-                {store.bangla ? "অপেক্ষমাণ" : "pending"}
-                {store.failed > 0 && (
+                {store.online ? "অনলাইন" : "অফলাইন"}
+                {worker && (
                   <>
                     {" "}
-                    <i /> <b className="numeric danger-text">{store.failed}</b> {store.bangla ? "ব্যর্থ" : "failed"}
+                    <i /> <b className="numeric">{store.pending}</b> {store.bangla ? "অপেক্ষমাণ" : "pending"}
                   </>
                 )}
               </span>
@@ -92,40 +89,55 @@ export function Shell() {
               onClick={() => void store.syncNow()}
             >
               {store.syncError ? <CloudOff size={14} /> : <RefreshCw size={14} className={store.syncing ? "spin" : ""} />}
-              <span>{store.syncing ? "সিঙ্ক হচ্ছে…" : "সিঙ্ক করুন"}</span>
+              <span>{store.syncing ? "সিঙ্ক হচ্ছে…" : worker ? "সিঙ্ক করুন" : "হালনাগাদ"}</span>
             </button>
-            <button
-              type="button"
-              className="language-button"
-              onClick={() => store.setBangla(!store.bangla)}
-            >
+            <button type="button" className="language-button" onClick={() => store.setBangla(!store.bangla)}>
               <Globe2 size={14} />
               {store.bangla ? "বাংলা" : "বাং+EN"}
             </button>
           </div>
         </header>
         <main key={location.pathname} className="page-content">
+          {store.maintenance && (
+            <div className="care-banner warn" role="status">
+              <p>
+                <b>রক্ষণাবেক্ষণ চলছে · Maintenance.</b> {store.maintenance}
+              </p>
+            </div>
+          )}
+          {store.notice && (
+            <div className="care-banner warn" role="status">
+              <p>{store.notice}</p>
+              <button type="button" className="icon-button" aria-label="বন্ধ করুন · Dismiss" onClick={store.dismissNotice}>
+                <X size={16} />
+              </button>
+            </div>
+          )}
           {store.error ? (
             <div className="error-box" role="alert">
               {store.error}
             </div>
           ) : !store.ready ? (
-            <p className="loading">তথ্য লোড হচ্ছে…</p>
-          ) : (
+            <p className="loading">তথ্য লোড হচ্ছে… Loading your records</p>
+          ) : store.active || location.pathname === "/account" ? (
             <Outlet />
+          ) : (
+            <NoFamilies worker={worker} problem={store.syncError} />
           )}
         </main>
-        <nav className="bottom-nav" aria-label="প্রধান নেভিগেশন">
+        <nav className={`bottom-nav ${worker ? "" : "three"}`} aria-label="প্রধান নেভিগেশন">
           <NavLink to="/" end>
             <House />
             <span>হোম</span>
             <En>Home</En>
           </NavLink>
-          <NavLink to="/patients">
-            <UsersRound />
-            <span>রোগী</span>
-            <En>Patients</En>
-          </NavLink>
+          {worker && (
+            <NavLink to="/patients">
+              <UsersRound />
+              <span>পরিবার</span>
+              <En>Families</En>
+            </NavLink>
+          )}
           <NavLink to="/passport">
             <BookHeart />
             <span>পাসপোর্ট</span>
@@ -134,7 +146,7 @@ export function Shell() {
           <button type="button" className="sos-nav" onClick={() => setSos(true)}>
             <Siren />
             <span>জরুরি সেবা</span>
-            <En>SOS Referral</En>
+            <En>Emergency</En>
           </button>
         </nav>
         {sos && (
@@ -143,158 +155,101 @@ export function Shell() {
           </Modal>
         )}
         {settings && (
-          <Modal title="অ্যাপ সেটিংস" onClose={() => setSettings(false)}>
-            <div className="setting-row">
-              <div>
-                <strong>ডেমো / মক মোড</strong>
-                <p>নমুনা ফল দিয়ে সব স্ক্রিন পরীক্ষা করুন।</p>
-              </div>
-              <button
-                type="button"
-                className={`switch ${store.demo ? "on" : ""}`}
-                role="switch"
-                aria-checked={store.demo}
-                aria-label="ডেমো মোড"
-                onClick={() => store.setDemo(!store.demo)}
-              >
-                <span />
-              </button>
-            </div>
-            <p className="small-note">
-              {store.demo
-                ? "ডেমো ফল স্পষ্টভাবে চিহ্নিত থাকবে।"
-                : "লাইভ ফলের জন্য বিশ্লেষণ সেবা সংযুক্ত থাকতে হবে। ব্যর্থ হলে কোনো নমুনা ফল দেখানো হবে না।"}
-            </p>
-            <form
-              className="endpoint-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setEndpointErr("");
-                setEndpointMsg("");
-                try {
-                  const saved = defaultScreeningService.setEndpoints(endpoints);
-                  setEndpoints(saved);
-                  setEndpointMsg("এন্ডপয়েন্ট কনফিগারেশন সংরক্ষিত হয়েছে।");
-                } catch (err) {
-                  setEndpointErr((err as Error).message);
-                }
-              }}
-            >
-              <strong>ভবিষ্যৎ API এন্ডপয়েন্ট</strong>
-              <label>
-                সার্ভার Base URL (ঐচ্ছিক)
-                <input
-                  type="url"
-                  placeholder="https://api.example.org"
-                  value={endpoints.baseUrl}
-                  onChange={(e) =>
-                    setEndpoints({ ...endpoints, baseUrl: e.target.value })
-                  }
-                />
-              </label>
-              <div className="form-grid">
-                <label>
-                  অ্যানিমিয়া পথ
-                  <input
-                    type="text"
-                    value={endpoints.anemia}
-                    onChange={(e) =>
-                      setEndpoints({ ...endpoints, anemia: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  ডায়াবেটিস পথ
-                  <input
-                    type="text"
-                    value={endpoints.diabetes}
-                    onChange={(e) =>
-                      setEndpoints({ ...endpoints, diabetes: e.target.value })
-                    }
-                  />
-                </label>
-              </div>
-              <label>
-                শ্বাস-প্রশ্বাস পথ
-                <input
-                  type="text"
-                  value={endpoints.breathing}
-                  onChange={(e) =>
-                    setEndpoints({ ...endpoints, breathing: e.target.value })
-                  }
-                />
-              </label>
-              <ErrorBox>{endpointErr}</ErrorBox>
-              {endpointMsg && (
-                <p className="small-note" role="status">
-                  {endpointMsg}
-                </p>
-              )}
-              <div className="referral-actions">
-                <button type="submit" className="button secondary">
-                  এন্ডপয়েন্ট সংরক্ষণ
-                </button>
-                <button
-                  type="button"
-                  className="button subtle"
-                  onClick={() => {
-                    setEndpoints(defaultScreeningService.resetEndpoints());
-                    setEndpointErr("");
-                    setEndpointMsg("ডিফল্ট এন্ডপয়েন্ট ফিরিয়ে আনা হয়েছে।");
-                  }}
-                >
-                  রিসেট
-                </button>
-              </div>
-            </form>
-            <div className="info-box sync-panel">
-              <strong>অফলাইন ↔ সার্ভার সিঙ্ক · Sync</strong>
-              <p className="numeric">
-                অপেক্ষমাণ {store.pending - store.failed} · ব্যর্থ {store.failed} · শেষ সিঙ্ক:{" "}
-                {store.lastSync ? new Date(store.lastSync).toLocaleString("bn-BD") : "কখনো নয় · never"}
-              </p>
-              <p className="small-note">
-                সার্ভার স্বীকার না করা পর্যন্ত রেকর্ড "অপেক্ষমাণ" থাকে; কোনো স্থানীয় তথ্য মোছা হয় না। ইন্টারনেট ফিরলে স্বয়ংক্রিয় সিঙ্ক হয়।
-                Records stay pending until the server acknowledges them; nothing local is deleted.
-              </p>
-              {store.syncError && <ErrorBox>{store.syncError}</ErrorBox>}
-              <button
-                type="button"
-                className="button secondary full"
-                disabled={store.syncing}
-                onClick={() => void store.syncNow()}
-              >
-                <RefreshCw size={16} /> {store.syncing ? "সিঙ্ক হচ্ছে…" : "সিঙ্ক করুন · Sync now"}
-              </button>
-            </div>
-            <Link className="button subtle full" to="/supervisor" onClick={() => setSettings(false)}>
-              <LayoutDashboard size={16} /> সুপারভাইজার ড্যাশবোর্ড (PIN) · Supervisor
-            </Link>
-            {store.active && (
-              <div className="setting-row">
-                <div>
-                  <strong>ব্যবহারকারী-নিয়ন্ত্রিত ডেটা মুছুন</strong>
-                  <p>{store.active.mother}-এর স্থানীয় স্ক্রিনিং ও ল্যাব ডেটা মুছে ফেলুন।</p>
+          <Modal title="সেটিংস ও অ্যাকাউন্ট" onClose={() => setSettings(false)}>
+            {worker && (
+              <>
+                <div className="setting-row">
+                  <div>
+                    <strong>ডেমো মোড · Demo mode</strong>
+                    <p>
+                      {store.demo
+                        ? "স্ক্যানের ফল নমুনা এবং সেভাবেই চিহ্নিত থাকে।"
+                        : "আসল ছবি ও ভিডিও সার্ভারে বিশ্লেষণ হয়।"}
+                      <En>{store.demo ? "Scans return labelled sample results." : "Scans are analysed by the server."}</En>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`switch ${store.demo ? "on" : ""}`}
+                    role="switch"
+                    aria-checked={store.demo}
+                    aria-label="ডেমো মোড"
+                    onClick={() => store.setDemo(!store.demo)}
+                  >
+                    <span />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="button subtle"
-                  onClick={async () => {
-                    await store.deleteFamilyData(store.active.id);
-                    setSettings(false);
-                  }}
-                >
-                  ডেটা মুছুন
-                </button>
-              </div>
+                <div className="info-box sync-panel">
+                  <strong>সার্ভারে পাঠানো · Sync</strong>
+                  <p className="numeric">
+                    অপেক্ষমাণ {store.pending - store.failed} · ব্যর্থ {store.failed} · শেষ সিঙ্ক:{" "}
+                    {store.lastSync ? new Date(store.lastSync).toLocaleString("bn-BD") : "কখনো নয় · never"}
+                  </p>
+                  {store.syncError && <ErrorBox>{store.syncError}</ErrorBox>}
+                </div>
+              </>
             )}
-            <p className="small-note">
-              শেয়ার করা ফোনে ব্রাউজারের তথ্য অন্য ব্যবহারকারী দেখতে পারেন। এই
-              প্রোটোটাইপে লগইন বা এনক্রিপশন নেই।
+            <div className="patient-action-stack">
+              <Link className="button secondary full" to="/account" onClick={() => setSettings(false)}>
+                <UserRound size={16} /> আমার অ্যাকাউন্ট · My account
+              </Link>
+              <button
+                type="button"
+                className="button subtle full"
+                disabled={store.syncing}
+                onClick={() => {
+                  setSettings(false);
+                  void leave();
+                }}
+              >
+                <LogOut size={16} /> লগআউট · Sign out
+              </button>
+            </div>
+          </Modal>
+        )}
+        {leaving && (
+          <Modal title="তথ্য এখনও পাঠানো হয়নি" onClose={() => setLeaving(false)}>
+            <p>
+              <b className="numeric">{store.pending}</b>টি পরিবর্তন শুধু এই ডিভাইসে আছে।
+              <En>
+                {store.pending} change(s) exist only on this device. If you sign out, they stay here and are sent the next
+                time you sign in on this device.
+              </En>
             </p>
+            <div className="patient-action-stack">
+              <button type="button" className="button full" onClick={() => setLeaving(false)}>
+                লগইন থাকুন · Stay signed in
+              </button>
+              <button type="button" className="button subtle full" onClick={() => void signOut({ keepData: true })}>
+                রেখে লগআউট করুন · Sign out, keep them here
+              </button>
+            </div>
           </Modal>
         )}
       </div>
+    </>
+  );
+}
+
+function NoFamilies({ worker, problem }: { worker: boolean; problem: string }) {
+  return (
+    <>
+      <div className="empty-state">
+        <UsersRound />
+        <h3>{worker ? "এখনও কোনো পরিবার নেই" : "আপনার রেকর্ড এখনও যুক্ত হয়নি"}</h3>
+        <p>
+          {worker
+            ? "প্রথম পরিবার যোগ করুন, অথবা অ্যাডমিনকে পরিবার দিতে বলুন।"
+            : "আপনার স্বাস্থ্যকর্মীর সাথে যোগাযোগ করুন।"}
+          <En>
+            {worker
+              ? "Add the first family, or ask the admin to assign one to you."
+              : "Please contact your health worker."}
+          </En>
+        </p>
+      </div>
+      <ErrorBox>{problem}</ErrorBox>
+      {worker && <PatientManager />}
     </>
   );
 }

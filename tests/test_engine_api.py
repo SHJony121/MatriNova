@@ -22,6 +22,9 @@ from test_ppg_engine import _synthesize_ppg_video
 ANSWERS = {"age": 36, "bmi": "high", "pregnant": False, "family": True}
 
 
+pytestmark = pytest.mark.usefixtures("as_worker")
+
+
 @pytest.fixture(scope="module")
 def client():
     with TestClient(api.app) as c:
