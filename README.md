@@ -6,12 +6,16 @@ The [research anemia backend](backend/README.md) runs locally with FastAPI. Read
 
 ## Run
 
+Every page needs a sign-in, so create your private settings first. Copy `.env.example` to `.env` and fill in two passwords of your own: `MATRINOVA_ADMIN_PASSWORD` (10+ characters, username `admin`) and `MATRINOVA_DEMO_PASSWORD` (8+ characters, for the sample accounts `nasima`, `kamal`, `rokeya`, `savarlab`, `fatema`, `rabeya`, `sumaiya`). They are read once, when the local database is first created. Never commit `.env`.
+
 ```sh
 npm install
 npm run dev
 ```
 
-Live analysis needs two Python services, each with its own environment because MediaPipe requires NumPy 1.x and the engines require 2.x. See the [anemia service](backend/README.md#run-locally) for port 8000. Diabetes and breathing run on port 8001:
+Sign-in also needs the service on port 8001 below.
+
+The app needs two Python services, each with its own environment because MediaPipe requires NumPy 1.x and the engines require 2.x. See the [anemia service](backend/README.md#run-locally) for port 8000. Accounts, sync, admin, diabetes and breathing run on port 8001:
 
 ```powershell
 py -3.11 -m venv .venv-engines
