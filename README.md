@@ -13,7 +13,7 @@ MatriNova turns a community health worker's Android phone into a screening tool.
 
 ---
 
-## Features
+## Key features
 
 **Screening (AI)**
 - **Anemia:** an eyelid photo plus 3 questions. It also flags possible HbE / thalassemia.
@@ -25,7 +25,7 @@ MatriNova turns a community health worker's Android phone into a screening tool.
 - **Health passport:** pregnancy weeks, ANC visits, EPI vaccine schedule and lab results.
 - **Visit list:** a daily home-visit list ranked by risk across all three screenings.
 - **HbE → OGTT rule:** a mother flagged for HbE is always referred for a 75 g OGTT instead of HbA1c.
-- **Delivery-safety card:** two blood donors from week 28.
+- **Delivery-safety card:** blood group, two donors and a C-section hospital for anemic mothers from week 28.
 - **Home checks:** mothers can screen themselves at home, and their health worker sees the result.
 - **Birth records:** a mother records her delivery, which starts newborn screening and vaccine reminders.
 
@@ -207,6 +207,15 @@ Open <http://localhost:5173> and sign in with a demo account, or register a new 
 
 For online hosting, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
+### 3. Run the tests
+
+```powershell
+npm test               # frontend unit tests
+npm run build          # type check and production build
+.\.venv-engines\Scripts\python.exe -m pytest tests -q --ignore=tests/container_check.py
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+```
+
 ---
 
 ## Usage
@@ -220,56 +229,134 @@ For online hosting, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 
-## Test results
+## Features in detail
 
-Results from the latest run on the current code (21 Dec 2026).
+### 1. AI screening engines
 
-**Frontend unit tests: 84 / 84 passed** (`npm test`, Vitest, 12 files)
+**Anemia screening with HbE awareness**
+- **What it does:** estimates a mother's haemoglobin (Hb) from a photo of the inner lower eyelid, with no needle and no blood test.
+- **How it works:**
+  1. A quality check rejects blurry or badly lit photos.
+  2. A U-Net model outlines the eyelid, and the white of the eye is used to correct the camera's colour.
+  3. An SVR + LightGBM model predicts Hb from 67 colour features.
+  4. Three short questions flag a possible inherited **HbE / thalassemia** trait, which is common in Bangladesh.
+- **Why it matters:** in HbE carriers, extra iron tablets don't fix the anemia and can cause iron overload. Flagged mothers are referred for **CBC + Hb-HPLC** instead.
 
-| Test file | What it checks | Passed |
-| :--- | :--- | :---: |
-| `escalation.test.ts` | WhatsApp / SMS referral codes, no names, HbE → OGTT, 160-character limit | 14 / 14 |
-| `careSchedule.test.ts` | ANC and EPI vaccine schedule, phone number format | 13 / 13 |
-| `familyMessage.test.ts` | Bangla family message, no doses, donor reminder | 12 / 12 |
-| `syncService.test.ts` | Offline sync and retry | 9 / 9 |
-| `audioGuide.test.ts` | Audio chapters picked by pregnancy week and child age | 8 / 8 |
-| `priorities.test.ts` | Home-visit score and badges | 8 / 8 |
-| `screeningApi.test.ts` | Screening API calls and demo results | 7 / 7 |
-| `careCalculations.test.ts` | Pregnancy week and due date | 4 / 4 |
-| `offlineStore.test.ts` | Offline storage | 4 / 4 |
-| `clinical.test.ts` | Clinical thresholds | 3 / 3 |
-| `offlineStore.migration.test.ts` | Storage upgrade | 1 / 1 |
-| `supervisorMetrics.test.ts` | Programme cost calculator | 1 / 1 |
+**Gestational diabetes (GDM) risk**
+- **What it does:** flags diabetes risk from a 30-second fingertip video taken with the phone's flash.
+- **How it works:** the app extracts the pulse waveform and checks its quality. It then computes heart rate, heart-rate variability and arterial-stiffness features, and combines them with **PaPaGei-S** pulse embeddings in a model weighted for women.
+- **Why it matters:** the model is built to rule out low-risk mothers (high NPV), so confirmatory lab tests go to the women who need them most.
 
-**Production build: passed** (`npm run build`: type check, Vite build, service worker)
+**Infant breathing and pneumonia danger signs**
+- **What it does:** counts a baby's breathing rate from a 30–60 second video and detects **chest indrawing**, a WHO danger sign for severe pneumonia.
+- **How it works:**
+  - Optical flow tracks chest and belly movement, with camera shake removed.
+  - Spectral analysis gives the breathing rate.
+  - The phase angle between chest and belly reveals indrawing.
+  - Results are compared with WHO IMCI age cut-offs: 60, 50 and 40 breaths per minute.
+  - A pause of more than 15 seconds is always treated as urgent.
+- **Why it matters:** manual one-minute counting is error-prone in busy clinics. This engine is validated on **323 Bangladeshi children** (97 % sensitivity).
 
-**Server tests: 70 / 70 passed** (Pytest)
+**Lab report reading (OCR)**
+- **What it does:** reads Hb, HbA1c, glucose, OGTT and breathing-rate values from a photo or PDF of a lab slip.
+- **How it works:** extraction runs locally on the server, and a person always confirms the values before they are saved.
+- **Why it matters:** verified lab results close the loop and measure how accurate the AI is in the field.
 
-| Test file | What it checks | Passed |
-| :--- | :--- | :---: |
-| `test_access.py` | Login, roles, who can see and change what | 28 / 28 |
-| `test_platform_api.py` | Sync, vouchers, programme analytics, exports | 14 / 14 |
-| `test_engine_api.py` | Diabetes and breathing API endpoints | 8 / 8 |
-| `test_care_gap_scenarios.py` | Fictional families from start to finish | 7 / 7 |
-| `test_breathing_engine.py` | Breathing rate and indrawing detection | 6 / 6 |
-| `test_ppg_engine.py` | Pulse signal processing | 5 / 5 |
-| `test_ocr_api.py` | Lab report reading | 2 / 2 |
+### 2. Clinical decision support
 
-**Anemia engine tests: 41 passed, 6 skipped** (`pytest backend/tests`). The 6 skipped tests need the research datasets (EYES-DEFY-ANEMIA, CP-AnemiC) and trained model files, which are not stored in the repository.
+**Home-visit priority score (0–100)**
+- **What it does:** ranks every family a health worker covers, so the most urgent visits come first.
+- **How it scores:**
 
-**Browser end-to-end tests:** `npm run test:e2e` (Playwright)
+  | Situation | Points |
+  | :--- | :--- |
+  | Latest red result | +60 (any red result is marked urgent) |
+  | Latest yellow result | +25 |
+  | Each additional screening that isn't green | +10 (up to +20) |
+  | HbE flag without an OGTT result | +15 |
+  | Week 28 or later with fewer than two blood donors | +15 |
+  | Overdue follow-up | +10 each (up to +20) |
+  | Week 36 or later | +5 |
 
-`tests/care_gap_scenarios.py` creates five **fictional** families. They are used to check the visit score, AI vs lab accuracy, the referral ledger, supply planning, and that exports contain no personal data.
+- **Safeguard:** a mother's own normal home check never hides an earlier warning from her health worker.
 
-### Run the tests yourself
+**HbE → 75 g OGTT safety rule**
+- **What it does:** when an HbE flag is on record (from screening or an abnormal Hb-HPLC), every diabetes referral asks for a **75 g OGTT** instead of HbA1c.
+- **Why it matters:** HbA1c gives misleading results with HbE and anemia. The rule applies to the result screen, the family message, the SMS code and the WhatsApp referral alike.
 
-```powershell
-npm test
-npm run build
-.\.venv-engines\Scripts\python.exe -m pytest tests -q --ignore=tests/container_check.py
-.\.venv\Scripts\python.exe -m pytest backend/tests -q
-npm run test:e2e
-```
+**Delivery-safety card**
+- For an anemic mother (Hb below 11 g/dL) from week 28 to 40, the passport asks for her blood group, **two local blood donors** and the nearest hospital that can perform a caesarean section. Anemic mothers are the most likely to need a transfusion at birth.
+
+### 3. Care continuity
+
+**Digital health passport**
+- One record per family: pregnancy week and due date, ANC visits, the Bangladesh **EPI vaccine schedule**, screening history, trends, lab results, and a printable doctor summary.
+
+**Mother's home checks**
+- Mothers can run all three screenings themselves.
+- Each result shows clear next steps and goes automatically to the assigned health worker.
+- If no health worker is assigned, the mother is told to contact a clinic herself.
+
+**Birth transition**
+- When a mother records her delivery, the app keeps her pregnancy history, adds the newborn, and starts infant breathing screening and vaccine reminders.
+
+**Offline-first operation**
+- Every record is saved on the phone first (IndexedDB) and synced to the server when a connection returns, with automatic retry.
+- Each signed-in user's local data is kept separate on shared phones.
+
+### 4. Communication for low-literacy families
+
+**পরিবারকে শোনান (Play for Family)**
+- **What it does:** on any yellow or red result, plays a short Bangla message for the **husband and mother-in-law**, who often decide whether she goes to a clinic.
+- **What the message says:**
+  - what the screening found, and that it is not a diagnosis;
+  - how urgently to go;
+  - which test to ask for;
+  - for an HbE flag, that iron alone won't fix it;
+  - in late pregnancy, to arrange two blood donors.
+- **Safeguard:** the text is fixed by rules, not generated, and never names a medicine or a dose.
+
+**Bangla audio guide**
+- **What it does:** offers 7 offline Bangla audio chapters (danger signs, low-cost iron-rich food, HbE, gestational diabetes, birth preparation, child pneumonia, newborn care) and 12 spoken questions and answers.
+- **How it works:**
+  - Chapters relevant to the mother's pregnancy week or child's age are shown first.
+  - Playback falls back from offline audio → the phone's Bangla voice → the server → readable text, so it always works.
+
+### 5. Referral and escalation
+
+**WhatsApp and SMS referral**
+- **What it does:** one tap sends a structured referral to the Upazila Health Complex.
+  - **WhatsApp** carries a bilingual referral slip.
+  - **SMS** works without internet. It sends a compact code such as `MN:RED ID:P-c654 Hb6.9 HbE:Y 37w O+`.
+- **Privacy:** both carry a pseudonymous patient code, never a name or address. Any lab voucher code is included.
+
+**Emergency button**
+- A `999` button is on every screen.
+
+### 6. Partner labs and programme management
+
+**QR lab vouchers**
+- **What it does:** each referral can carry a voucher, such as `MN-OGTT-4821`, for a discounted test at a partner lab.
+- **How it works:** the code shows only the test name and the discount. Only a signed-in partner lab can redeem it, and a second redemption is refused.
+
+**Programme dashboard (admin)**
+- **Screening totals and alerts:** by programme (NGO, garment factory, government clinic).
+- **SDG indicators:** numbers for targets 3.1, 3.2, 3.4 and 3.8.
+- **AI vs lab accuracy:**
+  - average error and bias between AI estimates and lab results;
+  - tolerances of ±1 g/dL Hb and ±5 breaths per minute;
+  - a **drift warning** when the last 30 days are more than 25 % worse.
+- **Consented research records:** lab results available for local re-training, counted only with the mother's consent.
+- **Verified referral ledger:** completed referrals per month.
+- **Upazila supply planning:** expected CBC, Hb-HPLC, OGTT and IFA demand for the next 30 days, with a 20 % buffer. It never places orders.
+- **Cost calculator and exports:** CSV and DHIS2-ready CSV, without names, phone numbers or readings.
+
+### 7. Accounts and security
+
+- **Four roles:** mother, health worker, partner lab and programme admin. Each sees only what their role allows; the server checks every request.
+- **Accounts:** mothers and health workers can register themselves. Lab and admin accounts are created by an admin.
+- **Sessions:** secure HttpOnly cookie sessions, with rate-limited login and registration.
+- **Data handling:** photos and videos are deleted after analysis. Exports and referrals are pseudonymous.
 
 ---
 
