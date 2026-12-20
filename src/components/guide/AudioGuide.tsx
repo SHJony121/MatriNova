@@ -1,4 +1,5 @@
-import { Baby, Candy, Droplet, HeartHandshake, Hospital, Salad, Siren, type LucideIcon } from "lucide-react";
+import { Activity, Baby, Candy, Droplet, HeartHandshake, HeartPulse, Hospital, Salad, Siren, Sun, type LucideIcon } from "lucide-react";
+import { AskQuestion } from "./AskQuestion";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { QUESTIONS, orderedChapters, weekAlert, type GuideContext, type GuideIcon } from "../../services/audioGuide";
 import { getPatientChildren } from "../../services/careCalculations";
@@ -12,6 +13,9 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
   droplet: Droplet,
   candy: Candy,
   heart: HeartHandshake,
+  pressure: Activity,
+  mother: HeartPulse,
+  sun: Sun,
 };
 
 /** Zero-reading Bangla audio hub: big icons, one-tap offline speech, chapters for this week first. */
@@ -32,6 +36,7 @@ export function AudioGuide() {
   return (
     <>
       <PageTitle title="অডিও গাইড" english="Audio guide" />
+      <AskQuestion />
       {alert && (
         <section className="action-card" data-testid="week-alert">
           <h3>এই সপ্তাহের বার্তা <En>This week's alert</En></h3>
@@ -68,8 +73,8 @@ export function AudioGuide() {
         ))}
       </section>
       <p className="small-note">
-        ফোনের নিজস্ব বাংলা কণ্ঠে বাজে, ইন্টারনেট লাগে না। এটি পরামর্শ, চিকিৎসা নয়। কোনো ওষুধ ডাক্তারের পরামর্শ ছাড়া খাবেন না।{" "}
-        <En>Plays offline with the phone's Bangla voice. Guidance only, no prescriptions.</En>
+        অধ্যায়গুলো ইন্টারনেট ছাড়াই বাজে। এটি পরামর্শ, চিকিৎসা নয়। কোনো ওষুধ ডাক্তারের পরামর্শ ছাড়া খাবেন না।{" "}
+        <En>Chapters play without internet. Guidance only, no prescriptions.</En>
       </p>
     </>
   );

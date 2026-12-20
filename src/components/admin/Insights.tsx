@@ -124,18 +124,18 @@ export function ResearchCard({ a }: { a: Analytics }) {
   );
 }
 
-/** Flat ৳60 per redeemed voucher, owed by partner labs to MatriNova. */
+/** ৳60 per lab-confirmed referral, paid by the programme. Labs pay only a flat monthly fee, never per patient. */
 export function LabLedger({ a }: { a: Analytics }) {
   const l = a.labLedger;
   return (
     <section className="care-card" data-testid="lab-ledger">
       <strong>
-        <Receipt size={16} /> পার্টনার ল্যাব হিসাব <En>Partner-lab settlement ledger</En>
+        <Receipt size={16} /> সম্পন্ন রেফারেল হিসাব <En>Completed-referral ledger</En>
       </strong>
       <div className="cost-result">
-        <div><span>রিডিম হওয়া ভাউচার</span><b className="numeric">{l.redeemed}</b></div>
-        <div><span>ফি / রিডিম (নির্দিষ্ট)</span><b className="numeric">{bdt(l.feeBdt)}</b></div>
-        <div className="highlight"><span>ল্যাবের দেয় মোট</span><b className="numeric">{bdt(l.dueBdt)}</b></div>
+        <div><span>ল্যাবে নিশ্চিত রেফারেল</span><b className="numeric">{l.redeemed}</b></div>
+        <div><span>ফি / সম্পন্ন রেফারেল</span><b className="numeric">{bdt(l.feeBdt)}</b></div>
+        <div className="highlight"><span>প্রোগ্রামের দেয় মোট</span><b className="numeric">{bdt(l.dueBdt)}</b></div>
       </div>
       {l.byMonth.length > 0 && (
         <div className="table-scroll">
@@ -154,8 +154,8 @@ export function LabLedger({ a }: { a: Analytics }) {
         </div>
       )}
       <p className="small-note">
-        শুধু যাচাইকৃত QR রিডিমের পর নির্দিষ্ট ৳{l.feeBdt} SaaS ফি। কোনো শতাংশ কমিশন নেই, কোনো স্বাস্থ্যকর্মী বা ডাক্তার এর ভাগ পান না।{" "}
-        <En>Flat SaaS fee only after a verified QR redemption. No percentage, nothing paid to any health worker or doctor.</En>
+        প্রোগ্রাম প্রতিটি ল্যাব-নিশ্চিত রেফারেলের জন্য ৳{l.feeBdt} দেয় (ল্যাব ভাউচার রিডিম করলে তবেই গণনা)। ল্যাব রোগীপ্রতি কিছু দেয় না, শুধু নির্দিষ্ট মাসিক সফটওয়্যার ফি। কোনো স্বাস্থ্যকর্মী বা ডাক্তার কমিশন পান না।{" "}
+        <En>Paid by the programme per lab-confirmed redemption. Labs pay a flat monthly fee, never per patient. No commission to any health worker or doctor.</En>
       </p>
     </section>
   );

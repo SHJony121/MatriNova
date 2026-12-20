@@ -15,6 +15,8 @@ import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Listen, ErrorBox } from "../layout/UI";
 import { HomeAdvice } from "./HomeAdvice";
+import { CarePlanCard } from "./CarePlanCard";
+import { HowAiDecided } from "./HowAiDecided";
 import { DISCLAIMER_BN, DISCLAIMER_EN } from "./DoctorSummary";
 import {
   anemiaThreshold,
@@ -221,6 +223,7 @@ export function ResultView({
           </p>
         </div>
       )}
+      <HowAiDecided result={result} />
       <div className="action-card">
         <h3>পরবর্তী করণীয়</h3>
         <p>{result.action}</p>
@@ -243,6 +246,7 @@ export function ResultView({
           />
         )}
       </div>
+      <CarePlanCard result={result} />
       <Escalate result={result} />
       {home && <HomeAdvice severity={result.severity} saved={saved} />}
       <ErrorBox>{error}</ErrorBox>

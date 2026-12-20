@@ -123,8 +123,8 @@ We built our own computer vision and signal processing pipelines. **No ChatGPT o
 | Engine | How it works | Tested on |
 | :--- | :--- | :--- |
 | Anemia | Finds the eyelid with a U-Net model, corrects the colour, extracts 67 colour features, then predicts Hb with SVR + LightGBM. | EYES-DEFY-ANEMIA: MAE 1.23 g/dL, AUC 0.906 |
-| Diabetes risk | Cleans the pulse signal, takes heart-rate, HRV and artery-stiffness features plus PaPaGei-S embeddings, then runs a female-weighted model. | VitalDB: AUROC 0.748, NPV 96.6 % (women under 55) |
-| Baby breathing | Optical flow on the video measures chest and belly movement and the breathing rate; the phase between them detects indrawing. | 323 Bangladeshi child videos: MAE 2.48 breaths/min, 97 % sensitivity |
+| Diabetes risk | Cleans the pulse signal, takes heart-rate, HRV and artery-stiffness features plus PaPaGei-S embeddings, then runs a female-weighted model. | VitalDB: AUROC 0.748, NPV 96.6 % (women under 55). On outside hospital data (PPG-BP, 115 women) AUROC was only 0.589, so this engine is experimental. |
+| Baby breathing | Optical flow on the video measures chest and belly movement and the breathing rate; the phase between them detects indrawing. | 323 Bangladeshi child videos: 91.4 % sensitivity, 90.5 % specificity, MAE 3.65 breaths/min. On the 296 clearest: 97.0 %, 92.2 % and 2.48. |
 
 Details and limits are in [backend/REPORT.md](backend/REPORT.md) and [ENGINE_2_3_HANDOFF.md](ENGINE_2_3_HANDOFF.md).
 
@@ -255,7 +255,7 @@ npm run build          # type check and production build
   - The phase angle between chest and belly reveals indrawing.
   - Results are compared with WHO IMCI age cut-offs: 60, 50 and 40 breaths per minute.
   - A pause of more than 15 seconds is always treated as urgent.
-- **Why it matters:** manual one-minute counting is error-prone in busy clinics. This engine is validated on **323 Bangladeshi children** (97 % sensitivity).
+- **Why it matters:** manual one-minute counting is error-prone in busy clinics. This engine was tested on videos of **323 Bangladeshi children** (91.4 % sensitivity; 97.0 % on the 296 clearest videos).
 
 **Lab report reading (OCR)**
 - **What it does:** reads Hb, HbA1c, glucose, OGTT and breathing-rate values from a photo or PDF of a lab slip.
@@ -391,6 +391,7 @@ Labs never pay per patient, so MatriNova earns more only when more mothers actua
 
 - Photos and videos are deleted after analysis.
 - Referral messages and QR codes carry no names or addresses.
+- If a phone has no Bangla voice, spoken text is made by Google's speech service through our server. The names of the mother and her children are removed first.
 - Exports contain no personal data.
 - Lab results are used for research only with the mother's consent.
 - No medicine or dose is ever suggested.
@@ -402,6 +403,7 @@ Labs never pay per patient, so MatriNova earns more only when more mothers actua
 As required by rulebook section 7.2:
 
 - **AI coding assistants:** Claude Code and Gemini Antigravity. They helped with code, tests, fictional test data (`tests/care_gap_scenarios.py`) and documentation. The team reviewed and tested all of it.
+- **Care plan and question assistant:** both run on the phone with our own rules and our own reviewed Bangla question list. No outside AI service (no ChatGPT, Gemini or Groq) is used. Voice questions use the browser's speech recognition (Google in Chrome), which needs internet. They never name a medicine or dose.
 - **AI-generated audio:** the Bangla audio files in `public/audio/` were made with gTTS (Google Text-to-Speech). The phone's own voice is used through the Web Speech API.
 - **Pretrained model:** PaPaGei-S by Nokia Bell Labs.
 - **Open-source libraries:**

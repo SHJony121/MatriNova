@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useBanglaTTS } from "../../hooks/useBanglaTTS";
+import { withoutNames } from "../../services/spokenText";
 export function En({ children }: { children: ReactNode }) {
   const { bangla } = useLanguage();
   return bangla ? null : <span className="en" lang="en">{children}</span>;
@@ -60,13 +61,14 @@ export function Listen({
   audioSrc?: string;
 }) {
   const tts = useBanglaTTS();
+  const { active } = useOfflineStore();
   return (
     <>
       <button
         type="button"
         className={full ? "button secondary full" : iconOnly ? "listen listen-icon" : "listen"}
         aria-label={iconOnly ? (tts.speaking ? "থামুন" : label) : undefined}
-        onClick={() => tts.speak(text, audioSrc)}
+        onClick={() => tts.speak(text, { audioSrc, serverText: withoutNames(text, active) })}
       >
         {tts.speaking ? <Square size={16} /> : <Volume2 size={iconOnly ? 20 : 16} />}
         {!iconOnly &&

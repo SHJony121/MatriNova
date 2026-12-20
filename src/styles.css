@@ -2145,3 +2145,36 @@
   .admin-menu { flex-direction: column; padding-top: 18px; position: sticky; top: 0; align-self: start; }
   .admin-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------------- Care plan, AI explanation, question assistant, how-to ---------------- */
+.care-plan.red { border: 2px solid var(--rose); }
+.care-plan.yellow { border: 2px solid var(--amber); }
+.care-plan h4 { margin: 4px 0 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.care-plan ul, .care-plan ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.care-plan-note { margin: 0; font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--surface-nested); }
+.care-plan-meaning { margin: 0; font-weight: 600; }
+.care-plan-steps li span { display: block; font-size: 12px; opacity: 0.8; }
+.care-plan-danger { color: var(--rose); }
+.how-ai summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.how-ai ol { margin: 8px 0; padding-left: 20px; display: grid; gap: 4px; }
+.ask-mic {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;
+  padding: 18px; border-radius: 18px; border: 2px dashed var(--primary);
+  background: var(--surface-nested); color: var(--primary); font-weight: 600; cursor: pointer;
+}
+.ask-mic.on { border-style: solid; background: var(--rose-soft); color: var(--rose); }
+.ask-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ask-quick button {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px;
+  border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  font-size: 12px; cursor: pointer; text-align: center;
+}
+.ask-quick button:hover { border-color: var(--primary); }
+.ask-type { display: flex; gap: 8px; }
+.ask-type input { flex: 1; min-width: 0; }
+.ask-reply { padding: 12px; border-radius: 12px; background: var(--surface-nested); display: grid; gap: 8px; }
+.ask-reply p { margin: 0; }
+.ask-reply.emergency { background: var(--rose-soft); border: 2px solid var(--rose); }
+.how-to-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-size: 13px; }
+.how-to-steps > div { display: grid; justify-items: center; gap: 4px; }
+.how-to-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--surface-nested); color: var(--primary); }

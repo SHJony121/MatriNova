@@ -5,6 +5,7 @@ import { needsAttention } from "../../services/priorities";
 import { En } from "../layout/UI";
 import { Timeline } from "../passport/Timeline";
 import { MotherCare } from "./MotherHome";
+import { HowToUse } from "./HowToUse";
 import { PatientCard } from "./PatientCard";
 import { PriorityList } from "./PriorityList";
 import { ScreeningCards } from "./ScreeningCards";
@@ -22,6 +23,8 @@ export function Home() {
         </div>
         <PatientCard withBanner />
       </section>
+
+      <HowToUse mother={readOnly} />
 
       {priorities.length > 0 && <PriorityList list={priorities} />}
 

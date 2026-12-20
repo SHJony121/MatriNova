@@ -35,7 +35,7 @@ describe("audio guide", () => {
   it("never names a dose", () => {
     const all = [...CHAPTERS.map((c) => c.text), ...QUESTIONS.map((q) => q.q + q.a)].join(" ");
     expect(all).not.toMatch(/\d+\s?(mg|মিলিগ্রাম)|দিনে \S+ বার বড়ি/);
-    expect(QUESTIONS).toHaveLength(12);
+    expect(QUESTIONS).toHaveLength(22);
   });
 });
 

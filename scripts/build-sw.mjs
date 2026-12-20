@@ -1,6 +1,7 @@
-import { readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const files = await readdir("dist/assets");
+const audio = (await readdir("dist/audio")).filter((f) => f.endsWith(".mp3"));
 const assets = [
   "/",
   "/index.html",
@@ -9,11 +10,12 @@ const assets = [
   "/icon-512.png",
   "/manifest.webmanifest",
   ...files.map((f) => "/assets/" + f),
+  ...audio.map((f) => "/audio/" + f),
 ];
-const version = createHash("sha256")
-  .update(JSON.stringify(assets))
-  .digest("hex")
-  .slice(0, 12);
+const hash = createHash("sha256").update(JSON.stringify(assets));
+// Audio names carry no content hash, so a new recording must change the version itself.
+for (const f of audio) hash.update(await readFile("dist/audio/" + f));
+const version = hash.digest("hex").slice(0, 12);
 // Vite sets Vary: Origin; same-origin script requests can differ from
 // precache requests. Normalize immutable app assets and ignore that header.
 await writeFile(
