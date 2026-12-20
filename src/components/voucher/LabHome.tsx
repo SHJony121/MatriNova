@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ScanLine } from "lucide-react";
+import { Camera, ScanLine } from "lucide-react";
 import { useUser } from "../../hooks/useSession";
 import { fetchRedemptions, type PublicVoucher } from "../../services/platformApi";
 import { when } from "../../services/format";
 import { StaffShell } from "../layout/StaffShell";
 import { En, ErrorBox } from "../layout/UI";
+import { QrScanner } from "./QrScanner";
 
 export const LabShell = () => <StaffShell className="lab" />;
 
@@ -15,6 +16,7 @@ export function LabHome() {
   const navigate = useNavigate();
   const [done, setDone] = useState<{ total: number; vouchers: PublicVoucher[] }>();
   const [error, setError] = useState("");
+  const [scanning, setScanning] = useState(false);
   useEffect(() => {
     fetchRedemptions().then(setDone, (e: Error) => setError(e.message));
   }, []);
@@ -50,11 +52,27 @@ export function LabHome() {
         <button type="submit" className="button full">
           <ScanLine size={17} /> যাচাই করুন<En>Check</En>
         </button>
+        <button
+          type="button"
+          className="button secondary full"
+          onClick={() => setScanning(true)}
+        >
+          <Camera size={17} /> QR কোড স্ক্যান করুন<En>Scan QR code</En>
+        </button>
         <p className="small-note">
-          অথবা ফোনের ক্যামেরায় রোগীর QR কোড স্ক্যান করুন।
-          <En>Or scan the patient's QR code with the phone camera.</En>
+          রোগীর QR কোড সরাসরি ক্যামেরায় স্ক্যান করুন অথবা উপরে কোড লিখুন।
+          <En>Scan the patient's QR code in-app, upload a QR image, or enter the code above.</En>
         </p>
       </form>
+      {scanning && (
+        <QrScanner
+          onClose={() => setScanning(false)}
+          onDetected={(code) => {
+            setScanning(false);
+            navigate(`/voucher/${encodeURIComponent(code)}`);
+          }}
+        />
+      )}
       <section className="care-card">
         <strong>
           ব্যবহৃত ভাউচার {done && <span className="numeric">({done.total})</span>}
