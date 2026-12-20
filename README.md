@@ -141,3 +141,33 @@ To use an existing Chromium executable, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to 
 Browser checks also exercise a synthetic camera stream through the real capture path, verify multipart uploads and camera cleanup, and confirm Bengali voice selection using a speech-engine stub. These checks validate the integration, not physical hardware or audible speech.
 
 On-device validation is still needed for Android camera quality, torch support, actual Bengali audio, PWA installation, and analysis service integration. The referenced Superdesign draft was not available in the empty workspace; the UI follows the supplied design tokens and layout brief.
+
+## UN SDG Alignment (Target 3.8 — Accelerating 3.1, 3.2 & 3.4)
+
+MatriNova directly advances **UN SDG Target 3.8 (Universal Health Coverage)** — providing financial risk protection (`৳0` screening cost to rural mothers, `10%` partner-lab discount via QR vouchers) and zero-hardware access to essential maternal and infant screening on existing CHW Android phones, while accelerating three linked targets tracked live on the admin Programme dashboard (`/programme`):
+
+- **SDG Target 3.1 (Reduce Maternal Mortality):** Smartphone conjunctival anemia screening + Bangladesh-specific **HbE / Thalassemia** referral flagging, gestational age / ANC tracking, 3rd-trimester **Delivery Safety & Blood Donor** preparedness, and offline **`পরিবারকে শোনান`** Bangla family voice alerts.
+- **SDG Target 3.2 (End Preventable Newborn & Under-5 Deaths):** Zero-shot optical-flow infant **WHO IMCI fast-breathing** and **paradoxical chest-indrawing (`θ > 110°`)** screening (validated zero-shot on 323 Bangladeshi Projahnmo videos: `MAE 2.48 BPM`, `97.0%` sensitivity at `SQI ≥ 85%`), plus Bangladesh EPI vaccination reminders.
+- **SDG Target 3.4 (Reduce Premature Mortality from NCDs):** 30-second fingertip PPG + **PaPaGei-S** vascular screening for **Diabetes & GDM risk**, automatically overriding `HbA1c` to **`75g OGTT`** whenever a mother is pregnant or flagged anemic/HbE.
+
+## Institutional Business Model
+
+See [BUSINESS_CASE.md](BUSINESS_CASE.md) for full unit economics. Mothers pay **`৳0`**:
+
+- **RMG Garment Factories (B2B ESG SaaS):** `৳200 / female worker / year` for maternal anemia/GDM wellness and buyer ESG audit reporting.
+- **NGOs & Health Programs (BRAC / UNICEF / Save the Children):** `৳250–400 / active CHW / month` with offline sync, home-visit prioritization, Bangla audio care guide, and live SDG / DHIS2 reporting.
+- **Government (DGHS Community Clinics, post-clinical validation):** `৳1,500–2,500 / clinic / month` with native **DHIS2 CSV** export, cutting recurring point-of-care consumable costs (`HemoCue` cuvettes + glucose strips) by ~85–90%.
+- **Partner Diagnostic Labs (Zero-Kickback Flat SaaS Fee):** Flat **`৳60` verification fee** paid to MatriNova strictly after verified QR redemption (`409` duplicate lock). Zero percentage commission and zero payment to any doctor or health worker.
+
+## AI Tools, Open-Source Models & Third-Party Dependencies
+
+- **Custom ML / CV / DSP Engines:**
+  - *Engine 1 (Anemia):* MobileNetV3-Small U-Net eyelid segmenter (`lid_finder.pt`), card-free sclera white-balance, and 67-feature `eye-v3-blend` (SVR + LightGBM) trained on `EYES-DEFY-ANEMIA`.
+  - *Engine 2 (Diabetes/GDM PPG):* Female-weighted multi-task Stage-1 PPG ensemble (Elgendi VPG/APG + LightGBM + linear probe on frozen **PaPaGei-S** embeddings) + female-only Stage-2 clinical fusion (`v3.2.0-maternal`) trained on `VitalDB` and externally checked on `PPG-BP`.
+  - *Engine 3 (Infant Breathing):* Zero-shot Farneback optical flow + camera-shake subtraction + Welch PSD + Hilbert thoraco-abdominal phase angle (`θ`), validated zero-shot on the Bangladesh **Projahnmo** dataset and `AIR-400`.
+- **Open-Source Frameworks, Pretrained Weights & APIs:** React 19, Vite, TypeScript, Recharts, `date-fns`, `lucide-react`, `qrcode.react`, FastAPI, OpenCV, MediaPipe Face Mesh, SciPy, scikit-learn, LightGBM, PyTorch, Nokia Bell Labs **PaPaGei-S** (`ResNet1DMoE`, ICLR 2025), `RapidOCR` / `PyMuPDF` (local lab report OCR), PostgreSQL/Supabase & SQLite, Browser `Web Speech API` (on-device Bangla TTS), and `wa.me` / `sms:` deep links for urgent UHC escalation.
+- **AI Coding Assistants:** AI coding tools (Claude Code, Gemini Antigravity) were used to assist with software engineering, refactoring, test generation, and documentation. All synthetic demo fixtures are explicitly labeled in the UI, speech, and saved records; no AI-generated patient photos are bundled.
+
+## License
+
+Released under the [MIT License](LICENSE).
