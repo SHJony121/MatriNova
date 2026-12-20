@@ -1,132 +1,176 @@
-# MatriNova — Business Case, Unit Economics & Winning Pitch Playbook
+# MatriNova: Business Case and Unit Economics
 
-**Team Sleepy Pandas · University of Dhaka · BRAC Aethermind Hackathon**
+Team Sleepy Pandas · University of Dhaka · BRAC Aethermind Hackathon 2026
 
-> **Live Production Stack:**
-> - **Frontend PWA (HTTPS):** `https://matri-nova-iota.vercel.app/`
-> - **Unified AI + Platform API (Docker/Nginx):** `https://matrinova-production.up.railway.app/`
-> - **Database:** Supabase PostgreSQL (`ap-southeast-1`, Singapore, RLS enabled)
-> - **Repository:** `https://github.com/blueblood897/MatriNova`
+| | |
+| :--- | :--- |
+| Web application | https://matri-nova-iota.vercel.app/ |
+| AI and platform API | https://matrinova-production.up.railway.app/ |
+| Database | PostgreSQL (Supabase, Singapore region) |
+| Source code | https://github.com/blueblood897/MatriNova |
 
----
-
-## 1. Core Philosophy
-
-> **"We NEVER charge rural pregnant mothers."**
->
-> B2C subscriptions fail in rural Bangladesh. MatriNova is **free for mothers**. It is paid for by organisations that already spend money on maternal and child health and need **proof that their money reaches mothers**.
->
-> **Our rule:** every payer gets something they can measure, and the app already produces that measurement. We earn more only when more mothers actually get care, never when more patients are sent to labs.
+All prices, rates and projections in this document are estimates. They have not yet been confirmed by signed partner agreements or prospective clinical studies.
 
 ---
 
-## 2. Revenue Model — Who Pays, and Why (5 Streams)
+## 1. Summary
 
-| # | Customer | Price (BDT `৳`) | Billing | Why they pay | Proof built into the app |
+MatriNova is free for mothers. Subscription models aimed at individual users have consistently failed in rural Bangladesh, so the service is paid for by organisations that already fund maternal and child health: NGOs, garment factories, diagnostic laboratories and, in time, the government.
+
+The model rests on two principles:
+
+1. **Every payer receives a measurable result.** The application already produces the measurements each payer needs: screening counts, completed referrals, SDG indicators and AI accuracy against laboratory results.
+2. **Revenue grows only when mothers receive care.** MatriNova earns more when more referred mothers are actually tested, not when more patients are sent to laboratories.
+
+---
+
+## 2. Revenue Model
+
+### 2.1 Revenue streams
+
+| # | Customer | Price (BDT) | Billing | Value to the customer | Supporting feature |
 | :-: | :--- | :--- | :--- | :--- | :--- |
-| **1** | **NGOs & maternal-health programmes** *(primary wedge; e.g. BRAC HNPP, Surjer Hashi, Friendship, Save the Children, UNFPA-funded programmes)* | **`৳250–400 / active health worker / month`** *(base case `৳300`)* | Monthly or annual subscription | Their donors fund **outcomes**: mothers screened, referred and actually tested. Today these are reported on paper and are hard to verify. MatriNova also replaces field kits (`HemoCue` + glucometer + pulse oximeter) and disposable strips. | Programme dashboard, SDG 3.1 / 3.2 / 3.4 / 3.8 indicators, DHIS2-ready CSV export |
-| **2** | **Completed-referral fee — paid by the programme** | **`৳60 / completed referral`** | Monthly, results-based | Donors already use **results-based financing**. The programme pays only when a referred mother actually reaches a lab and is tested. | Counted **only when a signed-in partner lab redeems the one-time voucher**. The lab confirms it, not the health worker; a second redemption is refused. |
-| **3** | **Partner diagnostic labs** *(Upazila and private labs, e.g. Popular, Ibn Sina, Praava, Labaid)* | **`৳2,000 / lab branch / month`** *(flat fee, estimate)* | Flat monthly software fee | Steady flow of pre-screened mothers who arrive knowing the right test (CBC, Hb-HPLC or `75g OGTT`). The `10%` discount they give the mother is paid back by volume. | Lab portal for voucher checking and redemption |
-| **4** | **Garment (RMG) factories & buyer wellness funds** *(4,000+ factories; most workers are women)* | **`৳200 / female worker / year`** *(2,500-worker factory = `৳5 Lakh / yr`)* | Annual subscription | Anemia drives fatigue, sick days and pregnancy complications. International buyers increasingly ask suppliers to report on worker-health programmes. | Programme dashboard with a factory programme view, private and anonymous exports |
-| **5** | **Government (DGHS) — scale-up path, not the first customer** *(14,000+ community clinics)* | **Donor-funded district pilots → `~৳12 Lakh / district / year` contract** *(estimate)* | Annual per-district contract for hosting, training and support | Bangladesh already reports through DHIS2. MatriNova is open source (MIT), so it can be registered as a **Digital Public Good** and adopted without licence fees. | DHIS2-ready export, Upazila supply planning |
+| 1 | NGOs and maternal-health programmes (for example BRAC HNPP, Surjer Hashi, Friendship, Save the Children, UNFPA-funded programmes) | ৳250–400 per active health worker per month (base case ৳300) | Monthly or annual subscription | Donors fund outcomes: mothers screened, referred and tested. These are currently reported on paper and are difficult to verify. The application also reduces the need for field equipment (HemoCue, glucometer, pulse oximeter) and disposable strips. | Programme dashboard, SDG 3.1, 3.2, 3.4 and 3.8 indicators, DHIS2-ready export |
+| 2 | Completed-referral fee, paid by the programme | ৳60 per completed referral | Monthly, results-based | Donors already use results-based financing. The programme pays only when a referred mother reaches a laboratory and is tested. | A referral counts only when a signed-in partner laboratory redeems its one-time voucher. A second redemption is refused. |
+| 3 | Partner diagnostic laboratories (Upazila and private laboratories) | Approximately ৳2,000 per branch per month | Flat software fee | A steady flow of pre-screened mothers who arrive knowing which test is required (CBC, Hb-HPLC or 75 g OGTT). The 10% discount offered to mothers is offset by the additional volume. | Laboratory portal for voucher verification and redemption |
+| 4 | Garment (RMG) factories and buyer wellness funds (more than 4,000 factories, with a predominantly female workforce) | ৳200 per female worker per year (a 2,500-worker factory pays ৳5 lakh per year) | Annual subscription | Anemia contributes to fatigue, absence and pregnancy complications. International buyers increasingly ask suppliers to report on worker-health programmes. | Programme-level dashboard and anonymised exports |
+| 5 | Government (DGHS), as the scale-up route rather than the first customer (more than 14,000 community clinics) | Donor-funded district pilots, followed by approximately ৳12 lakh per district per year | Annual per-district contract for hosting, training and support | Bangladesh already reports health data through DHIS2. MatriNova is open source (MIT licence), may be registered as a Digital Public Good, and can be adopted without licence fees. | DHIS2-ready export, Upazila supply planning |
 
-**Why labs pay a flat fee, not a per-patient fee:** a per-patient payment from a lab is a referral kickback and gives us a reason to over-refer. A flat fee keeps our income independent of how many mothers are sent to a lab. The per-referral payment comes from the **programme**, and only for referrals that a lab has confirmed.
+### 2.2 Laboratory fees and conflicts of interest
 
-*Optional future upside (non-core):* urban freemium (`৳99/month` for tele-consultation and an extended family archive). Screening and EPI reminders stay 100% free.
+Laboratories pay a flat monthly fee and never a fee per patient. A per-patient payment from a laboratory would amount to a referral commission and would create an incentive to over-refer. Under this model:
+
+- MatriNova's income from laboratories does not depend on the number of patients referred.
+- The per-referral payment comes from the programme, and only for referrals confirmed by the laboratory.
+- No doctor or health worker receives a commission.
+- Mothers may choose any partner laboratory, and voucher codes contain no name or telephone number.
+
+### 2.3 Future option
+
+An urban premium tier (approximately ৳99 per month for tele-consultation and an extended family record) may be considered later. Screening and vaccination reminders will remain free in every tier.
 
 ---
 
-## 3. Unit Economics & Cost Breakdown (BDT `৳`, `\$1 ≈ ৳120`)
+## 3. Unit Economics
 
-### A. Variable Cost per 3-in-1 Screening (COGS — `~78–82%` Gross Margin)
+Exchange rate used: US$1 = ৳120.
 
-All three AI engines run on **CPU** (no expensive GPU servers required):
+### 3.1 Variable cost per screening
 
-| Cost Component | Basis | Cost / 3-in-1 Scan |
+All three AI engines run on standard CPUs; no GPU servers are required.
+
+| Cost component | Basis | Cost per three-part screening |
 | :--- | :--- | :---: |
-| **Cloud AI Compute (CPU)** | Anemia (`~2s`) + PPG `1080p` (`~9s`) + Breathing `180p` (`~12s`) = `~23s` on 2-vCPU container (`\$0.00006/s`) | **`৳0.17`** |
-| **Database, CDN & Bandwidth** | Supabase Pro (`\$25`) + Vercel Pro (`\$20`) + egress (`\$30`) = `৳9,000/mo` ÷ `20,000` scans | **`৳0.45`** |
-| **Reminders** | 1-tap `wa.me` Bangla WhatsApp = **`৳0.00`** · Optional SMS fallback for Red alerts (`~15%` × `৳0.40`) | **`৳0.06`** |
-| **Amortized CHW Onboarding & Support** | Field training + helpdesk spread over active monthly scans | **`৳1.82`** |
-| **TOTAL COGS / 3-in-1 Screening** | | **`~৳2.50`** *(conservative cap: **`৳3.00`**)* |
+| AI computation | Anemia (about 2 s) + pulse video (about 9 s) + breathing video (about 12 s) on a 2-vCPU container | ৳0.17 |
+| Database, hosting and bandwidth | About ৳9,000 per month, spread over 20,000 screenings | ৳0.45 |
+| Messaging | WhatsApp links are free; SMS is used for about 15% of urgent cases at ৳0.40 each | ৳0.06 |
+| Health-worker training and support | Training and helpdesk costs spread over monthly screenings | ৳1.82 |
+| **Total** | | **About ৳2.50 (upper estimate ৳3.00)** |
 
-- **Blended Revenue / Scan:** `~৳8.60` (health-worker subscription `৳300 ÷ 35 scans/mo`) + `~৳5.10` completed-referral fee (`3` completed referrals × `৳60 ÷ 35 scans`) = **`~৳13.70 / scan`**.
-- **Referral assumption:** of `~35` scans per worker per month, about `25%` are yellow or red (`~9` referrals), and about one in three is completed at a lab (`3`). Every completed referral is confirmed by a voucher redemption.
-- **Gross Margin:** **`~78%–82%`**.
-- **Customer ROI:** Traditional screening (`HemoCue` cuvette `৳100` + glucose strip `৳30` + amortized `৳1,00,000` hardware) costs **`৳140–৳200/visit`** → **`>85%` direct savings** plus **~40%** fewer unnecessary clinic OGTT trips (`96.6%` NPV in women `<55y`).
+### 3.2 Revenue per screening and gross margin
 
-### B. Startup Burn Rate & Break-Even
+- **Subscription:** ৳300 per health worker per month ÷ 35 screenings = about ৳8.60 per screening.
+- **Completed-referral fees:** 3 completed referrals × ৳60 ÷ 35 screenings = about ৳5.10 per screening.
+- **Total revenue:** about ৳13.70 per screening.
+- **Gross margin:** approximately 78–82%.
 
-- **Phase 1 — Clinical Pilot (Months 1–6, 5-person lean Dhaka team):** `৳4.3 Lakh / month` (`৳25.8 Lakh` total — targeted via grants: BRAC Social Innovation Lab, ICT Division iDEA, Grand Challenges).
-- **Phase 2 — Commercial Rollout (Months 7–18, 8-person team):** `৳7.0 Lakh / month` (`৳84 Lakh / year`).
-- **Break-Even (Month ~14–16, at `~৳8.5 Lakh / month` revenue):**
-  - `12` RMG factories (`2,500` avg workers × `৳200/yr`) = **`৳5.0 Lakh / mo`** *(0.3% of Bangladesh's 4,000 factories)*
-  - `600` NGO health workers (`৳300/mo`) = **`৳1.8 Lakh / mo`** *(1.2% of BRAC's 50,000 health workers)*
-  - `1,800` completed referrals / month (`600` workers × `3` × `৳60`) = **`৳1.08 Lakh / mo`**
-  - `30` partner lab branches (`৳2,000/mo`) = **`৳0.6 Lakh / mo`**
-  - **Total = `~৳8.5 Lakh / mo` → break-even**
+**Referral assumption.** Of about 35 screenings per health worker per month, approximately 25% are amber or red, giving about 9 referrals. Around one in three is expected to be completed at a laboratory, giving 3 completed referrals. Every completed referral is confirmed by a voucher redemption.
 
-### C. Conservative 3-Year Financial Projection
+### 3.3 Savings for customers
 
-| Metric | Year 1 *(Pilot + Early B2B)* | Year 2 *(RMG + NGO Scale)* | Year 3 *(District Rollout)* |
+Conventional screening with a HemoCue cuvette (about ৳100), a glucose strip (about ৳30) and amortised equipment costs (about ৳1,00,000) comes to approximately ৳140–200 per visit. MatriNova reduces this direct cost by more than 85%.
+
+The diabetes engine also identifies low-risk mothers (96.6% negative predictive value in women under 55). This is expected to avoid about 40% of unnecessary OGTT visits.
+
+---
+
+## 4. Operating Costs and Break-Even
+
+### 4.1 Operating costs
+
+| Phase | Period | Team | Monthly cost | Funding |
+| :--- | :--- | :---: | :---: | :--- |
+| Clinical pilot | Months 1–6 | 5 | ৳4.3 lakh (৳25.8 lakh in total) | Grants (for example BRAC Social Innovation Lab, ICT Division iDEA, Grand Challenges) |
+| Commercial rollout | Months 7–18 | 8 | ৳7.0 lakh (৳84 lakh per year) | Customer revenue |
+
+### 4.2 Break-even
+
+Break-even is expected around months 14–16, at about ৳8.5 lakh of monthly revenue:
+
+| Source | Volume | Monthly revenue |
+| :--- | :--- | :---: |
+| Garment factories | 12 factories × 2,500 workers × ৳200 per year (0.3% of the country's factories) | ৳5.0 lakh |
+| NGO subscriptions | 600 health workers × ৳300 (1.2% of BRAC's 50,000 health workers) | ৳1.8 lakh |
+| Completed referrals | 600 health workers × 3 × ৳60 | ৳1.08 lakh |
+| Laboratory fees | 30 branches × ৳2,000 | ৳0.6 lakh |
+| **Total** | | **About ৳8.5 lakh** |
+
+---
+
+## 5. Three-Year Projection
+
+| | Year 1: pilot and early customers | Year 2: factory and NGO growth | Year 3: district rollout |
 | :--- | :---: | :---: | :---: |
-| **RMG Factories (Workers)** | `6` (`15,000`) | `25` (`62,500`) | `75` (`1,87,500`) |
-| **NGO Health Workers** | `250` | `1,500` | `5,000` |
-| **Partner Lab Branches** | `10` | `40` | `100` |
-| **Government Districts** | — | `2` *(donor-funded pilot)* | `8` |
-| **Annual Screenings** | `~1.2 Lakh` | `~7.5 Lakh` | `~32 Lakh` |
-| **RMG Subscription** | `৳18 Lakh` *(pro-rated)* | `৳1.25 Crore` | `৳3.75 Crore` |
-| **NGO Subscription** | `৳9 Lakh` | `৳54 Lakh` | `৳1.80 Crore` |
-| **Completed-Referral Fees** | `৳5.4 Lakh` | `৳32.4 Lakh` | `৳1.08 Crore` |
-| **Lab Software Fees** | `৳2.4 Lakh` | `৳9.6 Lakh` | `৳24 Lakh` |
-| **Government District Contracts** | — | `৳24 Lakh` | `৳96 Lakh` |
-| **Total Revenue** | **`৳34.8 Lakh`** (`~\$29K`) | **`৳2.45 Crore`** (`~\$204K`) | **`৳7.83 Crore`** (`~\$652K`) |
-| **Total Cost (COGS + OpEx)** | `৳58 Lakh` | `৳1.45 Crore` | `৳4.10 Crore` |
-| **Net Profit (Margin)** | `-৳23 Lakh` *(covered by pilot grants, not counted as revenue)* | **`+৳1.00 Crore` (`41%`)** | **`+৳3.73 Crore` (`48%`)** |
-
-
----
-
-## 4. Scalability Plan
-
-1. **Technical Scalability (CPU-Only → On-Device Edge):**
-   - Stateless Docker containers scale horizontally on Cloud Run (`1 → 500` replicas) with zero GPU scarcity.
-   - All models total `<28 MB` (`lid_finder` `4.2 MB`, `ppg_diabetes_model` `0.11 MB`, `PaPaGei-S` `23 MB` → `~7 MB` INT8 ONNX, Breathing = pure OpenCV). Moving to **on-device Android ONNX** drives inference cost from `৳0.17 → ৳0.00` and enables 100% offline AI in char/haor/hill-tract regions.
-   - **Mobile Video Spec:** Up to **`1080p @ 30 fps`** recommended for fast `<10s` mobile uploads and inference (safely under the 45s client timeout).
-2. **Operational Scalability (Zero New Workforce):**
-   - Plugs directly into existing `50,000` BRAC health workers, `4,000` RMG factory medical rooms and, after district pilots, `14,000` DGHS community clinics.
-3. **Geographic Scalability (South Asia & LMIC Export):**
-   - India, Pakistan, Nepal, and Kenya share the exact same triad (anemia + hemoglobinopathies + early GDM + under-5 pneumonia). Translating the i18n pack opens `50M+` annual pregnancies (`\$250M+` TAM).
+| Garment factories (workers) | 6 (15,000) | 25 (62,500) | 75 (1,87,500) |
+| NGO health workers | 250 | 1,500 | 5,000 |
+| Partner laboratory branches | 10 | 40 | 100 |
+| Government districts | — | 2 (donor-funded pilot) | 8 |
+| Screenings per year | about 1.2 lakh | about 7.5 lakh | about 32 lakh |
+| Factory subscriptions | ৳18 lakh (part year) | ৳1.25 crore | ৳3.75 crore |
+| NGO subscriptions | ৳9 lakh | ৳54 lakh | ৳1.80 crore |
+| Completed-referral fees | ৳5.4 lakh | ৳32.4 lakh | ৳1.08 crore |
+| Laboratory fees | ৳2.4 lakh | ৳9.6 lakh | ৳24 lakh |
+| Government district contracts | — | ৳24 lakh | ৳96 lakh |
+| **Total revenue** | **৳34.8 lakh (about US$29,000)** | **৳2.45 crore (about US$204,000)** | **৳7.83 crore (about US$652,000)** |
+| Total cost | ৳58 lakh | ৳1.45 crore | ৳4.10 crore |
+| **Net result (margin)** | **−৳23 lakh, covered by pilot grants (not counted as revenue)** | **+৳1.00 crore (41%)** | **+৳3.73 crore (48%)** |
 
 ---
 
-## 5. Honest Loophole Audit & Mitigations (Judge Q&A Cheat Sheet)
+## 6. Scalability
 
-| # | Tough Judge Question | Honest Reality & Exact Fix |
+**Technical**
+- The services run in stateless containers and scale horizontally without GPU hardware.
+- All models together are smaller than 28 MB. Moving inference onto the phone (quantised ONNX) would reduce the AI computation cost to near zero and allow screening without a connection in char, haor and hill-tract areas.
+
+**Operational**
+- No new workforce is required. MatriNova works through existing structures: about 50,000 BRAC health workers, about 4,000 factory medical rooms and, after district pilots, more than 14,000 DGHS community clinics.
+
+**Geographic**
+- India, Pakistan, Nepal and Kenya face the same combination of anemia, haemoglobin disorders, gestational diabetes and childhood pneumonia.
+- Translating the language pack would open a market of more than 50 million pregnancies a year (an estimated total addressable market above US$250 million).
+
+---
+
+## 7. Risks and Mitigations
+
+| # | Risk | Mitigation |
 | :-: | :--- | :--- |
-| **1** | *"Is AI truly offline without internet?"* | Today: Passport, ANC/EPI, Blood Donor Card, QR vouchers & IndexedDB queue work **100% offline**; AI video analysis runs on cloud (`~9s` at `1080p`). Roadmap: quantize `<28 MB` models to **on-device Android ONNX** (`~11 MB` INT8) for full offline inference. |
-| **2** | *"What about medical liability / missed severe cases?"* | Strictly positioned as **Non-Invasive Pre-Screening & Decision-Support Triage** (mandatory disclaimer everywhere). Fail-safe **SQI Retake Gates** refuse noisy captures; `>15s` apnea overrides to Red; Anemia/HbE forces **`75g OGTT`**; `999` SOS is 1 tap away. Regulatory path: **BMRC ethics → 1,500-patient BRAC/ICMH pilot → DGDA clearance**. |
-| **3** | *"DGHS takes 2+ years to buy — how do you survive Year 1?"* | DGHS is our scale-up path, not our first customer. **RMG factories (`৳200/worker/yr`) and NGO subscriptions** close in weeks and sustain Years 1–2. Grants fund clinical validation, and donors fund the first district pilots. The government then takes over with a per-district support contract; the software stays free and open source. |
-| **4** | *"Isn't paying per referral a kickback?"* | **Labs never pay per patient**, and no doctor or health worker gets a commission. Labs pay a **flat monthly software fee**, so our income does not grow with the number of patients sent to labs. The `৳60` is paid by the **programme**, and only for a referral that a partner lab has confirmed by redeeming the voucher. Mothers choose freely among partner labs and get a `10%` discount. Voucher codes carry no name or phone number. |
-| **4b** | *"Why would an NGO pay when free tools exist?"* | Free tools collect forms. MatriNova screens without needles or test kits, ranks which families to visit first, and **proves** completed referrals. That is work NGOs currently pay staff to do by hand. |
-| **4c** | *"What if donor money stops?"* | Factory subscriptions and lab fees do not depend on donors, and government district contracts replace pilot funding over time. |
-| **5** | *"Isn't `40.6%` Specificity at `91.5%` Recall too low for Diabetes PPG?"* | WHO/Bangladesh ANC recommends **universal `75g OGTT` for 100% of pregnant women** (`0%` specificity). Clearing **`40.6%` of healthy young mothers as Green (`96.6%` NPV)** cuts rural lab load by **~40%** while catching **`91.5%`** of diabetics (`84.2%` Spec in Red tier). Prospective awake Bangladesh data + family history pushes Spec toward `55–65%`. |
-| **6** | *"Will models generalize to Bangladeshi mothers & children?"* | **Engine 3** is already zero-shot validated on **`323` real Bangladeshi children (`Projahnmo`: `97.0%` Sens, `MAE 2.48 BPM`, `100%` Sens at Community Clinics)**. **Engine 1** uses scleral white-balance normalization. **Engine 2** passed zero-shot awake hospital validation (`PPG-BP`: `93.8%` NPV) and separated real healthy vs. diabetic iPhone fingertip videos live (`gluc_aux_z: +0.25 vs +1.64`). |
-| **7** | *"Privacy & shared CHW phones?"* | Raw photos/videos are **deleted immediately after inference**; vouchers and SMS referrals contain **no name or address**; CSV/DHIS2 exports use keyed pseudonyms (`P-<HMAC-SHA256>`). Each person has a separate local store on a shared phone. Four roles (mother, health worker, lab, admin) with **server-checked permissions**, HttpOnly cookie sessions and rate-limited login. Hosted data lives in PostgreSQL (Supabase) over SSL. |
-| **8** | *"Will budget `৳10,000` Android phones crash?"* | Lightweight PWA (`<600 KB` gzipped shell), `180p` optical flow, timestamp-measured **`measured_fps()`**, **Upload fallback** when torch fails, Bangla audio readout, and **`<=1080p` (`30 fps`)** capture guideline for **`~9s`** turnaround. |
+| 1 | **Limited connectivity.** AI analysis currently requires a server connection. | The passport, ANC and vaccination schedules, blood-donor card, vouchers and data entry all work offline and sync later. The roadmap moves the models onto the phone for fully offline screening. |
+| 2 | **Clinical liability and missed severe cases.** | MatriNova is a screening and triage tool, not a diagnostic device, and every result says so. Low-quality recordings are rejected. A breathing pause longer than 15 seconds is always marked urgent. An HbE flag always routes diabetes confirmation to a 75 g OGTT. An emergency (999) button is always available. Regulatory pathway: BMRC ethical approval, a 1,500-mother pilot, then DGDA clearance. |
+| 3 | **Slow government procurement.** | Government is the scale-up route, not the first customer. Factory and NGO subscriptions sustain Years 1 and 2. Grants fund clinical validation and donors fund the first district pilots, after which a per-district support contract follows. The software remains free and open source. |
+| 4 | **Perceived conflict of interest in referral payments.** | Laboratories pay a flat fee and never pay per patient. The per-referral fee is paid by the programme, only for laboratory-confirmed referrals. No doctor or health worker receives a commission, and mothers choose their laboratory freely. |
+| 5 | **NGOs may prefer free data-collection tools.** | Free tools collect forms. MatriNova adds screening without needles or test kits, ranks families by urgency and verifies completed referrals, work that NGOs currently pay staff to do manually. |
+| 6 | **Dependence on donor funding.** | Factory subscriptions and laboratory fees are independent of donors, and government district contracts replace pilot funding over time. |
+| 7 | **Specificity of the diabetes engine** (40.6% specificity at 91.5% sensitivity). | National antenatal guidance already calls for a 75 g OGTT for every pregnant woman. Correctly clearing about 40% of low-risk mothers (96.6% negative predictive value) reduces laboratory workload by about 40% while still identifying 91.5% of women with diabetes. Prospective Bangladeshi data and family-history inputs are expected to raise specificity to 55–65%. |
+| 8 | **Generalisation to Bangladeshi mothers and children.** | The breathing engine has been validated on 323 Bangladeshi children (Projahnmo study: 97.0% sensitivity, mean absolute error 2.48 breaths per minute). The anemia engine uses white-balance correction from the white of the eye. The diabetes engine has been validated on an independent hospital dataset (PPG-BP: 93.8% negative predictive value). |
+| 9 | **Privacy on shared phones.** | Photos and videos are deleted after analysis. Vouchers and SMS referrals contain no name or address. Exports use keyed pseudonyms. Each user has a separate local store on a shared phone. Four roles with server-checked permissions, secure cookie sessions and rate-limited login. Hosted data is stored in PostgreSQL over SSL. |
+| 10 | **Performance on low-cost Android phones (about ৳10,000).** | Lightweight web app (under 600 KB compressed), low-resolution motion analysis, measured frame rates, an upload option when the flash is unavailable, and spoken Bangla results. |
 
 ---
 
-## 6. Winning 5-Minute Pitch & Live Demo Choreography
+## 8. Roadmap and Funding Requirement
 
-| Time | Segment | Key Proof Points to Show |
-| :---: | :--- | :--- |
-| **0:00 – 0:45** | **1. The Silent Triad** | Anemia (`~40–50%` + **HbE trait**), GDM (`~10–13%`, missed because `HbA1c` fails with anemia/HbE), under-5 pneumonia (#1 child killer); clinics lack `৳1,00,000+` hardware. |
-| **0:45 – 1:30** | **2. 3-in-1 Clinical Moat** | **Anemia v3 (`AUC 0.906`) → Diabetes PPG `v3.2-maternal` (`0.759` AUROC / `91.5%` Rec / `96.6%` NPV + `HbE → 75g OGTT` override) → Zero-shot Baby Breathing (`97.0%` Sens, `MAE 2.48` on 323 Bangladeshi children)**. |
-| **1:30 – 3:15** | **3. Live Demo** *(local backup + live cloud URL)* | 1. **Real `1080p` Scan** → show result + **HbE → `75g OGTT` banner**.<br>2. **Care Continuity (`/passport`)** → ANC milestones, **EPI vaccines + Bangla WhatsApp**, **Weeks 28–40 Blood Donor Card**.<br>3. **Lab Loop** → sign in as a partner lab → redeem **voucher `MN-OGTT-4821`** (no personal data; a second redemption is refused).<br>4. **Programme Buyer View** → sign in as admin → **Programme dashboard**: completed referrals, SDG numbers, AI vs lab accuracy, supply planning, cost calculator + **DHIS2 Export**. |
-| **3:15 – 4:15** | **4. Business Model & Math** | Never charge mothers. **NGO `৳300/worker/mo` + `৳60` per lab-confirmed completed referral (paid by the programme) + RMG `৳200/worker/yr` + flat lab fee + government district contracts later**. **`<৳3/scan` COGS**, **`~80%` margin**, break-even at **12 RMG factories + 600 health workers**, Year 3 **`৳7.8 Cr` revenue**. *"We only earn more when a mother actually gets tested."* |
-| **4:15 – 5:00** | **5. Roadmap & The Ask** | **BMRC → 1,500-mother BRAC/ICMH pilot → DGDA + on-device ONNX**. **Ask:** **BRAC HNPP pilot** (`50` CHWs, `2` Upazilas) + `৳25 Lakh` grant to validate locally and close our first 6 RMG factory contracts. |
+| Stage | Milestone |
+| :--- | :--- |
+| 1 | BMRC ethical approval |
+| 2 | 1,500-mother pilot with an NGO partner (target: 50 health workers in 2 upazilas) |
+| 3 | First six garment-factory contracts |
+| 4 | DGDA clearance and on-device AI models |
+| 5 | Donor-funded government district pilots |
+
+**Funding requirement:** a grant of approximately ৳25 lakh to complete local clinical validation and the initial pilot.
 
 ---
 
-*Note: All modeled cost savings, prices, discount rates (`10%`), referral rates and financial projections are estimates pending signed partner agreements and prospective clinical validation. MatriNova provides research-based screening estimates only — not clinical diagnoses.*
+*MatriNova provides research-based screening estimates only. It does not provide clinical diagnoses.*

@@ -63,7 +63,7 @@
 - **Methods & Verified Findings:**
   - Used Monte-Carlo tissue optics simulations of the scleral conjunctiva to test whether vessel density, depth, and diameter confound optical redness.
   - Showed that physiological vessel-structure variation alone can produce **similar redness between severely anemic (`2.35 g/dL`) and non-anemic (`15 g/dL`) Hb concentrations**.
-- **Mapping to MatriNova:** **Hackathon Q&A secret weapon.** Knowing this paper lets you explain to clinical judges *why* MatriNova does **not** rely on naive single-pixel RGB redness alone: you combine **sclera white-balance normalization**, **multi-feature colorimetry + vascular texture/quantile features**, **quality gating**, and **3 clinical triage questions** rather than claiming a lab replacement.
+- **Mapping to MatriNova:** This paper explains *why* MatriNova does **not** rely on naive single-pixel RGB redness alone: you combine **sclera white-balance normalization**, **multi-feature colorimetry + vascular texture/quantile features**, **quality gating**, and **3 clinical triage questions** rather than claiming a lab replacement.
 
 ### 1.6 Wendt et al. (2023) & Hossain et al. (2025) — *Orphanet Journal of Rare Diseases* (Bangladesh Context)
 - **Citation A:** Wendt AS, Brintrup J, Waid JL, Kader A, Lambrecht NJ, Gabrysch S. *Thalassemia and hemoglobinopathy prevalence in a community-based sample in Sylhet, Bangladesh.* Orphanet J Rare Dis. 2023 Jul 19.
@@ -95,7 +95,7 @@
   - Prospective study at Singapore General Hospital ($N = 254$) predicting laboratory HbA1c from short camera RGB recordings + demographics (`NervoHbA1c` CNN).
   - Achieved **MAE `1.081%`** vs. `1.237%` for demographics-only (`p = 0.008–0.042`, $r = 0.505$; signal-only $r = 0.368$).
   - **Crucial finding:** A model trained on webcam video failed to transfer cleanly to smartphones due to **acquisition-device domain shift** (webcam vs. smartphone AUROC `1.000`).
-- **Mapping to MatriNova:** Proves why MatriNova **must** keep `SQI` gating + device-agnostic **physiological/morphological features** (HR, RMSSD, normalized APG stiffness ratios, reflection index) alongside any neural model, and benchmark against a **demographics-only baseline** so judges see the true incremental gain of PPG!
+- **Mapping to MatriNova:** Proves why MatriNova **must** keep `SQI` gating + device-agnostic **physiological/morphological features** (HR, RMSSD, normalized APG stiffness ratios, reflection index) alongside any neural model, and benchmark against a **demographics-only baseline** to show the true incremental gain of PPG.
 
 ### 2.3 Liang, Chen, Liu & Elgendi (2018) — *Scientific Data* (`PPG-BP` Open Dataset) & Elgendi et al. (2018) — *Diseases*
 - **Citation A:** Liang Y, Chen Z, Liu G, Elgendi M. *A new, short-recorded photoplethysmogram dataset for blood pressure monitoring in China.* Sci Data. 2018 Feb 27;5:180020.

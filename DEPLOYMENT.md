@@ -42,7 +42,7 @@ MatriNova uses a **3-layer free cloud architecture** while also supporting a zer
    - `https://<your-hf-username>-matrinova-api.hf.space/` → `{"status":"ok", ...}`
    - `https://<your-hf-username>-matrinova-api.hf.space/api/platform/health` → `{"status":"ok","database":"postgresql","connected":true}`
 
-> **Tip for Demo Day:** Free HF Spaces sleep after 48 hrs of inactivity. Open `/api/platform/health` in a browser tab 2–3 minutes before pitching to wake it up.
+> **Tip for Demo Day:** Free HF Spaces sleep after 48 hrs of inactivity. Open `/api/platform/health` in a browser tab 2–3 minutes before a demonstration to wake it up.
 
 ---
 

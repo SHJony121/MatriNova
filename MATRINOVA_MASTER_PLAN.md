@@ -28,7 +28,7 @@ Not every paper or dataset in this dossier needs to be downloaded or coded — u
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Maternal Anemia** | **7 papers** · **2 datasets** *(+ 3 repos)* | **Use BOTH (2/2):** `EYES-DEFY-ANEMIA` (`218` — Sclera WB + India split) & `CP-AnemiC` (`710` — Hb MAE boost) | None *(both are useful)* | **Code from (3):** Suner 2021, Zhao 2024, Collings 2016 · **Cite/Q&A (4):** Dimauro 2023, Wendt 2023, Hossain 2025, Wemyss 2025 |
 | **2. Diabetes PPG** | **5 papers** · **3 datasets** *(+ 2 repos)* | **Use 2 of 3:** `VitalDB` (`30s` finger PPG + `preop_dm` — main training) & `PPG-BP` (`219` — fast test + external validation) | **Skip `BIG IDEAs Lab`** *(only 16 non-diabetics — listed only so nobody wastes time on it)* | **Code from (2):** Avram 2020, Elgendi 2018 · **Cite/Q&A (3):** Liang 2018, Abdullah 2026, Sharifi-Heris 2023 |
-| **3. Baby Breathing** | **7 papers** · **3 video sets** *(+ 1 repo)* | **Use 2–3 (Validation & Demo only, zero ML training):** **WHO IMCI clips** *(live demo)* + **Projahnmo BD (`332`)** and/or **`AIR-400`** *(RR MAE proof)* | If short on time, pick **either** `Projahnmo BD` **or** `AIR-400` *(Projahnmo BD is stronger for Bangladesh judges)* | **Code from (3):** Huang 2026, Ahani 2024, Yoon 2026 · **Cite/Q&A (4):** Khan 2025, Khan 2022, Foster 2023, CIPM 2024 |
+| **3. Baby Breathing** | **7 papers** · **3 video sets** *(+ 1 repo)* | **Use 2–3 (Validation & Demo only, zero ML training):** **WHO IMCI clips** *(live demo)* + **Projahnmo BD (`332`)** and/or **`AIR-400`** *(RR MAE proof)* | If short on time, pick **either** `Projahnmo BD` **or** `AIR-400` *(Projahnmo BD is more relevant for Bangladesh)* | **Code from (3):** Huang 2026, Ahani 2024, Yoon 2026 · **Cite/Q&A (4):** Khan 2025, Khan 2022, Foster 2023, CIPM 2024 |
 
 **6-Item Download Shortlist:** `(1) EYES-DEFY-ANEMIA` · `(2) CP-AnemiC` · `(3) VitalDB (30s subset)` · `(4) PPG-BP` · `(5) Projahnmo BD (and/or AIR-400)` · `(6) WHO IMCI clips`.
 
@@ -81,7 +81,7 @@ Not every paper or dataset in this dossier needs to be downloaded or coded — u
 | 2 | **Zhao, Suner, Jay et al. (2024)** | *Prediction of anemia in real-time using a smartphone camera processing conjunctival images.* PLoS One | [PMID 38739605](https://pubmed.ncbi.nlm.nih.gov/38739605/) · `10.1371/journal.pone.0302883` | `N=435` ED patients; real-time smartphone RAW + **high-hue ratio (`HHR`)**: overall accuracy `75.4%`, bias `0.10 g/dL`, **`AUC 0.92` (`<7 g/dL`)** & **`AUC 0.90` (`<9 g/dL`)**. | Provides `HHR` feature and supports severe-anemia referral thresholds. |
 | 3 | **Collings et al. (2016)** | *Non-Invasive Detection of Anaemia Using Digital Photographs of the Conjunctiva.* PLoS One | [PMID 27070544](https://pubmed.ncbi.nlm.nih.gov/27070544/) · `10.1371/journal.pone.0153286` | Introduced **Erythema Index (`EI`)** (`CV 2.96%`). Proved **palpebral** conjunctiva correlates better with Hb than forniceal and beats clinician gestalt. | Justifies lower-eyelid targeting & `EI` colorimetry feature. |
 | 4 | **Dimauro et al. (2023)** | *An intelligent non-invasive system for automated diagnosis of anemia exploiting a novel dataset.* Artif Intell Med | [PMID 36710064](https://pubmed.ncbi.nlm.nih.gov/36710064/) · `10.1016/j.artmed.2022.102477` | Releases public multi-ethnic **Italian + Indian** conjunctiva dataset (*EYES-DEFY-ANEMIA*); RUSBoost achieved robust cross-ethnicity classification. | Primary South Asian-inclusive dataset for training + sclera WB validation. |
-| 5 | **Wemyss, Rajendram & Leung (2025)** | *Pitfalls in Using Pallor of the Eye to Detect Anaemia with Digital Cameras.* IEEE EMBC | [PMID 41336428](https://pubmed.ncbi.nlm.nih.gov/41336428/) · `10.1109/EMBC58623.2025.11253991` | Monte-Carlo tissue optics simulation: vessel depth/density/diameter alone can yield similar redness at `2.35` vs `15 g/dL`. | Judge Q&A safeguard: proves why multi-feature colorimetry + WB + triage questions are required. |
+| 5 | **Wemyss, Rajendram & Leung (2025)** | *Pitfalls in Using Pallor of the Eye to Detect Anaemia with Digital Cameras.* IEEE EMBC | [PMID 41336428](https://pubmed.ncbi.nlm.nih.gov/41336428/) · `10.1109/EMBC58623.2025.11253991` | Monte-Carlo tissue optics simulation: vessel depth/density/diameter alone can yield similar redness at `2.35` vs `15 g/dL`. | Explains why multi-feature colorimetry + WB + triage questions are required. |
 | 6 | **Wendt et al. (2023)** | *Thalassemia and hemoglobinopathy prevalence in a community-based sample in Sylhet, Bangladesh.* Orphanet J Rare Dis | [PMID 37468973](https://pubmed.ncbi.nlm.nih.gov/37468973/) · `10.1186/s13023-023-02821-3` | Rural Sylhet (`n=900` women, `n=395` children): **11% of women & 10% of children** carry an inherited blood disorder (`7%`/`5%` α-thal, `2–3%` β-thal & HbE). | Clinical epidemiology justifying Bangladesh-specific hemoglobinopathy screening. |
 | 7 | **Hossain et al. (2025)** | *Thalassemia in Bangladesh: progress, challenges, and a strategic blueprint for prevention.* Orphanet J Rare Dis | [PMID 40640823](https://pubmed.ncbi.nlm.nih.gov/40640823/) · `10.1186/s13023-025-03744-x` | Nationwide carrier rate **`10.9–13.3%`** (`17–22M` carriers); **HbE-Beta Thalassemia** causes most transfusion-dependent cases; `74%` out-of-pocket burden. | Directly justifies MatriNova's 3 triage questions + `HbE / Thalassemia Flag`. |
 
@@ -104,7 +104,7 @@ Not every paper or dataset in this dossier needs to be downloaded or coded — u
 
 ## 2. Section 2 — Diabetes & GDM Risk via 30s Smartphone PPG (`/api/ppg/analyze`)
 
-### 2.1 Scientific Positioning & Judge-Proof Truth
+### 2.1 Scientific Positioning and Limits
 - **What Section 2 detects:** **Diabetes / GDM Risk Tier (`Low / Moderate / High Risk`)**, NOT a fake exact lab `HbA1c %` or live mg/dL finger-prick glucose number.
 - **Why not exact `HbA1c %` from a phone?** Standard smartphone cameras have broad RGB filters, block Near-Infrared (`>700 nm`) via IR-cut filters, and use 8-bit quantization — even a 2026 hospital camera CNN (*Abdullah 2026*) had `±1.081%` HbA1c MAE (wider than the entire `5.6% → 6.5%` clinical gap), and no large open PPG dataset provides diabetic `HbA1c %` labels.
 - **Why fingertip PPG DOES work for Diabetes Risk:** Chronic hyperglycemia stiffens microvasculature (flattening the **dicrotic notch**, shifting 2nd-derivative **APG stiffness ratios**) and reduces parasympathetic **HRV (`RMSSD`)**. *Avram et al. (Nature Medicine, 2020)* validated this across `61,000+` people (`AUC 0.77` PPG-only → **`AUC 0.83`** fused with Age + BMI).
@@ -174,7 +174,7 @@ Not every paper or dataset in this dossier needs to be downloaded or coded — u
 5. **I:E Ratio, Apnea Pause (`>15s`) & `60s WHO Standard` Toggle:**
     - Measure median rise time (inspiration) vs. fall time (expiration) for `I:E` ratio (e.g., `1:1.5`).
     - Flag apnea pause if sliding RMS breathing amplitude drops below noise floor for `> 15s` while macro-motion is low.
-    - Add a **`30s Quick / 60s WHO Standard`** toggle in the UI so CHWs and clinical judges can run full 1-minute WHO-compliant counts when desired.
+    - Add a **`30s Quick / 60s WHO Standard`** toggle in the UI so CHWs and clinicians can run full 1-minute WHO-compliant counts when desired.
 
 ### 3.3 Verified Peer-Reviewed Research Papers (Section 3)
 
@@ -204,13 +204,13 @@ Not every paper or dataset in this dossier needs to be downloaded or coded — u
 
 ---
 
-## 4. Engine-First Execution Plan, Deployment & Judge Q&A
+## 4. Engine-First Execution Plan, Deployment and Common Questions
 
 ### 4.1 Engine-First Build Methodology & Function Contracts
 Build and validate the **3 standalone AI/CV/DSP engines first** (proving real accuracy on public datasets before touching UI glue), then wrap them in FastAPI and connect to the existing React 19 PWA (**do NOT rebuild the frontend in Flutter/React Native**):
 
 1. **Order of Build:**
-    - **Phase A — Engine 3 (`breathing_engine.py`):** Fastest win (zero ML training). Validate optical flow + Hilbert Phase Angle (`θ`) directly on `Projahnmo BD` / `AIR-400` / `WHO IMCI` clips.
+    - **Phase A — Engine 3 (`breathing_engine.py`):** Fastest to deliver (zero ML training). Validate optical flow + Hilbert Phase Angle (`θ`) directly on `Projahnmo BD` / `AIR-400` / `WHO IMCI` clips.
     - **Phase B — Engine 1 (`anemia_engine.py` + `anemia_model.joblib`):** Build Sclera WB + colorimetry extractor; train & cross-validate on `EYES-DEFY-ANEMIA` + `CP-AnemiC`.
     - **Phase C — Engine 2 (`ppg_engine.py` + `ppg_model.joblib`):** Extract `30 Hz` PPG/APG + HRV features from `VitalDB` `30s` windows; train & externally validate on `PPG-BP`.
     - **Phase D — Thin FastAPI Wrapper & PWA Integration (`backend/` + `frontend/`):** Expose the 3 engines via FastAPI (~50 lines of router glue), deploy to Hugging Face Spaces, fix Vercel SPA `404` rewrite, and wire `LIVE` mode + visual overlays + `60s WHO` toggle + `Anemia/HbE → OGTT` Care Passport link.
@@ -226,7 +226,7 @@ analyze_breathing(video_path, baby_age_months) -> dict
 
 We do **not** have to guess between classical ML and Deep Learning (CNN): huge CNNs (e.g., *Avram 2020*'s 39-layer CNN) need `50,000+` patients and overfit small datasets, whereas **lightweight CNNs** train in `1–3 min` on our **RTX 3050 GPU**. So we benchmark **Feature ML vs. Lightweight CNN vs. Hybrid** and ship whichever wins cross-validation:
 
-| Engine | Classical / Feature ML Baseline | Lightweight Deep Learning (CNN) | Winning Hybrid / Ship Decision |
+| Engine | Classical / Feature ML Baseline | Lightweight Deep Learning (CNN) | Selected Hybrid / Ship Decision |
 | :--- | :--- | :--- | :--- |
 | **Engine 1: Anemia** (`928` eye images) | Sclera WB + Colorimetry (`EI`, `L*a*b*`, `HHR`) + **LightGBM / Ridge** | Pretrained **`MobileNetV3-Small` / `EfficientNet-B0` CNN** *(transfer learning)* | **Hybrid Fusion:** Concatenate CNN embeddings + Sclera Colorimetry features under strict patient-grouped CV. |
 | **Engine 2: Diabetes PPG** (`VitalDB` + `PPG-BP`) | **Clinical-Only** baseline vs. Elgendi 2018 APG stiffness + `30s` HRV (`RMSSD`) + **LightGBM / LogReg** | **Compact 1D-CNN / Mini-ResNet** directly on the `30 Hz` raw PPG wave *(scaled-down Avram 2020)* | **Benchmark & Ensemble:** Ship highest subject-level CV ROC-AUC (`Clinical` vs `LightGBM` vs `1D-CNN` vs `Ensemble`) + external `PPG-BP` check. |
@@ -247,7 +247,7 @@ We do **not** have to guess between classical ML and Deep Learning (CNN): huge C
 | **Member 3 (CV/DSP — Breathing)** | `breathing_engine.py` + Dual-ROI Optical Flow + Hilbert Phase Angle (`θ`) + `SQI` motion gating | `RR MAE (< 3 bpm)` & `±2 bpm` agreement on Bangladesh Projahnmo / `AIR-400` + live WHO IMCI chest-indrawing clip |
 | **Member 4 (Full-Stack & Integration)** | FastAPI Gateway + HF Spaces Docker deploy + connect React PWA (`DEMO`/`LIVE` toggle) + fix Vercel `404` rewrite + `60s WHO` option + Care Passport link | End-to-end `< 3 min` live workflow + Bengali TTS + Print/Share Referral Slip |
 
-### 4.4 Top 5 Hackathon Judge Q&A Cheat Sheet
+### 4.4 Frequently Asked Technical Questions
 1. **Why eye photo instead of fingertip PPG for Anemia?**  
    Inner lower eyelid has zero melanin, zero calluses, zero henna interference, works with visible RGB on cheap Android phones, and provides the white sclera for card-free lighting normalization.
 2. **Why doesn't Section 2 output an exact `HbA1c %` number?**  
