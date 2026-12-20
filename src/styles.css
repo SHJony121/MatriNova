@@ -1776,12 +1776,19 @@
 .history-chip-row,
 .summary-row-item {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 4px 10px;
   font-size: 12px;
   padding: 6px 0;
   border-bottom: 1px dashed var(--border);
+}
+.summary-row-item > span {
+  max-width: 100%;
+}
+.summary-row-item .numeric {
+  white-space: nowrap;
 }
 .history-chip-row:last-child,
 .summary-row-item:last-child {
