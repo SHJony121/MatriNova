@@ -9,15 +9,11 @@ dist
 __pycache__
 .pytest_cache
 data
-src
-public
-scripts
-tests
 test-results
 playwright-report
-anemia_audit
+research
+docs
 anemia_resource
-outputs
 ml
 *.db
 *.sqlite3

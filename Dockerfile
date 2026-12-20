@@ -1,7 +1,22 @@
-# MatriNova unified backend container for Hugging Face Spaces (Docker SDK, 16 GB RAM free)
-# Runs both isolated Python environments behind Nginx on port 7860:
-#   - /opt/venv-anemia  (NumPy 1.x + MediaPipe + Anemia v3)      -> 127.0.0.1:8000
-#   - /opt/venv-engines (NumPy 2.x + PaPaGei-S + Breathing + DB) -> 127.0.0.1:8001
+# MatriNova unified single-origin container (Railway / Hugging Face Spaces Docker SDK)
+# Stage 1 builds the React/Vite PWA into /build/dist; Stage 2 serves both the PWA and
+# both isolated Python services behind Nginx on $PORT (default 7860):
+#   - /app/dist                                                   -> static PWA + SPA fallback
+#   - /opt/venv-anemia  (NumPy 1.x + MediaPipe + Anemia v3)       -> 127.0.0.1:8000
+#   - /opt/venv-engines (NumPy 2.x + PaPaGei-S + Breathing + DB)  -> 127.0.0.1:8001
+
+FROM node:20-slim AS frontend-builder
+
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY index.html tsconfig.json vite.config.ts ./
+COPY src ./src
+COPY public ./public
+COPY scripts ./scripts
+ENV VITE_API_BASE_URL=""
+ENV VITE_DEMO_MODE="true"
+RUN npm run build
 
 FROM python:3.11-slim
 
@@ -48,6 +63,7 @@ RUN useradd -m -u 1000 user \
     && mkdir -p /app/backend/data /tmp/nginx_body /tmp/nginx_proxy /tmp/nginx_fastcgi /tmp/nginx_uwsgi /tmp/nginx_scgi \
     && chown -R user:user /app /tmp/nginx_*
 
+COPY --from=frontend-builder --chown=user:user /build/dist /app/dist
 COPY --chown=user:user backend /app/backend
 COPY --chown=user:user engines /app/engines
 COPY --chown=user:user deploy /app/deploy

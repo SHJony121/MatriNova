@@ -1,10 +1,12 @@
 #!/bin/sh
 set -eu
 
-# Default CORS allows browser requests from any Vercel/local origin when not overridden.
-# Tighten both variables in Hugging Face Space Secrets after Vercel gives your final URL.
-export ANEMIA_ORIGINS="${ANEMIA_ORIGINS:-*}"
-export ENGINE_ORIGINS="${ENGINE_ORIGINS:-*}"
+# Single-origin serving needs no wildcard CORS. Leave empty unless an external origin must call the API.
+export ANEMIA_ORIGINS="${ANEMIA_ORIGINS:-}"
+export ENGINE_ORIGINS="${ENGINE_ORIGINS:-}"
+
+PORT="${PORT:-7860}"
+sed "s/__PORT__/${PORT}/g" /app/deploy/nginx.conf > /tmp/nginx.conf
 
 mkdir -p /tmp/nginx_body /tmp/nginx_proxy /tmp/nginx_fastcgi /tmp/nginx_uwsgi /tmp/nginx_scgi /app/backend/data
 
@@ -23,5 +25,5 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "[MatriNova] Starting Nginx reverse proxy on port 7860..."
-exec nginx -c /app/deploy/nginx.conf -g "daemon off;"
+echo "[MatriNova] Starting Nginx (PWA + API reverse proxy) on port ${PORT}..."
+exec nginx -c /tmp/nginx.conf -g "daemon off;"
