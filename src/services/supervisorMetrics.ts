@@ -9,7 +9,8 @@ export interface CostInputs {
   hemocueLifeMonths: number;
   cuvetteBdt: number;
   glucoseStripBdt: number;
-  matrinovaPerScanBdt: number;
+  /** What the buyer pays MatriNova per unit per month (BUSINESS_CASE.md pricing). */
+  matrinovaPerUnitMonthBdt: number;
 }
 
 export interface CostLens {
@@ -25,19 +26,22 @@ export const COST_LENSES: CostLens[] = [
     id: "brac_chw",
     label: "BRAC NGO CHW",
     unitLabel: "সক্রিয় CHW",
-    defaults: { units: 500, screensPerUnitMonth: 60, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerScanBdt: 3 },
+    // ৳400 per active CHW per month.
+    defaults: { units: 500, screensPerUnitMonth: 60, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerUnitMonthBdt: 400 },
   },
   {
     id: "rmg_factory",
     label: "RMG Garment Factory ESG",
     unitLabel: "ফ্যাক্টরি হেলথ কর্নার",
-    defaults: { units: 20, screensPerUnitMonth: 400, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerScanBdt: 3 },
+    // ৳200 per female worker per year; a 2,500-worker factory pays ৳41,667 a month.
+    defaults: { units: 20, screensPerUnitMonth: 400, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerUnitMonthBdt: 41667 },
   },
   {
     id: "dghs_clinic",
     label: "DGHS Community Clinic",
     unitLabel: "কমিউনিটি ক্লিনিক",
-    defaults: { units: 150, screensPerUnitMonth: 120, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerScanBdt: 3 },
+    // ৳2,500 per community clinic per month.
+    defaults: { units: 150, screensPerUnitMonth: 120, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerUnitMonthBdt: 2500 },
   },
 ];
 
@@ -46,8 +50,8 @@ export function costModel(i: CostInputs) {
   const screens = Math.max(0, i.units) * Math.max(0, i.screensPerUnitMonth);
   const hardware = (Math.max(0, i.units) * i.hemocueDeviceBdt) / Math.max(1, i.hemocueLifeMonths);
   const conventional = hardware + screens * (i.cuvetteBdt + i.glucoseStripBdt);
-  // One anemia + one diabetes scan per screening visit.
-  const matrinova = screens * 2 * i.matrinovaPerScanBdt;
+  // The buyer's subscription; scans are unlimited within it.
+  const matrinova = Math.max(0, i.units) * i.matrinovaPerUnitMonthBdt;
   const monthlySavings = conventional - matrinova;
   return {
     screens,

@@ -194,3 +194,25 @@ def test_health_and_pg_helpers(app, sign_in):
                 " AND NOT relrowsecurity"
             ).fetchall()
             assert open_tables == []  # Supabase's public API must not reach any table
+
+
+def test_programme_insights_for_buyers(sign_in):
+    batch = family("p1", "Fatema")
+    batch["patients"][0].update(weeks=30)
+    batch["screenings"][0].update(metrics={"hb": 9.8, "ida_thal_flag": True}, createdAt=platform_api.now_iso())
+    # Devices send milliseconds: 2026-12-19T06:00:00.000Z
+    batch["screenings"][1].update(createdAt=platform_api.now_iso().replace("Z", ".000Z"))
+    batch["labRecords"][0].update(researchConsent=True, verified=True, linkedScreeningId="s1-p1")
+    sign_in("worker1").post("/api/sync", json=batch)
+    sign_in("lab1").post(f"/api/vouchers/{CODE}/redeem")
+    a = sign_in("admin").get("/api/supervisor/analytics").json()
+    hb = a["calibration"]["hb"]
+    assert hb["n"] == 1 and hb["mae"] == 0.2 and hb["bias"] == 0.2 and hb["withinTolerancePct"] == 100.0
+    assert hb["samplePairs"] == 0 and a["supply"]["sampleRecords"] == 0
+    assert a["calibration"]["rr"]["n"] == 0 and a["calibration"]["rr"]["mae"] is None
+    assert a["research"] == {"consentedLabRecords": 1, "pairedWithAi": 1}
+    assert a["labLedger"]["feeBdt"] == 60 and a["labLedger"]["redeemed"] == 1 and a["labLedger"]["dueBdt"] == 60
+    supply = {i["id"]: i for i in a["supply"]["items"]}
+    assert supply["cbc"] == {"id": "cbc", "need": 1, "plan": 2}
+    assert supply["hplc"]["need"] == 1 and supply["ogtt"]["need"] == 1 and supply["ifa"]["need"] == 1
+    assert platform_api._when("2026-12-19T06:00:00.000Z") == platform_api._when("2026-12-19T06:00:00Z")

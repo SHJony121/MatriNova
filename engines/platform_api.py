@@ -486,6 +486,7 @@ def compute_analytics(con: _DB, program: str | None = None) -> dict[str, Any]:
             }
         )
 
+    labs = [lab for lab in _load(con, "labReport") if lab.get("patientId") in patients]
     return {
         "generatedAt": now_iso(),
         "program": program,
@@ -504,6 +505,120 @@ def compute_analytics(con: _DB, program: str | None = None) -> dict[str, Any]:
         "screeningsOverTime": over_time,
         "programs": programs,
         "demoRecords": sum(1 for s in screenings if s.get("demo")),
+        "calibration": calibration(screenings, labs),
+        "research": {
+            "consentedLabRecords": sum(1 for lab in labs if lab.get("researchConsent") and lab.get("verified")),
+            "pairedWithAi": sum(m["n"] for m in calibration(
+                screenings, [lab for lab in labs if lab.get("researchConsent")]
+            ).values()),
+        },
+        "labLedger": lab_ledger(vouchers),
+        "supply": supply_forecast(screenings, patients),
+    }
+
+
+LAB_FEE_BDT = 60  # flat SaaS fee per redeemed voucher; never a percentage, never paid to a health worker
+
+
+def _when(value: Any) -> float | None:
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def _number(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def calibration(screenings: list[dict[str, Any]], labs: list[dict[str, Any]]) -> dict[str, Any]:
+    """|AI − Lab| for the same quantity only: Hb g/dL vs lab Hb, breathing BPM vs counted RR.
+
+    Each lab value is paired with its linked screening, else the same patient's screening of
+    that module closest in time. Sample (demo) pairs are counted in `samplePairs` so the page
+    can label them. `recent` covers the last 30 days.
+    """
+    by_id = {s["id"]: s for s in screenings}
+    pairs: dict[str, list[tuple[float, float, float | None]]] = {"hb": [], "rr": []}
+    samples: Counter = Counter()
+    for lab in labs:
+        for key, module, ai_key, lab_key in (("hb", "anemia", "hb", "hb"), ("rr", "breathing", "rr", "respiratoryRate")):
+            lab_value = _number(lab.get(lab_key))
+            if lab_value is None:
+                continue
+            linked = by_id.get(lab.get("linkedScreeningId") or "")
+            if not linked or linked.get("module") != module:
+                target = _when(lab.get("testedAt") or lab.get("createdAt"))
+                same = [s for s in by_id.values() if s.get("patientId") == lab.get("patientId") and s.get("module") == module]
+                same = [s for s in same if _number((s.get("metrics") or {}).get(ai_key)) is not None]
+                if not same:
+                    continue
+                linked = min(same, key=lambda s: abs((_when(s.get("createdAt")) or 0) - (target or 0)))
+            ai_value = _number((linked.get("metrics") or {}).get(ai_key))
+            if ai_value is not None:
+                pairs[key].append((ai_value, lab_value, _when(linked.get("createdAt"))))
+                samples[key] += bool(linked.get("demo"))
+    cutoff = (now() - timedelta(days=30)).timestamp()
+    tolerance = {"hb": 1.0, "rr": 5.0}
+
+    def summary(key: str, rows: list[tuple[float, float, float | None]]) -> dict[str, Any]:
+        def mae(items):
+            return round(sum(abs(a - b) for a, b, _ in items) / len(items), 2) if items else None
+
+        recent = [r for r in rows if r[2] is not None and r[2] >= cutoff]
+        return {
+            "n": len(rows),
+            "mae": mae(rows),
+            "bias": round(sum(a - b for a, b, _ in rows) / len(rows), 2) if rows else None,
+            "withinTolerancePct": round(sum(abs(a - b) <= tolerance[key] for a, b, _ in rows) / len(rows) * 100, 1)
+            if rows else None,
+            "tolerance": tolerance[key],
+            "recentN": len(recent),
+            "recentMae": mae(recent),
+            "samplePairs": samples[key],
+        }
+
+    return {key: summary(key, rows) for key, rows in pairs.items()}
+
+
+def lab_ledger(vouchers: list[dict[str, Any]]) -> dict[str, Any]:
+    redeemed = [v for v in vouchers if v.get("redeemed_at")]
+    by_month: Counter = Counter(str(v["redeemed_at"])[:7] for v in redeemed)
+    return {
+        "feeBdt": LAB_FEE_BDT,
+        "redeemed": len(redeemed),
+        "dueBdt": len(redeemed) * LAB_FEE_BDT,
+        "byMonth": [{"month": m, "redeemed": n, "dueBdt": n * LAB_FEE_BDT} for m, n in sorted(by_month.items())],
+    }
+
+
+def supply_forecast(screenings: list[dict[str, Any]], patients: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Demand planning for clinician-confirmed care over the last 30 days, with a 20% buffer.
+
+    Counts referrals the screens produced; it never orders or prescribes anything.
+    Sample (demo) screenings are included and counted in `sampleRecords`.
+    """
+    cutoff = (now() - timedelta(days=30)).timestamp()
+    recent = [s for s in screenings if (_when(s.get("createdAt")) or 0) >= cutoff]
+    flagged = {s["patientId"] for s in recent if s.get("module") == "anemia" and s.get("severity") != "green"}
+    hbe = {s["patientId"] for s in recent if (s.get("metrics") or {}).get("ida_thal_flag") is True}
+    gdm = {s["patientId"] for s in recent if s.get("module") == "diabetes" and s.get("severity") != "green"}
+    breathing = sum(1 for s in recent if s.get("module") == "breathing" and s.get("severity") != "green")
+    pregnant = sum(1 for p in patients.values() if (p.get("weeks") or 0) > 0 and p.get("maternalStatus") != "postpartum")
+
+    def buffered(n: int) -> int:
+        return -(-n * 12 // 10)  # ceil(n × 1.2)
+
+    return {
+        "windowDays": 30,
+        "sampleRecords": sum(1 for s in recent if s.get("demo")),
+        "items": [
+            {"id": "cbc", "need": len(flagged), "plan": buffered(len(flagged))},
+            {"id": "hplc", "need": len(hbe), "plan": buffered(len(hbe))},
+            {"id": "ogtt", "need": len(gdm | hbe), "plan": buffered(len(gdm | hbe))},
+            {"id": "ifa", "need": pregnant, "plan": buffered(pregnant)},
+            {"id": "child_review", "need": breathing, "plan": buffered(breathing)},
+        ],
     }
 
 

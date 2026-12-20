@@ -71,6 +71,21 @@ export interface Analytics {
   screeningsOverTime: { date: string; green: number; yellow: number; red: number; total: number }[];
   programs: { program: ProgramType; mothers: number; screenings: number; alerts: number; facilities: string[] }[];
   demoRecords: number;
+  calibration: Record<"hb" | "rr", CalibrationSummary>;
+  research: { consentedLabRecords: number; pairedWithAi: number };
+  labLedger: { feeBdt: number; redeemed: number; dueBdt: number; byMonth: { month: string; redeemed: number; dueBdt: number }[] };
+  supply: { windowDays: number; sampleRecords: number; items: { id: "cbc" | "hplc" | "ogtt" | "ifa" | "child_review"; need: number; plan: number }[] };
+}
+
+export interface CalibrationSummary {
+  n: number;
+  mae: number | null;
+  bias: number | null;
+  withinTolerancePct: number | null;
+  tolerance: number;
+  recentN: number;
+  recentMae: number | null;
+  samplePairs: number;
 }
 
 export type SignInState = "online" | "signed_in" | "signed_out";

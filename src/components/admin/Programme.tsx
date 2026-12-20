@@ -17,6 +17,7 @@ import type { ProgramType } from "../../types";
 import { En } from "../layout/UI";
 import { PROGRAM_LABELS } from "../care/MotherProfileCard";
 import { Kpi, Loading, Title } from "./parts";
+import { CalibrationCard, LabLedger, ResearchCard, SdgStrip, SupplyForecast } from "./Insights";
 
 /** Programme totals without names, the cost model, and exports for partners. */
 export function Programme() {
@@ -62,6 +63,10 @@ export function Programme() {
         <Kpi label="মোট স্ক্রিনিং" en="Total screenings" value={a.screeningsTotal} />
       </div>
 
+      <SdgStrip a={a} />
+      <CalibrationCard a={a} />
+      <ResearchCard a={a} />
+
       <section className="care-card">
         <strong>স্ক্রিনিং কার্যক্রম <En>Screening activity over time</En></strong>
         {a.screeningsOverTime.length ? (
@@ -104,6 +109,8 @@ export function Programme() {
       </section>
 
       <CostCalculator initial={program || "brac_chw"} />
+      <LabLedger a={a} />
+      <SupplyForecast a={a} />
 
       <section className="care-card">
         <strong>PII-মুক্ত এক্সপোর্ট <En>PII-stripped exports (pseudonymous refs only)</En></strong>
@@ -139,7 +146,7 @@ const FIELDS: { key: keyof CostInputs; label: string }[] = [
   { key: "hemocueLifeMonths", label: "যন্ত্রের আয়ু (মাস)" },
   { key: "cuvetteBdt", label: "কিউভেট / টেস্ট (৳)" },
   { key: "glucoseStripBdt", label: "গ্লুকোজ স্ট্রিপ (৳)" },
-  { key: "matrinovaPerScanBdt", label: "MatriNova / স্ক্যান (৳)" },
+  { key: "matrinovaPerUnitMonthBdt", label: "MatriNova সাবস্ক্রিপশন / ইউনিট / মাস (৳)" },
 ];
 
 function CostCalculator({ initial }: { initial: ProgramType }) {
