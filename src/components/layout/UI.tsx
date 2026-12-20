@@ -12,7 +12,7 @@ export function Brand() {
   return (
     <div className="brand">
       <img src="/icon.svg" width="40" height="40" alt="" />
-      <strong>ম্যাট্রিনোভা</strong>
+      <strong>মাতৃনোভা</strong>
     </div>
   );
 }

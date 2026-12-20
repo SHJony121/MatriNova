@@ -1,4 +1,4 @@
-# MatriNova
+# MatriNova · মাতৃনোভা
 
 **মা ও শিশুর যত্ন** · Offline-first maternal and child health screening for rural Bangladesh.
 
@@ -243,13 +243,21 @@ Results from the latest run on the current code (21 Dec 2026).
 
 **Production build: passed** (`npm run build`: type check, Vite build, service worker)
 
-**Server tests** (Pytest):
+**Server tests: 70 / 70 passed** (Pytest)
 
-| Suite | Tests | Command |
-| :--- | :---: | :--- |
-| Engines, accounts, access rules, programme insights, fictional care-gap scenarios | 70 | `pytest tests -q --ignore=tests/container_check.py` |
-| Anemia engine | 47 | `pytest backend/tests -q` |
-| Browser end-to-end | — | `npm run test:e2e` |
+| Test file | What it checks | Passed |
+| :--- | :--- | :---: |
+| `test_access.py` | Login, roles, who can see and change what | 28 / 28 |
+| `test_platform_api.py` | Sync, vouchers, programme analytics, exports | 14 / 14 |
+| `test_engine_api.py` | Diabetes and breathing API endpoints | 8 / 8 |
+| `test_care_gap_scenarios.py` | Fictional families from start to finish | 7 / 7 |
+| `test_breathing_engine.py` | Breathing rate and indrawing detection | 6 / 6 |
+| `test_ppg_engine.py` | Pulse signal processing | 5 / 5 |
+| `test_ocr_api.py` | Lab report reading | 2 / 2 |
+
+**Anemia engine tests: 41 passed, 6 skipped** (`pytest backend/tests`). The 6 skipped tests need the research datasets (EYES-DEFY-ANEMIA, CP-AnemiC) and trained model files, which are not stored in the repository.
+
+**Browser end-to-end tests:** `npm run test:e2e` (Playwright)
 
 `tests/care_gap_scenarios.py` creates five **fictional** families. They are used to check the visit score, AI vs lab accuracy, the referral ledger, supply planning, and that exports contain no personal data.
 

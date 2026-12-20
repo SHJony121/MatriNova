@@ -45,7 +45,7 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
 
   const text =
     lang === "bn"
-      ? `ম্যাট্রিনোভা ডাক্তার সামারি ও রেফারেল\nমা: ${active?.mother} (${active?.age} বছর) | ${statusTextBn}\nশিশু: ${active?.baby} · ${active?.babyMonths} মাস\n${latest.map((r) => `${r.demo ? "[নমুনা] " : ""}${r.summary}: ${r.value}। ${r.action}`).join("\n")}\nল্যাব পরীক্ষা: ${labs.join(", ") || "চিকিৎসকের মূল্যায়ন অনুযায়ী"}\nএটি গবেষণামূলক স্ক্রিনিং সারাংশ, চূড়ান্ত রোগ নির্ণয় নয়।`
+      ? `মাতৃনোভা ডাক্তার সামারি ও রেফারেল\nমা: ${active?.mother} (${active?.age} বছর) | ${statusTextBn}\nশিশু: ${active?.baby} · ${active?.babyMonths} মাস\n${latest.map((r) => `${r.demo ? "[নমুনা] " : ""}${r.summary}: ${r.value}। ${r.action}`).join("\n")}\nল্যাব পরীক্ষা: ${labs.join(", ") || "চিকিৎসকের মূল্যায়ন অনুযায়ী"}\nএটি গবেষণামূলক স্ক্রিনিং সারাংশ, চূড়ান্ত রোগ নির্ণয় নয়।`
       : `MatriNova Digital Doctor Summary\nMother: ${active?.mother} (${active?.age} yrs) | ${statusTextEn}\nChild: ${active?.baby} · ${active?.babyMonths} months\n${latest.map((r) => `${r.demo ? "[Sample] " : ""}${r.module.toUpperCase()}: ${r.value} (${r.severity})`).join("\n")}\nLab Reports (${patientLabs.length}): ${patientLabs.map((l) => `${l.testName} (${l.testedAt})`).join("; ") || "None"}\nPending Follow-ups: ${pendingFollowUps.map((f) => `${f.title} (${f.scheduledAt.slice(0, 10)})`).join("; ") || "None"}\nScreening summary only — not a standalone clinical diagnosis.`;
 
   return (
