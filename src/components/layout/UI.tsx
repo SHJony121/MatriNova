@@ -51,11 +51,13 @@ export function Listen({
   full = false,
   label,
   iconOnly = false,
+  audioSrc,
 }: {
   text: string;
   full?: boolean;
   label?: string;
   iconOnly?: boolean;
+  audioSrc?: string;
 }) {
   const tts = useBanglaTTS();
   return (
@@ -64,10 +66,15 @@ export function Listen({
         type="button"
         className={full ? "button secondary full" : iconOnly ? "listen listen-icon" : "listen"}
         aria-label={iconOnly ? (tts.speaking ? "থামুন" : label) : undefined}
-        onClick={() => tts.speak(text)}
+        onClick={() => tts.speak(text, audioSrc)}
       >
         {tts.speaking ? <Square size={16} /> : <Volume2 size={iconOnly ? 20 : 16} />}
-        {!iconOnly && (tts.speaking ? "থামুন" : (label ?? (full ? "বাংলায় শুনুন" : "শুনুন")))}
+        {!iconOnly &&
+          (tts.speaking
+            ? "থামুন"
+            : tts.loading
+              ? "অডিও লোড হচ্ছে…"
+              : (label ?? (full ? "বাংলায় শুনুন" : "শুনুন")))}
       </button>
       {tts.fallback && (
         <div className="audio-fallback" role="status">

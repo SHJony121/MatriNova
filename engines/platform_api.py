@@ -335,6 +335,83 @@ def upsert_lab(record: dict[str, Any], user: User = Depends(worker_only)):
     return sync(SyncBatch(labRecords=[record]), user)
 
 
+class MotherDelivery(BaseModel):
+    babyName: str = Field(min_length=1, max_length=80)
+    dob: str = Field(min_length=10, max_length=10)
+    sex: Literal["male", "female"] | None = None
+    birthWeightKg: float | None = Field(default=None, ge=0.5, le=7.0)
+
+
+@router.post("/api/mother/delivery")
+def record_mother_delivery(body: MotherDelivery, user: User = Depends(require("mother"))):
+    """Allow a signed-in mother to record her own delivery and add her newborn."""
+    pid = user.patient_id
+    if not pid:
+        raise fail(404, "missing", "রোগীর প্রোফাইল পাওয়া যায়নি। Mother profile not found.")
+    baby_name = body.babyName.strip()
+    if not baby_name:
+        raise fail(422, "baby", "নবজাতকের নাম লিখুন। Enter the newborn's name.")
+    stamp = iso(now())
+    try:
+        born = datetime.strptime(body.dob, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        months = max(0, min(59, int((now() - born).days // 30.4375)))
+    except ValueError as exc:
+        raise fail(422, "dob", "সঠিক জন্মতারিখ দিন। Use YYYY-MM-DD.") from exc
+
+    with connect() as con:
+        row = con.execute(
+            "SELECT payload FROM records WHERE entity = 'patient' AND id = ? AND deleted_at IS NULL",
+            (pid,),
+        ).fetchone()
+        if row is None:
+            raise fail(404, "missing", "রোগীর প্রোফাইল পাওয়া যায়নি। Mother profile not found.")
+        patient = json.loads(row["payload"])
+        child_id = "c-" + secrets.token_hex(5)
+        new_child: dict[str, Any] = {
+            "id": child_id,
+            "name": baby_name,
+            "dob": body.dob,
+            "months": months,
+            "createdAt": stamp,
+            "motherId": pid,
+        }
+        if body.sex:
+            new_child["sex"] = body.sex
+        if body.birthWeightKg is not None:
+            new_child["birthWeightKg"] = round(body.birthWeightKg, 2)
+
+        children = list(patient.get("children") or [])
+        children.append(new_child)
+        deliveries = list(patient.get("deliveryHistory") or [])
+        deliveries.append(
+            {
+                "id": "d-" + secrets.token_hex(5),
+                "deliveredAt": body.dob,
+                "previousLmp": patient.get("lmp"),
+                "previousEdd": patient.get("edd"),
+                "babyName": baby_name,
+            }
+        )
+        updated = {
+            **patient,
+            "maternalStatus": "postpartum",
+            "weeks": 0,
+            "baby": baby_name,
+            "babyMonths": months,
+            "children": children,
+            "activeChildId": child_id,
+            "deliveryHistory": deliveries,
+            "updatedAt": stamp,
+        }
+        con.execute(
+            "UPDATE records SET updated_at = ?, payload = ?, received_at = ?, version = version + 1, updated_by = ?"
+            " WHERE entity = 'patient' AND id = ?",
+            (stamp, json.dumps(updated, ensure_ascii=False), stamp, user.session_id, pid),
+        )
+        audit(con, "mother.delivery", user=user, target=pid)
+    return {"ok": True, "patient": updated, "child": new_child}
+
+
 # -------------------------------------------------------------- vouchers
 
 

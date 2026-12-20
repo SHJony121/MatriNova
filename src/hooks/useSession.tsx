@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { onSignedOut } from "../services/http";
-import { ApiError, fetchMe, login, logout, type Role, type User } from "../services/platformApi";
+import { ApiError, fetchMe, login, logout, register, type RegisterInput, type Role, type User } from "../services/platformApi";
 import { deleteOwnDatabase, selectDatabase } from "../services/offlineStore";
 
 const PROFILE = "matrinova-user";
@@ -91,6 +91,7 @@ function useSessionState() {
     notice,
     accept,
     signIn: async (username: string, password: string) => accept(await login(username, password)),
+    signUp: async (input: RegisterInput) => accept(await register(input)),
     /** `keepData` leaves unsent records on this device for this person's next sign-in. */
     signOut: async ({ everywhere = false, keepData = false } = {}) => {
       const owner = user;

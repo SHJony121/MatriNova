@@ -11,11 +11,12 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -310,9 +311,112 @@ class Login(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class Register(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    username: str = Field(min_length=3, max_length=64)
+    password: str = Field(min_length=8, max_length=128)
+    role: Literal["mother", "health_worker"] = "mother"
+    age: int = Field(default=25, ge=12, le=60)
+    weeks: int = Field(default=0, ge=0, le=42)
+    baby: str | None = Field(default=None, max_length=80)
+    babyMonths: int = Field(default=0, ge=0, le=59)
+    program: Literal["brac_chw", "rmg_factory", "dghs_clinic"] | None = None
+    facility: str | None = Field(default=None, max_length=120)
+
+
+USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
+
+
 class PasswordChange(BaseModel):
     current: str = Field(min_length=1, max_length=128)
     new: str = Field(min_length=8, max_length=128)
+
+
+@router.post("/api/auth/register", status_code=201)
+def register(body: Register, request: Request, response: Response):
+    """Self-registration for mothers and health workers. Admin & lab accounts require an admin."""
+    username = body.username.strip().lower()
+    name = body.name.strip()
+    if not USERNAME_RE.match(username):
+        raise fail(
+            422,
+            "username",
+            "ইউজারনেমে শুধু ইংরেজি ছোট অক্ষর, সংখ্যা, ডট বা হাইফেন দিন (কমপক্ষে ৩ অক্ষর)। Use 3+ letters, numbers, . or -.",
+        )
+    if not name:
+        raise fail(422, "name", "পূর্ণ নাম লিখুন। Enter your name.")
+    if body.password.lower() == username:
+        raise fail(422, "weak", "ইউজারনেম আর পাসওয়ার্ড এক রাখা যাবে না। Choose a stronger password.")
+
+    # Hash outside the database transaction.
+    hashed = hash_password(body.password)
+    at = now()
+    at_iso = iso(at)
+    uid = "u-" + secrets.token_hex(8)
+    patient_id = ("p-" + secrets.token_hex(6)) if body.role == "mother" else None
+    program = body.program if body.role == "health_worker" else None
+    facility = (body.facility or "").strip() or None if body.role == "health_worker" else None
+    token = secrets.token_urlsafe(32)
+    session_id = secrets.token_hex(8)
+    _, absolute = LIFETIMES[body.role]
+    device = _device(request)
+
+    with connect() as con:
+        exists = con.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone()
+        if exists is not None:
+            raise fail(409, "taken", "এই ইউজারনেম আগেই নেওয়া হয়েছে। Username already taken.")
+        con.execute(
+            "INSERT INTO users (id, username, name, role, patient_id, program, facility, password_hash,"
+            " active, must_change, created_at, created_by, last_login_at) VALUES (?,?,?,?,?,?,?,?,1,0,?,?,?)",
+            (uid, username, name, body.role, patient_id, program, facility, hashed, at_iso, "self", at_iso),
+        )
+        if patient_id is not None:
+            maternal_status = "pregnant" if body.weeks > 0 else "non_pregnant"
+            baby_name = (body.baby or "").strip()
+            children = (
+                [
+                    {
+                        "id": "c-" + secrets.token_hex(5),
+                        "name": baby_name,
+                        "months": body.babyMonths,
+                        "createdAt": at_iso,
+                        "motherId": patient_id,
+                    }
+                ]
+                if baby_name
+                else []
+            )
+            patient_payload = {
+                "id": patient_id,
+                "mother": name,
+                "age": body.age,
+                "weeks": body.weeks,
+                "baby": baby_name,
+                "babyMonths": body.babyMonths if baby_name else 0,
+                "children": children,
+                "activeChildId": children[0]["id"] if children else None,
+                "maternalStatus": maternal_status,
+                "createdAt": at_iso,
+                "updatedAt": at_iso,
+            }
+            con.execute(
+                "INSERT INTO records (entity, id, patient_id, updated_at, payload, received_at, version, updated_by)"
+                " VALUES ('patient', ?, ?, ?, ?, ?, 1, ?)",
+                (patient_id, patient_id, at_iso, json.dumps(patient_payload, ensure_ascii=False), at_iso, uid),
+            )
+        con.execute(
+            "INSERT INTO sessions (token_hash, id, user_id, created_at, last_seen_at, expires_at, device)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (token_hash(token), session_id, uid, at_iso, at_iso, iso(at + absolute), device),
+        )
+        user = User(uid, username, name, body.role, patient_id, program, facility, False, session_id)
+        audit(con, "register", user=user, detail=device)
+
+    response.set_cookie(
+        COOKIE, token, max_age=int(absolute.total_seconds()), httponly=True, secure=cookie_secure(),
+        samesite="lax", path="/",
+    )
+    return user.public()
 
 
 @router.post("/api/auth/login")

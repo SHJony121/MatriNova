@@ -7,17 +7,19 @@ Runs apart from the anemia service: MediaPipe there needs NumPy 1.x, these engin
 
 from __future__ import annotations
 
+import io
 import logging
 import os
 import tempfile
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Callable, Literal, TypeVar
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 
 from engines.admin_api import anemia_health
@@ -255,3 +257,30 @@ def ocr_lab_report(media: Annotated[UploadFile, File()]):
     except Exception as exc:
         log.exception("Lab OCR failure")
         raise fail(503, "ocr_engine", "রিপোর্ট পড়া যায়নি। হাতে লিখে মান দিন।") from exc
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+
+
+@lru_cache(maxsize=64)
+def _synthesize_bangla_mp3(text: str) -> bytes:
+    from gtts import gTTS
+
+    buf = io.BytesIO()
+    gTTS(text=text, lang="bn", tld="com").write_to_fp(buf)
+    return buf.getvalue()
+
+
+@app.post("/api/tts/speak")
+def tts_speak(body: TtsRequest):
+    """Fallback Bengali speech synthesis for browsers without an installed bn voice."""
+    text = body.text.strip()
+    if not text:
+        raise fail(422, "empty", "কোনো লেখা নেই।")
+    try:
+        audio = _synthesize_bangla_mp3(text)
+    except Exception as exc:
+        log.warning("Bangla TTS synthesis failed: %s", exc)
+        raise fail(503, "tts", "বাংলা অডিও তৈরি করা যায়নি।") from exc
+    return Response(content=audio, media_type="audio/mpeg")

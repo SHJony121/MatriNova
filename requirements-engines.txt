@@ -20,3 +20,4 @@ pymupdf>=1.24
 psycopg[binary,pool]>=3.2
 tqdm>=4.66
 pytest>=8.0
+gTTS>=2.5

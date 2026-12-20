@@ -22,7 +22,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from engines.auth import COOKIE, User, audit, get_setting, resolve_session
 from engines.db import connect
 
-PUBLIC = {"/api/auth/login", "/api/platform/health", "/api/ready"}
+PUBLIC = {"/api/auth/login", "/api/auth/register", "/api/platform/health", "/api/ready"}
 UPLOAD_PATHS = ("/api/ppg/", "/api/breathing/", "/api/ocr/")
 SCAN_PATHS = (*UPLOAD_PATHS, "/api/scan/")
 SCAN_ROLES = ("health_worker", "mother")
@@ -198,6 +198,8 @@ async def _admit(scope: dict[str, Any], headers: Headers, limit: int, too_large:
     if method not in ("GET", "HEAD", "OPTIONS") and not same_origin(headers):
         raise _error(403, "origin", "অনুরোধটি অন্য ওয়েবসাইট থেকে এসেছে। Cross-site request refused.")
     if path == "/api/auth/login" and not limiter.allow(f"login:{ip}", 60):
+        raise slow_down()
+    if path == "/api/auth/register" and not limiter.allow(f"register:{ip}", 20):
         raise slow_down()
     if path in PUBLIC or not path.startswith("/api/"):
         return

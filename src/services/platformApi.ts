@@ -18,8 +18,23 @@ export interface User {
   mustChangePassword: boolean;
 }
 
+export interface RegisterInput {
+  name: string;
+  username: string;
+  password: string;
+  role: "mother" | "health_worker";
+  age?: number;
+  weeks?: number;
+  baby?: string;
+  babyMonths?: number;
+  program?: ProgramType;
+  facility?: string;
+}
+
 export const login = (username: string, password: string) =>
   call<User>("/api/auth/login", json("POST", { username, password }));
+export const register = (input: RegisterInput) =>
+  call<User>("/api/auth/register", json("POST", input));
 export const fetchMe = () => call<User>("/api/auth/me");
 export const logout = (everywhere = false) =>
   call(`/api/auth/${everywhere ? "logout-all" : "logout"}`, json("POST"));
@@ -56,6 +71,13 @@ export interface TemporaryLogin {
 
 export const openMotherAccount = (patientId: string) =>
   call<TemporaryLogin>(`/api/patients/${encodeURIComponent(patientId)}/account`, json("POST"));
+
+export const recordMotherDelivery = (input: {
+  babyName: string;
+  dob: string;
+  sex?: "male" | "female";
+  birthWeightKg?: number;
+}) => call<{ ok: boolean }>("/api/mother/delivery", json("POST", input));
 
 /* -------------------------------------------------------------------- admin */
 

@@ -51,7 +51,7 @@ export function AudioGuide() {
                 {now && <span className="now-tag">এখন শুনুন<En>For you</En></span>}
                 <h3>{chapter.title}</h3>
                 <En>{chapter.english}</En>
-                <Listen full text={chapter.text} />
+                <Listen full text={chapter.text} audioSrc={`/audio/${chapter.id}.mp3`} />
               </div>
             </section>
           );

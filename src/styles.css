@@ -1712,6 +1712,9 @@
   border-color: var(--primary);
   color: #fff;
 }
+.passport-tab.active .en {
+  color: rgba(255, 255, 255, 0.88);
+}
 
 .trend-stack,
 .lab-section,
