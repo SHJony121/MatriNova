@@ -126,7 +126,7 @@ We built our own computer vision and signal processing pipelines. **No ChatGPT o
 | Diabetes risk | Cleans the pulse signal, takes heart-rate, HRV and artery-stiffness features plus PaPaGei-S embeddings, then runs a female-weighted model. | VitalDB: AUROC 0.748, NPV 96.6 % (women under 55). On outside hospital data (PPG-BP, 115 women) AUROC was only 0.589, so this engine is experimental. |
 | Baby breathing | Optical flow on the video measures chest and belly movement and the breathing rate; the phase between them detects indrawing. | 323 Bangladeshi child videos: 91.4 % sensitivity, 90.5 % specificity, MAE 3.65 breaths/min. On the 296 clearest: 97.0 %, 92.2 % and 2.48. |
 
-Details and limits are in [backend/REPORT.md](backend/REPORT.md) and [ENGINE_2_3_HANDOFF.md](ENGINE_2_3_HANDOFF.md).
+Details and limits are in [backend/REPORT.md](backend/REPORT.md) and [docs/ENGINE_2_3_HANDOFF.md](docs/ENGINE_2_3_HANDOFF.md).
 
 ---
 
@@ -154,6 +154,8 @@ MatriNova/
 ├── public/audio/           offline Bangla audio files
 ├── supabase/migrations/    database schema
 ├── tests/                  server tests and browser tests
+├── docs/                   screenshots, master plan, handoff notes, and references
+├── research/               model audits, benchmarks, and validation plots
 ├── .env.example            settings template
 ├── DEPLOYMENT.md           hosting guide
 ├── BUSINESS_CASE.md        business model and costs
@@ -413,7 +415,7 @@ As required by rulebook section 7.2:
 - **Datasets** (for training and testing only, not included in the repository): EYES-DEFY-ANEMIA, CP-AnemiC, VitalDB, PPG-BP, Projahnmo (Bangladesh), AIR-400.
 - **Demo media:** the demo-mode eyelid image is drawn by code, and every demo result is labelled as a sample.
 
-Medical references are in [RESEARCH_PAPERS.md](RESEARCH_PAPERS.md).
+Medical references are in [docs/RESEARCH_PAPERS.md](docs/RESEARCH_PAPERS.md).
 
 ---
 
