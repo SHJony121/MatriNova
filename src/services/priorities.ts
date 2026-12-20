@@ -1,5 +1,5 @@
 import type { FollowUp, Patient, Screening } from "../types";
-import { isoDay } from "./careSchedule";
+import { decisive, isoDay } from "./careSchedule";
 
 const RANK = { red: 2, yellow: 1, green: 0 } as const;
 
@@ -16,7 +16,7 @@ export function needsAttention(
   followUps: FollowUp[],
   today = isoDay(new Date()),
 ): Priority[] {
-  const newestFirst = [...screenings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const newestFirst = decisive(screenings).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const score = (p: Priority) => Math.max(0, ...p.alerts.map((s) => RANK[s.severity])) * 10 + p.overdue.length;
   return patients
     .map((patient) => {

@@ -222,10 +222,6 @@ export const putVoucher = (v: Voucher) => writeQueued("voucher", touch(v));
 
 export const putFollowUp = (f: FollowUp) => writeQueued("followUp", touch(f));
 
-/** Change something on this device only, such as which child is open. */
-export const putLocal = (entity: SyncEntity, value: { id: string }) =>
-  write([{ store: ENTITY_STORE[entity], value }]);
-
 /** Remove a record here and tell the server about it on the next sync. */
 async function deleteQueued(entity: SyncEntity, id: string) {
   await inTransaction([ENTITY_STORE[entity], "syncQueue"], (tx) => {

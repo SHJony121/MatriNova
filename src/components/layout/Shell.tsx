@@ -50,7 +50,7 @@ export function Shell() {
           <div className="header-top">
             <Brand />
             <span className="chw-badge">{user.name}</span>
-            {worker && store.demo && (
+            {store.demo && (
               <span className="mode-pill demo">
                 <span className="mode-pill-badge">
                   <span className="status-dot" />
@@ -72,12 +72,8 @@ export function Shell() {
               {store.online ? <Wifi size={13} /> : <WifiOff size={13} />}
               <span>
                 {store.online ? "অনলাইন" : "অফলাইন"}
-                {worker && (
-                  <>
-                    {" "}
-                    <i /> <b className="numeric">{store.pending}</b> {store.bangla ? "অপেক্ষমাণ" : "pending"}
-                  </>
-                )}
+                {" "}
+                <i /> <b className="numeric">{store.pending}</b> {store.bangla ? "অপেক্ষমাণ" : "pending"}
               </span>
             </div>
             <button
@@ -156,39 +152,35 @@ export function Shell() {
         )}
         {settings && (
           <Modal title="সেটিংস ও অ্যাকাউন্ট" onClose={() => setSettings(false)}>
-            {worker && (
-              <>
-                <div className="setting-row">
-                  <div>
-                    <strong>ডেমো মোড · Demo mode</strong>
-                    <p>
-                      {store.demo
-                        ? "স্ক্যানের ফল নমুনা এবং সেভাবেই চিহ্নিত থাকে।"
-                        : "আসল ছবি ও ভিডিও সার্ভারে বিশ্লেষণ হয়।"}
-                      <En>{store.demo ? "Scans return labelled sample results." : "Scans are analysed by the server."}</En>
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className={`switch ${store.demo ? "on" : ""}`}
-                    role="switch"
-                    aria-checked={store.demo}
-                    aria-label="ডেমো মোড"
-                    onClick={() => store.setDemo(!store.demo)}
-                  >
-                    <span />
-                  </button>
-                </div>
-                <div className="info-box sync-panel">
-                  <strong>সার্ভারে পাঠানো · Sync</strong>
-                  <p className="numeric">
-                    অপেক্ষমাণ {store.pending - store.failed} · ব্যর্থ {store.failed} · শেষ সিঙ্ক:{" "}
-                    {store.lastSync ? new Date(store.lastSync).toLocaleString("bn-BD") : "কখনো নয় · never"}
-                  </p>
-                  {store.syncError && <ErrorBox>{store.syncError}</ErrorBox>}
-                </div>
-              </>
-            )}
+            <div className="setting-row">
+              <div>
+                <strong>ডেমো মোড · Demo mode</strong>
+                <p>
+                  {store.demo
+                    ? "স্ক্যানের ফল নমুনা এবং সেভাবেই চিহ্নিত থাকে।"
+                    : "আসল ছবি ও ভিডিও সার্ভারে বিশ্লেষণ হয়।"}
+                  <En>{store.demo ? "Scans return labelled sample results." : "Scans are analysed by the server."}</En>
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`switch ${store.demo ? "on" : ""}`}
+                role="switch"
+                aria-checked={store.demo}
+                aria-label="ডেমো মোড"
+                onClick={() => store.setDemo(!store.demo)}
+              >
+                <span />
+              </button>
+            </div>
+            <div className="info-box sync-panel">
+              <strong>সার্ভারে পাঠানো · Sync</strong>
+              <p className="numeric">
+                অপেক্ষমাণ {store.pending - store.failed} · ব্যর্থ {store.failed} · শেষ সিঙ্ক:{" "}
+                {store.lastSync ? new Date(store.lastSync).toLocaleString("bn-BD") : "কখনো নয় · never"}
+              </p>
+              {store.syncError && <ErrorBox>{store.syncError}</ErrorBox>}
+            </div>
             <div className="patient-action-stack">
               <Link className="button secondary full" to="/account" onClick={() => setSettings(false)}>
                 <UserRound size={16} /> আমার অ্যাকাউন্ট · My account

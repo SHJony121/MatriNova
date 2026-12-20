@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from "react";
-import { PageTitle, DemoNotice, ErrorBox } from "../layout/UI";
+import { PageTitle, DemoNotice, En, ErrorBox } from "../layout/UI";
 import { CaptureSession } from "../layout/CaptureSession";
 import { ResultView } from "../passport/ResultView";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { fastBreathingThreshold } from "../../services/clinical";
+import { getActiveChild } from "../../services/careCalculations";
 import { analyze } from "../../services/screeningApi";
 import type { Screening } from "../../types";
 export function Breathing() {
@@ -35,6 +36,18 @@ export function Breathing() {
             setAttempt((a) => a + 1);
           }}
         />
+      ) : !getActiveChild(store.active) ? (
+        <div className="empty-state">
+          <h3>এখনও কোনো শিশু যুক্ত নেই</h3>
+          <p>
+            শিশুর বয়স ছাড়া শ্বাসের সীমা ঠিক করা যায় না।{" "}
+            {store.readOnly ? "স্বাস্থ্যকর্মীকে শিশুর তথ্য যোগ করতে বলুন।" : "আগে শিশুর তথ্য যোগ করুন।"}
+            <En>
+              The breathing limit depends on the baby's age.{" "}
+              {store.readOnly ? "Ask your health worker to add your baby." : "Add the baby's details first."}
+            </En>
+          </p>
+        </div>
       ) : (
         <>
           <div className="infant-age-card">

@@ -41,12 +41,44 @@ def test_only_an_admin_reaches_admin_routes(app, sign_in):
     assert any(a["action"] == "access.denied" for a in admin.get("/api/admin/activity?only=problems").json())
 
 
-def test_only_health_workers_can_scan(sign_in):
-    for username in ("admin", "lab1", "mother1"):
+def test_only_health_workers_and_mothers_can_scan(sign_in):
+    for username in ("admin", "lab1"):
         client = sign_in(username)
         assert client.get("/api/scan/verify").status_code == 403
         assert client.post("/api/ppg/analyze", content=b"x").status_code == 403
-    assert sign_in("worker1").get("/api/scan/verify").status_code == 200
+    for username in ("worker1", "mother1"):
+        assert sign_in(username).get("/api/scan/verify").status_code == 200
+    # Reading lab reports stays with the health worker.
+    assert sign_in("mother1").post("/api/ocr/lab-report", content=b"x").status_code == 403
+
+
+def test_a_mother_adds_home_checks_and_nothing_else(sign_in):
+    worker, mother = sign_in("worker1"), sign_in("mother1")
+    worker.post("/api/sync", json=family("p1", "Fatema"))
+    sign_in("worker2").post("/api/sync", json=family("p2", "Sumaiya"))
+    before = worker.get("/api/records").json()
+    old = before["screenings"][0]
+    check = {**family("p1", "x")["screenings"][0], "id": "home-1", "severity": "red"}
+
+    # Claiming that a health worker did it makes no difference.
+    sent = mother.post("/api/sync", json={"screenings": [{**check, "doneBy": "health_worker"}]}).json()
+    assert sent["syncedIds"] == ["screening:home-1"]
+    seen = {s["id"]: s for s in worker.get("/api/records").json()["screenings"]}
+    assert seen["home-1"]["doneBy"] == "mother" and seen[old["id"]]["doneBy"] == "health_worker"
+    again = mother.post("/api/sync", json={"screenings": [check]}).json()
+    assert again["syncedIds"] == ["screening:home-1"] and again["conflictIds"] == []
+
+    other = {"screenings": [{**check, "id": "home-2", "patientId": "p2"}]}
+    assert mother.post("/api/sync", json=other).json()["reasons"] == {"screening:home-2": "forbidden"}
+    # Her own family's other records, an existing result, and deleting are all out of reach.
+    changed = family("p1", "Changed")
+    changed["screenings"] = [{**old, "severity": "green", "value": "changed"}]
+    result = mother.post("/api/sync", json={**changed, "deleted": ["labReport:lab-p1", "screening:home-1"]}).json()
+    assert result["syncedIds"] == result["conflictIds"] == [f"screening:{old['id']}"]
+    after = worker.get("/api/records").json()
+    assert {s["id"]: s for s in after["screenings"]}[old["id"]] == old
+    for key in ("patients", "labReports", "vouchers", "followUps", "pregnancies"):
+        assert after[key] == before[key], key
 
 
 def test_each_person_downloads_only_their_own_families(sign_in):
@@ -86,11 +118,12 @@ def test_a_worker_cannot_write_to_or_take_over_another_workers_family(sign_in):
     assert two.post("/api/vouchers", json={"patientId": "p1", "test": "CBC"}).status_code == 403
 
 
-def test_mothers_and_labs_cannot_change_records(sign_in):
+def test_other_roles_cannot_change_records(sign_in):
     sign_in("worker1").post("/api/sync", json=family("p1", "Fatema"))
     for username in ("mother1", "lab1", "admin"):
         client = sign_in(username)
-        assert client.post("/api/sync", json=family("p1", "Changed")).status_code == 403
+        if username != "mother1":
+            assert client.post("/api/sync", json=family("p1", "Changed")).status_code == 403
         assert client.post("/api/labs", json={"id": "x", "patientId": "p1"}).status_code == 403
     assert sign_in("mother1").get("/api/vouchers/MN-OGTT-P1").status_code == 403
     assert sign_in("worker1").post("/api/vouchers/MN-OGTT-P1/redeem").status_code == 403

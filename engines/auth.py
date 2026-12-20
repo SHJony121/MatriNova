@@ -388,7 +388,7 @@ def me(user: User = Depends(current_user)):
 
 
 @router.get("/api/scan/verify")
-def verify_scan(user: User = Depends(require("health_worker"))):
+def verify_scan(user: User = Depends(require("health_worker", "mother"))):
     """Asked by the anemia service before it reads a photo."""
     return {"ok": True}
 

@@ -67,12 +67,12 @@ function Gate() {
                   </>
                 }
               />
-              <Route path="screen/anemia" element={<Anemia />} />
-              <Route path="screen/diabetes" element={<Diabetes />} />
-              <Route path="screen/breathing" element={<Breathing />} />
               <Route path="voucher/:code" element={<VoucherVerify />} />
             </>
           )}
+          <Route path="screen/anemia" element={<Anemia />} />
+          <Route path="screen/diabetes" element={<Diabetes />} />
+          <Route path="screen/breathing" element={<Breathing />} />
           <Route path="passport" element={<Passport />} />
           <Route path="account" element={<Account />} />
           <Route path="*" element={<NotFound />} />

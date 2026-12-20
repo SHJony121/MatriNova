@@ -11,7 +11,6 @@ import {
 import {
   all,
   putPatient,
-  putLocal,
   saveScreening,
   putLabReport,
   deleteLabReport,
@@ -43,7 +42,7 @@ const REFRESH_MS = 60000;
 
 function useStoreState() {
   const user = useUser();
-  /** Mothers read their record; only their health worker changes it. */
+  /** A mother may add home checks. Everything else in her record is changed by her health worker. */
   const readOnly = user.role !== "health_worker";
   const [patients, setPatients] = useState<Patient[]>([]),
     [screenings, setScreenings] = useState<Screening[]>([]),
@@ -61,6 +60,8 @@ function useStoreState() {
     [maintenance, setMaintenance] = useState(""),
     [careWorker, setCareWorker] = useState<{ name: string; facility: string | null } | null>(null),
     [withAccount, setWithAccount] = useState<string[]>([]),
+    /** A mother's choice of child, kept off the record she cannot edit. */
+    [childChoice, setChildChoice] = useState(""),
     [ready, setReady] = useState(false);
 
   const [activeId, setActiveId] = useState(
@@ -102,17 +103,17 @@ function useStoreState() {
       const work = async () => {
         setSyncing(true);
         try {
-          if (!readOnly) {
-            const sent = await pushChanges({ force });
-            if (sent.refused)
-              setNotice(
-                "কিছু পরিবর্তন রাখা যায়নি, কারণ পরিবারটি আর আপনার তালিকায় নেই। Some changes were not kept because the family is no longer on your list.",
-              );
-            else if (sent.conflicts)
-              setNotice(
-                "অন্য ডিভাইসে আগে বদলানো হয়েছিল, তাই নতুন তথ্যটি রাখা হয়েছে। Another device changed this record first, so that version was kept.",
-              );
-          }
+          const sent = await pushChanges({ force });
+          if (sent.refused)
+            setNotice(
+              readOnly
+                ? "পরীক্ষার ফলটি রাখা যায়নি। স্বাস্থ্যকর্মীকে জানান। A result was not kept. Please tell your health worker."
+                : "কিছু পরিবর্তন রাখা যায়নি, কারণ পরিবারটি আর আপনার তালিকায় নেই। Some changes were not kept because the family is no longer on your list.",
+            );
+          else if (sent.conflicts)
+            setNotice(
+              "অন্য ডিভাইসে আগে বদলানো হয়েছিল, তাই নতুন তথ্যটি রাখা হয়েছে। Another device changed this record first, so that version was kept.",
+            );
           const records = await pullRecords();
           setCareWorker(records.careWorker);
           setWithAccount(records.withAccount);
@@ -184,10 +185,10 @@ function useStoreState() {
     localStorage.setItem("matrinova-patient", id);
   };
 
-  const rawActive = useMemo(
-    () => patients.find((p) => p.id === activeId) || patients[0],
-    [patients, activeId],
-  );
+  const rawActive = useMemo(() => {
+    const found = patients.find((p) => p.id === activeId) || patients[0];
+    return found && childChoice ? { ...found, activeChildId: childChoice } : found;
+  }, [patients, activeId, childChoice]);
 
   const active = useMemo(
     () => (rawActive ? resolveActivePatient(rawActive) : rawActive),
@@ -227,19 +228,14 @@ function useStoreState() {
     const existing = getPatientChildren(target);
     const chosen = existing.find((c) => c.id === childId);
     if (!chosen) return;
-    const next = {
+    if (readOnly) return setChildChoice(chosen.id);
+    await putPatient({
       ...target,
       baby: chosen.name,
       babyMonths: chosen.months,
       activeChildId: chosen.id,
       children: existing,
-    };
-    if (readOnly) {
-      await putLocal("patient", next);
-      await refresh();
-      return;
-    }
-    await putPatient(next);
+    });
     await changed();
   };
 
@@ -363,14 +359,7 @@ function useStoreState() {
     selectChild,
     transitionToPostpartum,
     save: async (s: Screening) => {
-      const activeChild = rawActive ? getPatientChildren(rawActive).find(
-        (c) => c.id === rawActive.activeChildId,
-      ) : undefined;
-      await saveScreening(
-        s.module === "breathing" && !s.childId && activeChild
-          ? { ...s, childId: activeChild.id }
-          : s,
-      );
+      await saveScreening({ ...s, doneBy: readOnly ? "mother" : "health_worker" });
       await changed();
     },
     saveLabReport: async (report: LabReport) => {

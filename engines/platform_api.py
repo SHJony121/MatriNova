@@ -174,6 +174,12 @@ def _save_record(con: _DB, user: User, entity: str, rec: dict[str, Any], mine: s
     if row is not None and row["patient_id"] != pid:
         raise Refused("forbidden")  # a record never moves to another family
     _validate(entity, rec)
+    if entity == "screening":
+        # Who did the test comes from the login, never from the device.
+        rec.pop("doneBy", None)
+        done_by = json.loads(row["payload"]).get("doneBy") if row else user.role
+        if done_by:
+            rec["doneBy"] = done_by
     if is_new_family:
         assign(con, rid, user.id)
         mine.add(rid)
@@ -225,15 +231,19 @@ def _delete_record(con: _DB, qid: str, mine: set[str]) -> None:
 
 
 @router.post("/api/sync")
-def sync(batch: SyncBatch, user: User = Depends(worker_only)):
-    """Save a device's queued changes. Each record is accepted or refused on its own."""
+def sync(batch: SyncBatch, user: User = Depends(require("health_worker", "mother"))):
+    """Save a device's queued changes. Each record is accepted or refused on its own.
+
+    A mother may add results of home checks on herself and her baby, and change nothing else.
+    """
     synced: list[str] = []
     failed: list[str] = []
     conflicts: list[str] = []
     reasons: dict[str, str] = {}
     versions: dict[str, int] = {}
     with connect() as con:
-        mine = assigned_patients(con, user.id)
+        home = user.role == "mother"
+        mine = {user.patient_id} - {None, ""} if home else assigned_patients(con, user.id)
         jobs: list[tuple[str, str, dict[str, Any] | None]] = [
             (f"{entity}:{rec.get('id') or ''}", entity, rec)
             for key, entity in ENTITIES.items()
@@ -243,6 +253,8 @@ def sync(batch: SyncBatch, user: User = Depends(worker_only)):
         for number, (qid, entity, rec) in enumerate(jobs):
             try:
                 with con.savepoint(f"sp_sync_{number}"):
+                    if home and entity != "screening":
+                        raise Refused("forbidden")
                     if rec is None:
                         _delete_record(con, qid, mine)
                     else:
@@ -262,7 +274,7 @@ def sync(batch: SyncBatch, user: User = Depends(worker_only)):
                 reasons[qid] = str(exc) if isinstance(exc, Refused) else "invalid"
         refused = sum(r == "forbidden" for r in reasons.values())
         if refused:
-            audit(con, "sync", "denied", user, detail=f"{refused} record(s) of families not assigned")
+            audit(con, "sync", "denied", user, detail=f"{refused} record(s) this account may not change")
         if synced:
             audit(con, "sync", "ok", user, detail=f"{len(synced)} saved, {len(failed)} refused, {len(conflicts)} conflicts")
     return {

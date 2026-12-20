@@ -24,4 +24,14 @@ describe("who needs a visit first", () => {
     );
     expect(list.map((p) => p.patient.id)).toEqual(["red", "yellow", "late"]);
   });
+
+  it("puts a risky home check on the list, and lets only a worker's result take a family off it", () => {
+    const home = (s: Screening): Screening => ({ ...s, id: `${s.id}-home`, doneBy: "mother" });
+    const names = (screenings: Screening[]) =>
+      needsAttention([patient("a")], screenings, [], "2026-12-20").map((p) => p.patient.id);
+    const risky = scan("a", "red", "2026-12-01");
+    expect(names([home(risky)])).toEqual(["a"]);
+    expect(names([risky, home(scan("a", "green", "2026-12-02"))])).toEqual(["a"]);
+    expect(names([home(risky), scan("a", "green", "2026-12-02")])).toEqual([]);
+  });
 });

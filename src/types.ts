@@ -129,6 +129,8 @@ export interface Screening {
   labs: string[];
   createdAt: string;
   demo: boolean;
+  /** Set by the server from the login. Missing on results older than home checks. */
+  doneBy?: "health_worker" | "mother";
   metrics: Record<string, string | number | boolean>;
   /** In memory only. Never include in the passport or sync queue. */
   debug_overlay?: string;
