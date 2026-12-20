@@ -379,10 +379,11 @@ Mothers always use MatriNova for free. Organisations pay:
 | :--- | :--- |
 | NGO health programmes | ৳250–400 per health worker per month |
 | Garment factories | ৳200 per female worker per year |
-| Verified completed referrals | ৳60 per referral, paid by the programme |
-| Government clinics (later) | Per-district yearly contract |
+| Verified completed referrals | ৳60 per referral, paid by the programme, counted only when a partner lab redeems the voucher |
+| Partner diagnostic labs | Flat fee of about ৳2,000 per branch per month, never per patient |
+| Government clinics (later) | Donor-funded district pilots, then a per-district yearly contract (about ৳12 lakh) |
 
-Full details: [BUSINESS_CASE.md](BUSINESS_CASE.md).
+Labs never pay per patient, so MatriNova earns more only when more mothers actually get tested, not when more patients are sent to labs. Full details: [BUSINESS_CASE.md](BUSINESS_CASE.md).
 
 ---
 
