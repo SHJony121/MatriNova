@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLabel } from "../../hooks/useLanguage";
 import { useLive } from "../../hooks/useLive";
 import { when } from "../../services/format";
 import { admin, type ActivityEntry } from "../../services/platformApi";
@@ -33,13 +34,14 @@ export function describe(a: ActivityEntry) {
 
 /** Append-only record of who did what. It holds no health results. */
 export function Activity() {
+  const label = useLabel();
   const [only, setOnly] = useState<"" | "signin" | "problems">("");
   return (
     <Log key={only} only={only || undefined}>
       <select aria-label="কী দেখাবেন · Show" value={only} onChange={(e) => setOnly(e.target.value as typeof only)}>
-        <option value="">সব কাজ · Everything</option>
-        <option value="signin">লগইন ও লগআউট · Sign-ins and sign-outs</option>
-        <option value="problems">ব্যর্থ ও প্রত্যাখ্যাত · Failed and refused</option>
+        <option value="">{label("সব কাজ", "Everything")}</option>
+        <option value="signin">{label("লগইন ও লগআউট", "Sign-ins and sign-outs")}</option>
+        <option value="problems">{label("ব্যর্থ ও প্রত্যাখ্যাত", "Failed and refused")}</option>
       </select>
     </Log>
   );
@@ -64,10 +66,10 @@ function Log({ only, children }: { only?: "signin" | "problems"; children: React
             <table className="mini-table">
               <thead>
                 <tr>
-                  <th>সময় · When</th>
-                  <th>কী হয়েছে · What happened</th>
-                  <th>ফল · Outcome</th>
-                  <th>বিস্তারিত · Detail</th>
+                  <th>সময়<En>When</En></th>
+                  <th>কী হয়েছে<En>What happened</En></th>
+                  <th>ফল<En>Outcome</En></th>
+                  <th>বিস্তারিত<En>Detail</En></th>
                 </tr>
               </thead>
               <tbody>
@@ -84,7 +86,7 @@ function Log({ only, children }: { only?: "signin" | "problems"; children: React
               </tbody>
             </table>
           </div>
-          {!rows.length && <p className="small-note">এখনও কিছু নেই। Nothing yet.</p>}
+          {!rows.length && <p className="small-note">এখনও কিছু নেই।<En>Nothing yet.</En></p>}
           {rows.length >= 100 && !end && (
             <button
               type="button"
@@ -99,7 +101,7 @@ function Log({ only, children }: { only?: "signin" | "problems"; children: React
                 }
               }}
             >
-              আরও পুরোনো · Older
+              আরও পুরোনো<En>Older</En>
             </button>
           )}
           <p className="small-note">

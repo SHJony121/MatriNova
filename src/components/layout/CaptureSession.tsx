@@ -3,7 +3,6 @@ import {
   Camera,
   Upload,
   Play,
-  Check,
   ScanLine,
   Baby,
   Fingerprint,
@@ -13,7 +12,7 @@ import {
 import { useCameraTorch } from "../../hooks/useCameraTorch";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Waveform, type Quality } from "./Waveform";
-import { ErrorBox, En } from "./UI";
+import { ErrorBox } from "./UI";
 export function CaptureSession({
   kind,
   onComplete,
@@ -149,7 +148,7 @@ export function CaptureSession({
         </button>
         <label className={`upload-tab ${file ? "active" : ""}`}>
           <Upload size={16} />
-          {kind === "breathing" ? "WHO ভিডিও আপলোড" : "ভিডিও আপলোড"}
+          ভিডিও আপলোড
           <input
             aria-label="ভিডিও আপলোড"
             type="file"
@@ -190,9 +189,6 @@ export function CaptureSession({
             ) : (
               <Fingerprint size={64} strokeWidth={1} />
             )}
-            <strong>
-              {demo ? "ডেমো সিগন্যাল প্রস্তুত" : "ক্যামেরা প্রস্তুত করুন"}
-            </strong>
             <span>
               {kind === "breathing"
                 ? "শিশুর বুক ও পেট ফ্রেমে রাখুন"
@@ -200,19 +196,19 @@ export function CaptureSession({
             </span>
           </div>
         )}
-        {kind === "breathing" && (
+        {kind === "breathing" && (camera.active || file) && (
           <>
             <div className="roi roi-chest">
-              <span>ROI-1 · Lower chest</span>
+              <span>বুকের নিচের অংশ</span>
             </div>
             <div className="roi roi-abdomen">
-              <span>ROI-2 · Abdomen</span>
+              <span>পেট</span>
             </div>
           </>
         )}
         <div className="viewport-badge">
           <ScanLine size={13} />
-          {demo ? "SIMULATED SIGNAL" : "LIVE CAPTURE"}
+          {demo ? "নমুনা" : "লাইভ"}
         </div>
         <div
           className="countdown"
@@ -265,9 +261,9 @@ export function CaptureSession({
       <div className="telemetry">
         <div className="telemetry-heading">
           <span>
-            {kind === "diabetes" ? "PPG WAVEFORM" : "CHEST / ABDOMEN PHASE"}
+            {kind === "diabetes" ? "পালস (PPG)" : "বুক ও পেটের গতি"}
           </span>
-          <span>{demo ? "DEMO" : "RAW SIGNAL"}</span>
+          <span>{demo ? "নমুনা" : "সিগন্যাল"}</span>
         </div>
         <Waveform
           kind={kind === "diabetes" ? "ppg" : "breathing"}
@@ -369,10 +365,6 @@ export function CaptureSession({
           ? "শ্বাসকষ্ট হলে স্ক্যান শেষ হওয়ার অপেক্ষা করবেন না।"
           : ""}
       </p>
-      <div className="capture-tip">
-        <Check size={15} />
-        <En>No extra hardware. No calibration card.</En>
-      </div>
     </div>
   );
 }

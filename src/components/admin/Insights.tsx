@@ -46,7 +46,7 @@ function CalibrationRow({ name, unit, c }: { name: string; unit: string; c: Cali
     return (
       <tr>
         <td>{name}</td>
-        <td colSpan={4} className="small-note">এখনও ল্যাব-জোড়া নেই · no lab pairs yet</td>
+        <td colSpan={4} className="small-note">এখনও ল্যাব-জোড়া নেই<En>No lab pairs yet</En></td>
       </tr>
     );
   const drift = c.recentMae !== null && c.mae !== null && c.recentMae > c.mae * 1.25;
@@ -61,7 +61,7 @@ function CalibrationRow({ name, unit, c }: { name: string; unit: string; c: Cali
       <td className="numeric">{c.bias! > 0 ? "+" : ""}{c.bias} {unit}</td>
       <td className={`numeric ${drift ? "warn" : ""}`}>
         {c.withinTolerancePct}% ≤ ±{c.tolerance}
-        {drift && <small>⚠ ড্রিফট · drift</small>}
+        {drift && <small>⚠ ড্রিফট<En>Drift</En></small>}
       </td>
     </tr>
   );
@@ -87,7 +87,7 @@ export function CalibrationCard({ a }: { a: Analytics }) {
       </div>
       {a.calibration.hb.samplePairs + a.calibration.rr.samplePairs > 0 && (
         <p className="data-source offline">
-          {a.calibration.hb.samplePairs + a.calibration.rr.samplePairs}টি নমুনা জোড়াসহ · includes sample pairs
+          {a.calibration.hb.samplePairs + a.calibration.rr.samplePairs}টি নমুনা জোড়াসহ<En>Includes sample pairs</En>
         </p>
       )}
       <p className="small-note">
@@ -191,7 +191,7 @@ export function SupplyForecast({ a }: { a: Analytics }) {
         </table>
       </div>
       {a.supply.sampleRecords > 0 && (
-        <p className="data-source offline">{a.supply.sampleRecords}টি নমুনা রেকর্ডসহ · includes {a.supply.sampleRecords} sample records</p>
+        <p className="data-source offline">{a.supply.sampleRecords}টি নমুনা রেকর্ডসহ<En>Includes {a.supply.sampleRecords} sample records</En></p>
       )}
       <p className="small-note">
         চিকিৎসক-নিশ্চিত সেবার জন্য মজুত পরিকল্পনা মাত্র; কিছু অর্ডার বা প্রেসক্রাইব করে না। HbE সংকেতে অতিরিক্ত আয়রন নয়, HPLC পরীক্ষা।{" "}

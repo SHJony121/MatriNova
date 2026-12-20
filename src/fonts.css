@@ -1,64 +1,14 @@
 @font-face {
-  font-family: "Hind Siliguri";
+  font-family: "Baloo Da 2";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 800;
   font-display: swap;
-  src: url("@fontsource/hind-siliguri/files/hind-siliguri-bengali-400-normal.woff2")
-    format("woff2");
+  src: url("@fontsource-variable/baloo-da-2/files/baloo-da-2-bengali-wght-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Hind Siliguri";
+  font-family: "Outfit";
   font-style: normal;
-  font-weight: 500;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("@fontsource/hind-siliguri/files/hind-siliguri-bengali-500-normal.woff2")
-    format("woff2");
-}
-@font-face {
-  font-family: "Hind Siliguri";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("@fontsource/hind-siliguri/files/hind-siliguri-bengali-600-normal.woff2")
-    format("woff2");
-}
-@font-face {
-  font-family: "Hind Siliguri";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("@fontsource/hind-siliguri/files/hind-siliguri-bengali-700-normal.woff2")
-    format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2")
-    format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2")
-    format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2")
-    format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2")
-    format("woff2");
+  src: url("@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2") format("woff2");
 }

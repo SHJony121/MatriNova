@@ -31,7 +31,7 @@ export function AudioGuide() {
   const alert = weekAlert(ctx);
   return (
     <>
-      <PageTitle title="শুনুন — মা ও শিশু অডিও গাইড" english="Listen: Bangla audio guide for mother and child" />
+      <PageTitle title="অডিও গাইড" english="Audio guide" />
       {alert && (
         <section className="action-card" data-testid="week-alert">
           <h3>এই সপ্তাহের বার্তা <En>This week's alert</En></h3>
@@ -48,7 +48,7 @@ export function AudioGuide() {
                 <Icon size={28} />
               </span>
               <div>
-                {now && <span className="now-tag">এখন শুনুন · For you now</span>}
+                {now && <span className="now-tag">এখন শুনুন<En>For you</En></span>}
                 <h3>{chapter.title}</h3>
                 <En>{chapter.english}</En>
                 <Listen full text={chapter.text} />

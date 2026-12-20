@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLabel } from "../../hooks/useLanguage";
 import { Wrench } from "lucide-react";
 import { useLive } from "../../hooks/useLive";
 import { ago, duration } from "../../services/format";
@@ -18,6 +19,7 @@ const TABLE_NAMES: Record<string, string> = {
 
 /** Is everything running, how busy is it, and the switch to pause the app for maintenance. */
 export function System() {
+  const label = useLabel();
   const { data, error, refresh } = useLive(admin.status, 10000);
   if (!data) return error ? <Title bn="সিস্টেম" en="System" error={error} onRefresh={refresh} /> : <Loading />;
   const { database, anemia, engines, traffic } = data;
@@ -31,13 +33,13 @@ export function System() {
       />
       <div className="service-grid">
         <Service
-          name="ডেটাবেস · Database"
+          name={label("ডেটাবেস", "Database")}
           ok={database.ok}
           detail={`${database.kind === "postgresql" ? "PostgreSQL (Supabase)" : "SQLite (this computer)"} · ${database.ms} ms`}
         />
-        <Service name="অ্যানিমিয়া স্ক্যান · Anemia scan" ok={anemia.ok} detail={`${anemia.ms} ms`} />
+        <Service name={label("অ্যানিমিয়া স্ক্যান", "Anemia scan")} ok={anemia.ok} detail={`${anemia.ms} ms`} />
         <Service
-          name="পালস ও শ্বাস স্ক্যান · Pulse and breathing"
+          name={label("পালস ও শ্বাস স্ক্যান", "Pulse and breathing")}
           ok={engines.ok}
           detail={`${engines.running} of ${engines.limit} running · ${engines.waiting} waiting`}
         />
@@ -96,7 +98,7 @@ export function System() {
 function Service({ name, ok, detail }: { name: string; ok: boolean; detail: string }) {
   return (
     <div className="care-card service">
-      <span className={`state-badge ${ok ? "good" : "bad"}`}>{ok ? "চলছে · Running" : "বন্ধ · Down"}</span>
+      <span className={`state-badge ${ok ? "good" : "bad"}`}>{ok ? "চলছে" : "বন্ধ"}<En>{ok ? "Running" : "Down"}</En></span>
       <strong>{name}</strong>
       <span className="small-note numeric">{detail}</span>
     </div>
@@ -110,6 +112,7 @@ function Maintenance({
   current: SystemStatus["maintenance"];
   onChange: () => Promise<void>;
 }) {
+  const label = useLabel();
   const [message, setMessage] = useState(current.message);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -147,18 +150,18 @@ function Maintenance({
         </En>
       </p>
       <label>
-        ব্যবহারকারীরা যা দেখবেন · Message to users
+        বার্তা<En>Message to users</En>
         <input
           value={message}
           maxLength={200}
           disabled={current.on}
-          placeholder="সন্ধ্যা ৬টায় আবার চালু হবে · Back at 6 pm"
+          placeholder={label("সন্ধ্যা ৬টায় আবার চালু হবে", "Back at 6 pm")}
           onChange={(e) => setMessage(e.target.value)}
         />
       </label>
       <ErrorBox>{error}</ErrorBox>
       <button type="submit" className={`button full ${current.on ? "" : "danger"}`} disabled={busy}>
-        <Wrench size={16} /> {current.on ? "আবার চালু করুন · Resume" : "সাময়িক বন্ধ করুন · Pause the app"}
+        <Wrench size={16} /> {current.on ? label("আবার চালু করুন", "Resume") : label("সাময়িক বন্ধ করুন", "Pause the app")}
       </button>
     </form>
   );

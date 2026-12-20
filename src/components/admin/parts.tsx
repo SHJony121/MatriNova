@@ -47,14 +47,14 @@ export function Kpi({ label, en, value, tone = "" }: { label: string; en: string
   );
 }
 
-const STATES: Record<SignInState, { text: string; tone: string }> = {
-  online: { text: "অনলাইন · Online", tone: "good" },
-  signed_in: { text: "লগইন আছে · Signed in", tone: "warn" },
-  signed_out: { text: "লগআউট · Signed out", tone: "off" },
+const STATES: Record<SignInState, { bn: string; en: string; tone: string }> = {
+  online: { bn: "অনলাইন", en: "Online", tone: "good" },
+  signed_in: { bn: "লগইন আছে", en: "Signed in", tone: "warn" },
+  signed_out: { bn: "লগআউট", en: "Signed out", tone: "off" },
 };
 
 export const StateBadge = ({ state }: { state: SignInState }) => (
-  <span className={`state-badge ${STATES[state].tone}`}>{STATES[state].text}</span>
+  <span className={`state-badge ${STATES[state].tone}`}>{STATES[state].bn}<En>{STATES[state].en}</En></span>
 );
 
-export const Loading = () => <p className="loading">লোড হচ্ছে… Loading</p>;
+export const Loading = () => <p className="loading">লোড হচ্ছে…</p>;

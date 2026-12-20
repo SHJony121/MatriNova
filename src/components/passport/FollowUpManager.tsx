@@ -71,8 +71,8 @@ export function FollowUpManager() {
     <div className="followup-section">
       <div className="section-heading">
         <div>
-          <h2>স্মার্ট ফলো-আপ ও রিমাইন্ডার</h2>
-          <En>{store.readOnly ? "Your appointments and lab visits" : "Schedule appointments, lab visits & track completion"}</En>
+          <h2>ফলো-আপ</h2>
+          <En>Appointments and lab visits</En>
         </div>
       </div>
 

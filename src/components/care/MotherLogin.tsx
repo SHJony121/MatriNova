@@ -8,16 +8,16 @@ import { En, ErrorBox } from "../layout/UI";
 export function NewLogin({ login }: { login: TemporaryLogin }) {
   return (
     <div className="info-box new-login" role="status">
-      <strong>লগইন তথ্য · Login details</strong>
+      <strong>লগইন তথ্য<En>Login details</En></strong>
       <dl>
-        <dt>নাম · Username</dt>
+        <dt>ব্যবহারকারীর নাম<En>Username</En></dt>
         <dd className="numeric">{login.username}</dd>
-        <dt>অস্থায়ী পাসওয়ার্ড · Temporary password</dt>
+        <dt>অস্থায়ী পাসওয়ার্ড<En>Temporary password</En></dt>
         <dd className="numeric">{login.temporaryPassword}</dd>
       </dl>
       <p>
         এখনই দিয়ে দিন, পরে আর দেখা যাবে না। প্রথম লগইনে নিজের পাসওয়ার্ড দিতে হবে।
-        <En>Hand this over now; it is not shown again. A new password is chosen at first sign-in.</En>
+        <En>Share these details now. They appear once. Choose a new password at first sign-in.</En>
       </p>
     </div>
   );
@@ -57,7 +57,8 @@ export function MotherLogin({ patientId }: { patientId: string }) {
         }}
       >
         <KeyRound size={16} />
-        {exists ? "মায়ের পাসওয়ার্ড নতুন করুন · Reset her password" : "মায়ের লগইন খুলুন · Open her account"}
+        {exists ? "মায়ের পাসওয়ার্ড বদলান" : "মায়ের অ্যাকাউন্ট খুলুন"}
+        <En>{exists ? "Reset password" : "Create account"}</En>
       </button>
       {login && <NewLogin login={login} />}
       <ErrorBox>{error}</ErrorBox>

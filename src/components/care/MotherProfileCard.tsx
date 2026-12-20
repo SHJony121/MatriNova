@@ -110,7 +110,7 @@ export function MotherProfileCard() {
             <input name="history" defaultValue={mother.medicalHistory ?? ""} maxLength={300} />
           </label>
           <p className="small-note">
-            নবজাতকসহ প্রসব নথিভুক্ত করতে রোগী তালিকার "প্রসব সম্পন্ন" ব্যবহার করুন — আগের গর্ভাবস্থার রেকর্ড সংরক্ষিত থাকে।
+            নবজাতক যোগ করতে রোগীর তালিকায় “প্রসবের তথ্য দিন” বেছে নিন।
           </p>
           <button type="submit" className="button secondary full">সংরক্ষণ</button>
         </form>

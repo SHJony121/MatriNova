@@ -108,7 +108,7 @@ export function Overview() {
           </ul>
         ) : (
           <p className="all-good">
-            <CheckCircle2 size={17} /> সব ঠিকঠাক চলছে · Everything is running normally
+            <CheckCircle2 size={17} /> সব ঠিক আছে<En>All systems running</En>
           </p>
         )}
       </section>
@@ -121,7 +121,7 @@ export function Overview() {
           {here.map((u) => (
             <div className="summary-row-item" key={u.id}>
               <span>
-                {u.name} <small className="small-note">{ROLE_LABELS[u.role].en}</small>
+                {u.name} <small className="small-note">{ROLE_LABELS[u.role].bn}<En>{ROLE_LABELS[u.role].en}</En></small>
               </span>
               <span>
                 <StateBadge state={u.state} /> <small className="numeric small-note">{ago(u.lastSeenAt)}</small>
@@ -129,7 +129,7 @@ export function Overview() {
             </div>
           ))}
           <Link className="text-link" to="/sign-ins">
-            সব লগইন ও লগআউট · All sign-ins and sign-outs
+            লগইন ইতিহাস<En>Sign-in history</En>
           </Link>
         </section>
         <section className="care-card">
@@ -143,7 +143,7 @@ export function Overview() {
             </div>
           ))}
           <Link className="text-link" to="/activity">
-            পুরো তালিকা · Full log
+            সব কাজ<En>Full log</En>
           </Link>
         </section>
       </div>

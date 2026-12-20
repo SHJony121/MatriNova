@@ -38,7 +38,7 @@ export function VoucherVerify() {
 
   return (
     <div className="narrow-page">
-      <PageTitle title="পার্টনার ল্যাব যাচাই" english="Partner lab voucher" kicker="ভাউচার" />
+      <PageTitle title="পার্টনার ল্যাব যাচাই" english="Partner lab voucher" />
       <div className="voucher-verify">
         <div className="voucher-head">
           <FlaskConical size={22} />
@@ -49,20 +49,20 @@ export function VoucherVerify() {
         </div>
         {voucher && (
           <dl className="voucher-dl">
-            <dt>প্রস্তাবিত পরীক্ষা · Recommended test</dt>
+            <dt>পরীক্ষা<En>Test</En></dt>
             <dd>{voucher.test}</dd>
-            <dt>প্রস্তাবিত ছাড় · Proposed discount</dt>
+            <dt>প্রস্তাবিত ছাড়<En>Proposed discount</En></dt>
             <dd className="numeric">{voucher.discountPct}%</dd>
-            <dt>মেয়াদ · Valid until</dt>
+            <dt>মেয়াদ<En>Valid until</En></dt>
             <dd className="numeric">{voucher.expiresAt.slice(0, 10)}</dd>
-            <dt>অবস্থা · Status</dt>
+            <dt>অবস্থা<En>Status</En></dt>
             <dd>
               <span className={`followup-status ${voucher.status}`}>{VOUCHER_STATUS_BN[voucher.status]}</span>
-              {voucher.expired && <b className="danger-text"> · মেয়াদোত্তীর্ণ / Expired</b>}
+              {voucher.expired && <b className="danger-text"> · মেয়াদোত্তীর্ণ<En>Expired</En></b>}
             </dd>
             {voucher.redeemedAt && (
               <>
-                <dt>সম্পন্ন · Completed at</dt>
+                <dt>সম্পন্ন<En>Completed at</En></dt>
                 <dd className="numeric">{when(voucher.redeemedAt)}</dd>
               </>
             )}
@@ -92,17 +92,17 @@ export function VoucherVerify() {
               }
             }}
           >
-            <BadgeCheck size={18} /> পরীক্ষা সম্পন্ন, ভাউচার ব্যবহার করুন · Mark as used
+            <BadgeCheck size={18} /> পরীক্ষা সম্পন্ন, ভাউচার ব্যবহার করুন<En>Mark as used</En>
           </button>
         )}
         {redeemed && (
           <div className="info-box" role="status">
-            <strong>{ok ? "সম্পন্ন হয়েছে · Done, marked as used" : "আগেই ব্যবহার হয়েছে · Already used"}</strong>
+            <strong>{ok ? "সম্পন্ন হয়েছে" : "আগেই ব্যবহার হয়েছে"}<En>{ok ? "Marked as used" : "Already used"}</En></strong>
           </div>
         )}
         <ErrorBox>{error}</ErrorBox>
         <button type="button" className="button subtle full" disabled={busy} onClick={() => void load()}>
-          <RefreshCw size={16} /> আবার যাচাই · Check again
+          <RefreshCw size={16} /> আবার যাচাই<En>Check again</En>
         </button>
       </div>
     </div>

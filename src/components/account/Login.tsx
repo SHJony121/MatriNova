@@ -1,39 +1,32 @@
 import { useState } from "react";
-import { Eye, EyeOff, Globe2, LogIn } from "lucide-react";
-import { useLanguage } from "../../hooks/useLanguage";
+import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useSession } from "../../hooks/useSession";
-import { AmbientBackground } from "../layout/AmbientBackground";
-import { Brand, En, ErrorBox } from "../layout/UI";
+import banner from "../../assets/mother-child.webp";
+import { Brand, En, ErrorBox, LanguageButton } from "../layout/UI";
 
 export function Splash() {
   return (
-    <>
-      <AmbientBackground />
-      <main className="sign-in" aria-busy="true">
-        <Brand />
-        <p className="loading">লোড হচ্ছে… Loading</p>
-      </main>
-    </>
+    <main className="sign-in" aria-busy="true">
+      <Brand />
+      <p className="loading">লোড হচ্ছে…</p>
+    </main>
   );
 }
 
 export function Login() {
   const { signIn, notice } = useSession();
-  const { bangla, setBangla } = useLanguage();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
 
   return (
-    <>
-      <AmbientBackground />
-      <main className="sign-in">
-        <div className="sign-in-head">
-          <Brand />
-          <button type="button" className="language-button" onClick={() => setBangla(!bangla)}>
-            <Globe2 size={14} /> {bangla ? "বাংলা" : "বাং+EN"}
-          </button>
-        </div>
+    <main className="sign-in">
+      <div className="sign-in-head">
+        <Brand />
+        <LanguageButton />
+      </div>
+      <div className="sign-in-panel">
+        <img className="profile-banner" src={banner} alt="" />
         <form
           className="form-stack sign-in-card"
           onSubmit={async (e) => {
@@ -50,8 +43,8 @@ export function Login() {
           }}
         >
           <div>
-            <h1>লগইন করুন</h1>
-            <En>Sign in to your account</En>
+            <h1>লগইন</h1>
+            <En>Sign in</En>
           </div>
           {notice && !error && (
             <p className="info-box" role="status">
@@ -59,13 +52,27 @@ export function Login() {
             </p>
           )}
           <label>
-            ব্যবহারকারীর নাম · Username
-            <input name="username" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={64} />
+            ব্যবহারকারীর নাম<En>Username</En>
+            <input
+              name="username"
+              required
+              autoFocus
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={64}
+            />
           </label>
           <label>
-            পাসওয়ার্ড · Password
+            পাসওয়ার্ড<En>Password</En>
             <span className="password-field">
-              <input name="password" type={shown ? "text" : "password"} required autoComplete="current-password" maxLength={128} />
+              <input
+                name="password"
+                type={shown ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                maxLength={128}
+              />
               <button
                 type="button"
                 className="icon-button"
@@ -78,17 +85,26 @@ export function Login() {
           </label>
           <ErrorBox>{error}</ErrorBox>
           <button type="submit" className="button full" disabled={busy}>
-            <LogIn size={18} /> {busy ? "অপেক্ষা করুন…" : "লগইন · Sign in"}
+            <LogIn size={18} />{" "}
+            {busy ? (
+              "অপেক্ষা করুন…"
+            ) : (
+              <>
+                লগইন করুন<En>Sign in</En>
+              </>
+            )}
           </button>
           <p className="small-note">
-            অ্যাকাউন্ট নেই বা পাসওয়ার্ড ভুলে গেছেন? মায়েরা স্বাস্থ্যকর্মীকে, কর্মীরা অ্যাডমিনকে জানান।
-            <En>No account or forgot your password? Mothers ask their health worker; staff ask the admin.</En>
+            লগইনে সমস্যা হলে মায়েরা স্বাস্থ্যকর্মীকে আর কর্মীরা অ্যাডমিনকে জানান।
+            <En>For help, contact your health worker or staff administrator.</En>
           </p>
         </form>
-        <p className="small-note sign-in-foot">
-          জরুরি অবস্থায় <a href="tel:999">৯৯৯</a> নম্বরে কল করুন। <En>In an emergency call 999.</En>
-        </p>
-      </main>
-    </>
+      </div>
+      <p className="small-note sign-in-foot">
+        <a href="tel:999">
+          জরুরি সেবা ৯৯৯<En>Emergency 999</En>
+        </a>
+      </p>
+    </main>
   );
 }

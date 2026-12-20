@@ -35,7 +35,7 @@ export function LabHome() {
         }}
       >
         <label>
-          ভাউচার কোড · Voucher code
+          ভাউচার কোড<En>Voucher code</En>
           <input
             name="code"
             className="numeric"
@@ -48,7 +48,7 @@ export function LabHome() {
           />
         </label>
         <button type="submit" className="button full">
-          <ScanLine size={17} /> যাচাই করুন · Check
+          <ScanLine size={17} /> যাচাই করুন<En>Check</En>
         </button>
         <p className="small-note">
           অথবা ফোনের ক্যামেরায় রোগীর QR কোড স্ক্যান করুন।
@@ -57,19 +57,19 @@ export function LabHome() {
       </form>
       <section className="care-card">
         <strong>
-          আপনাদের সম্পন্ন করা ভাউচার {done && <span className="numeric">({done.total})</span>}
+          ব্যবহৃত ভাউচার {done && <span className="numeric">({done.total})</span>}
           <En>Vouchers completed by your lab</En>
         </strong>
         <ErrorBox>{error}</ErrorBox>
-        {done && !done.vouchers.length && <p className="small-note">এখনও নেই। None yet.</p>}
+        {done && !done.vouchers.length && <p className="small-note">এখনও নেই।<En>None yet.</En></p>}
         {!!done?.vouchers.length && (
           <div className="table-scroll">
             <table className="mini-table">
               <thead>
                 <tr>
-                  <th>Code</th>
-                  <th>পরীক্ষা · Test</th>
-                  <th>সময় · When</th>
+                  <th>কোড<En>Code</En></th>
+                  <th>পরীক্ষা<En>Test</En></th>
+                  <th>সময়<En>When</En></th>
                 </tr>
               </thead>
               <tbody>

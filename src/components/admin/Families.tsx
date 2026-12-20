@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLabel } from "../../hooks/useLanguage";
 import { Trash2 } from "lucide-react";
 import { useLive } from "../../hooks/useLive";
 import { ago } from "../../services/format";
@@ -14,6 +15,7 @@ const load = async () => {
 
 /** Who looks after which family. Results and phone numbers are not part of the admin's view. */
 export function Families() {
+  const label = useLabel();
   const { data, error, refresh } = useLive(load);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState("");
@@ -47,10 +49,10 @@ export function Families() {
             <table className="mini-table">
               <thead>
                 <tr>
-                  <th>মা · Mother</th>
-                  <th>স্বাস্থ্যকর্মী · Health worker</th>
-                  <th>লগইন · Login</th>
-                  <th>স্ক্রিনিং · Screenings</th>
+                  <th>মা<En>Mother</En></th>
+                  <th>স্বাস্থ্যকর্মী<En>Health worker</En></th>
+                  <th>লগইন<En>Login</En></th>
+                  <th>স্ক্রিনিং<En>Screenings</En></th>
                   <th>
                     <span className="sr-only">Erase</span>
                   </th>
@@ -73,7 +75,7 @@ export function Families() {
                         disabled={busy === f.id}
                         onChange={(e) => void assign(f, e.target.value || null)}
                       >
-                        <option value="">কেউ নেই · Not assigned</option>
+                        <option value="">{label("কেউ নেই", "Not assigned")}</option>
                         {f.workerId && !data.workers.some((w) => w.id === f.workerId) && (
                           <option value={f.workerId}>{f.workerName} (disabled)</option>
                         )}
@@ -104,7 +106,7 @@ export function Families() {
               </tbody>
             </table>
           </div>
-          {!data.families.length && <p className="small-note">এখনও কোনো পরিবার নেই। No families yet.</p>}
+          {!data.families.length && <p className="small-note">এখনও কোনো পরিবার নেই।<En>No families yet.</En></p>}
           <p className="small-note">
             বদলানোর সাথে সাথে আগের কর্মীর প্রবেশ বন্ধ হয়। পরীক্ষার ফল এখানে দেখানো হয় না।
             <En>The previous worker loses access immediately. Health results are not shown to admins.</En>
@@ -154,12 +156,12 @@ function Erase({ family, onDone }: { family: AdminFamily; onDone: () => void }) 
         </En>
       </p>
       <label>
-        নিশ্চিত করতে ERASE লিখুন · Type ERASE to confirm
+        নিশ্চিত করতে ERASE লিখুন<En>Type ERASE to confirm</En>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
       </label>
       <ErrorBox>{error}</ErrorBox>
       <button type="submit" className="button danger full" disabled={busy || typed !== "ERASE"}>
-        <Trash2 size={16} /> স্থায়ীভাবে মুছুন · Erase for good
+        <Trash2 size={16} /> স্থায়ীভাবে মুছুন<En>Erase permanently</En>
       </button>
     </form>
   );

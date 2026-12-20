@@ -12,21 +12,15 @@ import { DISCLAIMER_BN, DISCLAIMER_EN } from "./DoctorSummary";
 
 export function Referral({ emergency = false }: { emergency?: boolean }) {
   const { active, screenings, labReports, followUps } = useOfflineStore();
-  const [clinic, setClinic] = useState(
-      () => localStorage.getItem("matrinova-clinic") || "",
-    ),
+  const [clinic, setClinic] = useState(() => localStorage.getItem("matrinova-clinic") || ""),
     [lang, setLang] = useState<"bn" | "en">("bn"),
     [message, setMessage] = useState("");
 
   const records = screenings.filter((s) => s.patientId === active?.id);
   const patientLabs = labReports.filter((l) => l.patientId === active?.id);
-  const pendingFollowUps = followUps.filter(
-    (f) => f.patientId === active?.id && f.status === "upcoming",
-  );
+  const pendingFollowUps = followUps.filter((f) => f.patientId === active?.id && f.status === "upcoming");
   const preg = active ? computePregnancyMetrics(active) : undefined;
-  const latest = records.filter(
-    (r, i) => records.findIndex((s) => s.module === r.module) === i,
-  );
+  const latest = records.filter((r, i) => records.findIndex((s) => s.module === r.module) === i);
   const level = emergency
     ? "red"
     : latest.some((r) => r.severity === "red")
@@ -35,9 +29,6 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
         ? "yellow"
         : "green";
   const labs = [...new Set(latest.flatMap((r) => r.labs))];
-
-  const bnHeader = emergency ? "জরুরি স্বাস্থ্যসেবা" : "ডিজিটাল ডাক্তার সামারি ও রেফারেল";
-  const enHeader = emergency ? "Emergency Referral" : "Digital Doctor Summary & Referral";
 
   const statusTextBn =
     preg?.status === "pregnant"
@@ -59,13 +50,36 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
 
   return (
     <div className={`referral-slip ${level}`}>
-      <div className="referral-heading">
-        <ShieldCheck size={28} />
-        <div>
-          <span>DIGITAL DOCTOR SUMMARY &amp; REFERRAL</span>
-          <h2>{lang === "bn" ? bnHeader : enHeader}</h2>
-        </div>
-        {!emergency && (
+      {emergency ? (
+        <>
+          <a className="button danger full" href="tel:999">
+            <Phone size={18} />
+            ৯৯৯ · জরুরি সাহায্য
+          </a>
+          <p>গুরুতর শ্বাসকষ্ট, অচেতনতা বা জরুরি অবস্থায় সাহায্য নিন।</p>
+          <label className="clinic-field">
+            স্থানীয় স্বাস্থ্যকেন্দ্রের ফোন
+            <input
+              type="tel"
+              placeholder="যেমন: 01XXXXXXXXX"
+              value={clinic}
+              onChange={(e) => {
+                setClinic(e.target.value);
+                localStorage.setItem("matrinova-clinic", e.target.value);
+              }}
+            />
+          </label>
+          {/^\+?[0-9 ()-]{6,20}$/.test(clinic) && (
+            <a className="button secondary full" href={`tel:${clinic.replace(/[^+\d]/g, "")}`}>
+              <Phone size={17} />
+              স্বাস্থ্যকেন্দ্রে কল করুন
+            </a>
+          )}
+        </>
+      ) : (
+        <div className="referral-heading">
+          <ShieldCheck size={24} />
+          <h2>{lang === "bn" ? "রেফারেল স্লিপ" : "Referral"}</h2>
           <button
             type="button"
             className="language-button"
@@ -74,24 +88,27 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
             <Globe2 size={14} />
             {lang === "bn" ? "EN" : "বাংলা"}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="referral-patient">
-        <strong>{active?.mother || "রোগী"}</strong>
-        <p>{lang === "bn" ? statusTextBn : statusTextEn}</p>
-        <p>
-          {active?.baby} · {active?.babyMonths}{" "}
-          {lang === "bn" ? "মাস" : "months"}
-        </p>
-        {active?.medicalHistory && (
-          <p className="small-note">
-            {lang === "bn" ? "ইতিহাস: " : "Medical History: "}
-            {active.medicalHistory}
-          </p>
-        )}
-        <span>{new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB")}</span>
-      </div>
+      {active && (
+        <div className="referral-patient">
+          <strong>{active?.mother || "রোগী"}</strong>
+          <p>{lang === "bn" ? statusTextBn : statusTextEn}</p>
+          {active.baby && (
+            <p>
+              {active.baby} · {active.babyMonths} {lang === "bn" ? "মাস" : "months"}
+            </p>
+          )}
+          {active?.medicalHistory && (
+            <p className="small-note">
+              {lang === "bn" ? "ইতিহাস: " : "Medical History: "}
+              {active.medicalHistory}
+            </p>
+          )}
+          <span>{new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB")}</span>
+        </div>
+      )}
 
       {latest.length ? (
         <>
@@ -103,19 +120,11 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
               </strong>
               {r.demo && (
                 <small>
-                  {lang === "bn"
-                    ? "ডেমো নমুনা · চিকিৎসার জন্য নয়"
-                    : "Demo sample · Not for clinical use"}
+                  {lang === "bn" ? "ডেমো নমুনা · চিকিৎসার জন্য নয়" : "Demo sample · Not for clinical use"}
                 </small>
               )}
               <p>{r.action}</p>
-              {r.waveform && (
-                <img
-                  className="waveform-snapshot"
-                  src={r.waveform}
-                  alt="সংরক্ষিত তরঙ্গ"
-                />
-              )}
+              {r.waveform && <img className="waveform-snapshot" src={r.waveform} alt="সংরক্ষিত তরঙ্গ" />}
             </div>
           ))}
           <div className="lab-tags">
@@ -135,15 +144,10 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
       {patientLabs.length > 0 && (
         <div className="summary-subblock">
           <strong>
-            {lang === "bn"
-              ? "নিশ্চিতকৃত ল্যাব ও AI তুলনা"
-              : "Confirmed Lab Reports & AI Comparison"}
+            {lang === "bn" ? "নিশ্চিতকৃত ল্যাব ও AI তুলনা" : "Confirmed Lab Reports & AI Comparison"}
           </strong>
           {patientLabs.slice(0, 4).map((lab) => {
-            const cmp = compareAiVsLab(
-              findNearestScreeningForLab(lab, records),
-              lab,
-            );
+            const cmp = compareAiVsLab(findNearestScreeningForLab(lab, records), lab);
             return (
               <div className="summary-row-item" key={lab.id}>
                 <span>
@@ -163,9 +167,7 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
 
       {pendingFollowUps.length > 0 && (
         <div className="summary-subblock">
-          <strong>
-            {lang === "bn" ? "আসন্ন ফলো-আপ" : "Pending Follow-ups"}
-          </strong>
+          <strong>{lang === "bn" ? "আসন্ন ফলো-আপ" : "Pending Follow-ups"}</strong>
           {pendingFollowUps.slice(0, 4).map((f) => (
             <div className="summary-row-item" key={f.id}>
               <span>{f.title}</span>
@@ -181,75 +183,44 @@ export function Referral({ emergency = false }: { emergency?: boolean }) {
         {DISCLAIMER_BN} <span>{DISCLAIMER_EN}</span>
       </p>
 
-      <Listen text={text} full />
+      {active && <Listen text={text} full />}
 
-      {emergency && (
-        <>
-          <p>গুরুতর শ্বাসকষ্ট, অচেতনতা বা জরুরি অবস্থায় সাহায্য নিন।</p>
-          <a className="button danger full" href="tel:999">
-            <Phone size={18} />
-            ৯৯৯ · জরুরি সাহায্য
-          </a>
-          <label className="clinic-field">
-            স্থানীয় স্বাস্থ্যকেন্দ্রের ফোন
-            <input
-              type="tel"
-              placeholder="যেমন: 01XXXXXXXXX"
-              value={clinic}
-              onChange={(e) => {
-                setClinic(e.target.value);
-                localStorage.setItem("matrinova-clinic", e.target.value);
-              }}
-            />
-          </label>
-          {/^\+?[0-9 ()-]{6,20}$/.test(clinic) && (
-            <a
-              className="button secondary full"
-              href={`tel:${clinic.replace(/[^+\d]/g, "")}`}
-            >
-              <Phone size={17} />
-              স্বাস্থ্যকেন্দ্রে কল করুন
-            </a>
-          )}
-        </>
-      )}
-
-      <div className="referral-actions">
-        <button className="button secondary" onClick={() => window.print()}>
-          <Printer size={16} />
-          {lang === "bn" ? "প্রিন্ট / PDF" : "Print / PDF"}
-        </button>
-        <button
-          className="button secondary"
-          onClick={async () => {
-            try {
-              if (navigator.share)
-                await navigator.share({ title: "MatriNova Doctor Summary", text });
-              else if (navigator.clipboard) {
-                await navigator.clipboard.writeText(text);
-                setMessage("সারাংশ কপি হয়েছে।");
-              } else {
-                const blob = new Blob([text], {
-                    type: "text/plain;charset=utf-8",
-                  }),
-                  url = URL.createObjectURL(blob),
-                  a = document.createElement("a");
-                a.href = url;
-                a.download = "matrinova-summary.txt";
-                a.click();
-                URL.revokeObjectURL(url);
-                setMessage("সারাংশ ডাউনলোড হয়েছে।");
+      {active && (
+        <div className="referral-actions">
+          <button className="button secondary" onClick={() => window.print()}>
+            <Printer size={16} />
+            {lang === "bn" ? "প্রিন্ট / PDF" : "Print / PDF"}
+          </button>
+          <button
+            className="button secondary"
+            onClick={async () => {
+              try {
+                if (navigator.share) await navigator.share({ title: "MatriNova Doctor Summary", text });
+                else if (navigator.clipboard) {
+                  await navigator.clipboard.writeText(text);
+                  setMessage("সারাংশ কপি হয়েছে।");
+                } else {
+                  const blob = new Blob([text], {
+                      type: "text/plain;charset=utf-8",
+                    }),
+                    url = URL.createObjectURL(blob),
+                    a = document.createElement("a");
+                  a.href = url;
+                  a.download = "matrinova-summary.txt";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  setMessage("সারাংশ ডাউনলোড হয়েছে।");
+                }
+              } catch (e) {
+                if ((e as Error).name !== "AbortError") setMessage("শেয়ার করা যায়নি। প্রিন্ট ব্যবহার করুন।");
               }
-            } catch (e) {
-              if ((e as Error).name !== "AbortError")
-                setMessage("শেয়ার করা যায়নি। প্রিন্ট ব্যবহার করুন।");
-            }
-          }}
-        >
-          <Share2 size={16} />
-          {lang === "bn" ? "শেয়ার" : "Share"}
-        </button>
-      </div>
+            }}
+          >
+            <Share2 size={16} />
+            {lang === "bn" ? "শেয়ার" : "Share"}
+          </button>
+        </div>
+      )}
       <ErrorBox>{message}</ErrorBox>
     </div>
   );

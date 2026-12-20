@@ -12,8 +12,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/hind-siliguri": "^5.2.0",
-    "@fontsource/plus-jakarta-sans": "^5.2.0",
+    "@fontsource-variable/baloo-da-2": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^0.468.0",
     "qrcode.react": "^4.2.0",

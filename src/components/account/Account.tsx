@@ -2,7 +2,6 @@ import { useState } from "react";
 import { KeyRound, LogOut, MonitorX, UserRound } from "lucide-react";
 import { useSession, useUser } from "../../hooks/useSession";
 import { changePassword, type Role } from "../../services/platformApi";
-import { AmbientBackground } from "../layout/AmbientBackground";
 import { Brand, En, ErrorBox, PageTitle } from "../layout/UI";
 
 export const ROLE_LABELS: Record<Role, { bn: string; en: string }> = {
@@ -28,7 +27,8 @@ export function PasswordForm({ first = false }: { first?: boolean }) {
         const data = new FormData(target);
         const next = String(data.get("next"));
         setDone(false);
-        if (next !== data.get("again")) return setError("দুটি নতুন পাসওয়ার্ড এক নয়। The new passwords do not match.");
+        if (next !== data.get("again"))
+          return setError("দুটি নতুন পাসওয়ার্ড এক নয়। The new passwords do not match.");
         setError("");
         setBusy(true);
         try {
@@ -44,47 +44,59 @@ export function PasswordForm({ first = false }: { first?: boolean }) {
     >
       <div>
         {first ? <h1>নিজের পাসওয়ার্ড দিন</h1> : <h2>পাসওয়ার্ড বদলান</h2>}
-        <En>{first ? `Welcome, ${user.name}. Choose your own password to continue.` : "Change your password"}</En>
+        <En>{first ? "Choose a password" : "Change password"}</En>
       </div>
       {/* Lets password managers file the new password under the right account. */}
       <input type="text" name="username" autoComplete="username" value={user.username} readOnly hidden />
       <label>
-        {first ? "পাওয়া অস্থায়ী পাসওয়ার্ড · Temporary password" : "বর্তমান পাসওয়ার্ড · Current password"}
+        {first ? "অস্থায়ী পাসওয়ার্ড" : "বর্তমান পাসওয়ার্ড"}
+        <En>{first ? "Temporary password" : "Current password"}</En>
         <input name="current" type="password" required autoComplete="current-password" maxLength={128} />
       </label>
       <label>
-        নতুন পাসওয়ার্ড (অন্তত ৮ অক্ষর) · New password (8 or more)
-        <input name="next" type="password" required minLength={8} maxLength={128} autoComplete="new-password" />
+        নতুন পাসওয়ার্ড (অন্তত ৮ অক্ষর)<En>New password (8+ characters)</En>
+        <input
+          name="next"
+          type="password"
+          required
+          minLength={8}
+          maxLength={128}
+          autoComplete="new-password"
+        />
       </label>
       <label>
-        আবার লিখুন · Repeat new password
-        <input name="again" type="password" required minLength={8} maxLength={128} autoComplete="new-password" />
+        আবার লিখুন<En>Repeat new password</En>
+        <input
+          name="again"
+          type="password"
+          required
+          minLength={8}
+          maxLength={128}
+          autoComplete="new-password"
+        />
       </label>
       <ErrorBox>{error}</ErrorBox>
       {done && (
         <p className="info-box" role="status">
-          পাসওয়ার্ড বদলেছে। অন্য ডিভাইসগুলো লগআউট হয়েছে। Password changed; other devices were signed out.
+          পাসওয়ার্ড বদলেছে। অন্য ডিভাইসগুলো লগআউট হয়েছে।<En>Password changed. Other devices signed out.</En>
         </p>
       )}
       <button type="submit" className="button full" disabled={busy}>
-        <KeyRound size={17} /> সংরক্ষণ · Save
+        <KeyRound size={17} /> সংরক্ষণ<En>Save</En>
       </button>
       {first && (
         <button type="button" className="button subtle full" onClick={() => void signOut()}>
-          <LogOut size={17} /> লগআউট · Sign out
+          <LogOut size={17} /> লগআউট<En>Sign out</En>
         </button>
       )}
     </form>
   );
   if (!first) return form;
   return (
-    <>
-      <AmbientBackground />
-      <main className="sign-in">
-        <Brand />
-        {form}
-      </main>
-    </>
+    <main className="sign-in">
+      <Brand />
+      {form}
+    </main>
   );
 }
 
@@ -93,15 +105,16 @@ export function Account() {
   const { signOut } = useSession();
   return (
     <div className="narrow-page">
-      <PageTitle title="আমার অ্যাকাউন্ট" english="My account" kicker="অ্যাকাউন্ট" />
+      <PageTitle title="আমার অ্যাকাউন্ট" english="My account" />
       <section className="care-card">
         <div className="care-card-head">
           <UserRound size={22} />
           <div>
             <strong>{user.name}</strong>
             <span className="small-note">
-              {user.username} · {ROLE_LABELS[user.role].bn} ({ROLE_LABELS[user.role].en})
+              {user.username} · {ROLE_LABELS[user.role].bn}
               {user.facility ? ` · ${user.facility}` : ""}
+              <En>{ROLE_LABELS[user.role].en}</En>
             </span>
           </div>
         </div>
@@ -113,8 +126,12 @@ export function Account() {
           ফোন হারালে বা অন্যের ডিভাইসে লগইন থেকে গেলে ব্যবহার করুন।
           <En>Use this if you lost a phone or stayed signed in somewhere else.</En>
         </p>
-        <button type="button" className="button secondary full" onClick={() => void signOut({ everywhere: true, keepData: true })}>
-          <MonitorX size={17} /> সব জায়গায় লগআউট · Sign out everywhere
+        <button
+          type="button"
+          className="button secondary full"
+          onClick={() => void signOut({ everywhere: true, keepData: true })}
+        >
+          <MonitorX size={17} /> সব জায়গায় লগআউট<En>Sign out everywhere</En>
         </button>
       </section>
     </div>

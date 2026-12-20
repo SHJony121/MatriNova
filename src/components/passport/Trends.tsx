@@ -68,7 +68,7 @@ function TrendChart({
         <div style={{ width: "100%", height: 210 }}>
           <ResponsiveContainer>
             <ComposedChart data={data} margin={{ top: 8, right: 10, left: -18, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#c9c3dc" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
                 dataKey="t"
                 type="number"
@@ -83,21 +83,21 @@ function TrendChart({
                 formatter={(v, name) => [`${v} ${unit}`, name]}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <ReferenceLine y={threshold} stroke="#b05c4d" strokeDasharray="2 4" label={{ value: thresholdLabel, fontSize: 10, fill: "#b05c4d", position: "insideTopRight" }} />
+              <ReferenceLine y={threshold} stroke="var(--rose)" strokeDasharray="2 4" label={{ value: thresholdLabel, fontSize: 10, fill: "var(--rose)", position: "insideTopRight" }} />
               <Line
                 name={`AI অনুমান · AI estimate (${unit})`}
                 dataKey="ai"
-                stroke="#3f6678"
+                stroke="var(--blue)"
                 strokeWidth={2}
                 strokeDasharray="6 4"
-                dot={{ r: 4, fill: "#fff", stroke: "#3f6678", strokeWidth: 2 }}
+                dot={{ r: 4, fill: "#fff", stroke: "var(--blue)", strokeWidth: 2 }}
                 connectNulls
                 isAnimationActive={false}
               />
               <Scatter
                 name={`ল্যাব নিশ্চিত · Lab-confirmed (${unit})`}
                 dataKey="lab"
-                fill="#38584a"
+                fill="var(--primary)"
                 shape="square"
                 isAnimationActive={false}
               />

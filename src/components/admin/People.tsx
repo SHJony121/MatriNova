@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLabel } from "../../hooks/useLanguage";
 import { UserPlus } from "lucide-react";
 import { useLive } from "../../hooks/useLive";
 import { useUser } from "../../hooks/useSession";
@@ -11,14 +12,16 @@ import { PROGRAM_LABELS } from "../care/MotherProfileCard";
 import { En, ErrorBox, Modal } from "../layout/UI";
 import { Loading, StateBadge, Title } from "./parts";
 
-const roleOptions = Object.entries(ROLE_LABELS).map(([k, v]) => (
-  <option key={k} value={k}>
-    {v.bn} · {v.en}
-  </option>
-));
+function RoleOptions() {
+  const label = useLabel();
+  return Object.entries(ROLE_LABELS).map(([key, role]) => (
+    <option key={key} value={key}>{label(role.bn, role.en)}</option>
+  ));
+}
 
 /** Accounts: create, disable, reset a password, or end someone's sessions. */
 export function People() {
+  const label = useLabel();
   const { data, error, refresh } = useLive(admin.users);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<Role | "">("");
@@ -51,20 +54,20 @@ export function People() {
     <>
       <Title bn="ব্যবহারকারী" en="People and accounts" error={error || problem} onRefresh={refresh}>
         <button type="button" className="button" onClick={() => setAdding(true)}>
-          <UserPlus size={16} /> নতুন · Add
+          <UserPlus size={16} /> নতুন<En>Add</En>
         </button>
       </Title>
       <div className="supervisor-toolbar">
         <input
           type="search"
           aria-label="খুঁজুন · Search"
-          placeholder="নাম খুঁজুন · Search"
+          placeholder={label("নাম খুঁজুন", "Search")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <select aria-label="ভূমিকা · Role" value={role} onChange={(e) => setRole(e.target.value as Role | "")}>
-          <option value="">সবাই · Everyone</option>
-          {roleOptions}
+          <option value="">{label("সবাই", "Everyone")}</option>
+          <RoleOptions />
         </select>
       </div>
       {!data ? (
@@ -75,12 +78,12 @@ export function People() {
             <table className="mini-table">
               <thead>
                 <tr>
-                  <th>কে · Who</th>
-                  <th>ভূমিকা · Role</th>
-                  <th>অবস্থা · State</th>
-                  <th>শেষ ব্যবহার · Last active</th>
-                  <th>পরিবার · Families</th>
-                  <th>ব্যবস্থা · Actions</th>
+                  <th>কে<En>Who</En></th>
+                  <th>ভূমিকা<En>Role</En></th>
+                  <th>অবস্থা<En>State</En></th>
+                  <th>শেষ ব্যবহার<En>Last active</En></th>
+                  <th>পরিবার<En>Families</En></th>
+                  <th>ব্যবস্থা<En>Actions</En></th>
                 </tr>
               </thead>
               <tbody>
@@ -94,7 +97,7 @@ export function People() {
                       </small>
                     </td>
                     <td>
-                      {ROLE_LABELS[u.role].en}
+                      {ROLE_LABELS[u.role].bn}<En>{ROLE_LABELS[u.role].en}</En>
                       {u.program && <small>{PROGRAM_LABELS[u.program]}</small>}
                     </td>
                     <td>
@@ -110,7 +113,7 @@ export function People() {
               </tbody>
             </table>
           </div>
-          {!rows.length && <p className="small-note">কেউ নেই। Nobody matches.</p>}
+          {!rows.length && <p className="small-note">কেউ নেই।<En>Nobody matches.</En></p>}
         </section>
       )}
       {adding && (
@@ -145,7 +148,7 @@ function Actions({
   onLogin: (login: TemporaryLogin) => void;
 }) {
   const me = useUser();
-  if (u.id === me.id) return <small>আপনি · You</small>;
+  if (u.id === me.id) return <small>আপনি<En>You</En></small>;
   return (
     <div className="row-actions">
       {u.openSessions > 0 && (
@@ -156,7 +159,7 @@ function Actions({
             act(`${u.name}: সব ডিভাইস থেকে লগআউট করাবেন?\nSign them out on every device?`, () => admin.signOut(u.id))
           }
         >
-          Sign out
+          লগআউট<En>Sign out</En>
         </button>
       )}
       {u.active && (
@@ -170,7 +173,7 @@ function Actions({
             )
           }
         >
-          Reset password
+          পাসওয়ার্ড বদলান<En>Reset password</En>
         </button>
       )}
       <button
@@ -186,24 +189,25 @@ function Actions({
           )
         }
       >
-        {u.active ? "Disable" : "Enable"}
+        {u.active ? "বন্ধ করুন" : "চালু করুন"}<En>{u.active ? "Disable" : "Enable"}</En>
       </button>
     </div>
   );
 }
 
 function AccountState({ user }: { user: AdminUser }) {
-  if (!user.active) return <span className="state-badge bad">বন্ধ · Disabled</span>;
+  if (!user.active) return <span className="state-badge bad">বন্ধ<En>Disabled</En></span>;
   return (
     <>
       <StateBadge state={user.state} />
-      {user.lockedSeconds > 0 && <small>লক, আর {user.lockedSeconds} সেকেন্ড · locked after wrong passwords</small>}
-      {user.mustChangePassword && <small>অস্থায়ী পাসওয়ার্ড · temporary password</small>}
+      {user.lockedSeconds > 0 && <small>লক, আর {user.lockedSeconds} সেকেন্ড<En>Locked after wrong passwords</En></small>}
+      {user.mustChangePassword && <small>অস্থায়ী পাসওয়ার্ড<En>Temporary password</En></small>}
     </>
   );
 }
 
 function AddPerson({ onDone }: { onDone: (login: TemporaryLogin) => void }) {
+  const label = useLabel();
   const [role, setRole] = useState<Role>("health_worker");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -235,17 +239,17 @@ function AddPerson({ onDone }: { onDone: (login: TemporaryLogin) => void }) {
       }}
     >
       <label>
-        ভূমিকা · Role
+        ভূমিকা<En>Role</En>
         <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-          {roleOptions}
+          <RoleOptions />
         </select>
       </label>
       {role === "mother" && (
         <label>
-          পরিবার · Family
+          পরিবার<En>Family</En>
           <select name="patientId" required defaultValue="">
             <option value="" disabled>
-              বেছে নিন · Choose
+              {label("বেছে নিন", "Choose")}
             </option>
             {families.map((f) => (
               <option key={f.id} value={f.id}>
@@ -256,11 +260,11 @@ function AddPerson({ onDone }: { onDone: (login: TemporaryLogin) => void }) {
         </label>
       )}
       <label>
-        নাম · Full name
+        নাম<En>Full name</En>
         <input name="name" required minLength={2} maxLength={80} />
       </label>
       <label>
-        ব্যবহারকারীর নাম · Username
+        ব্যবহারকারীর নাম<En>Username</En>
         <input
           name="username"
           required
@@ -274,7 +278,7 @@ function AddPerson({ onDone }: { onDone: (login: TemporaryLogin) => void }) {
       </label>
       {role === "health_worker" && (
         <label>
-          প্রোগ্রাম · Programme
+          প্রোগ্রাম<En>Programme</En>
           <select name="program" required>
             {Object.entries(PROGRAM_LABELS).map(([k, v]) => (
               <option key={k} value={k}>
@@ -286,7 +290,7 @@ function AddPerson({ onDone }: { onDone: (login: TemporaryLogin) => void }) {
       )}
       {(role === "health_worker" || role === "lab") && (
         <label>
-          কেন্দ্র · Facility
+          কেন্দ্র<En>Facility</En>
           <input name="facility" required={role === "lab"} maxLength={120} />
         </label>
       )}
@@ -295,7 +299,7 @@ function AddPerson({ onDone }: { onDone: (login: TemporaryLogin) => void }) {
       </p>
       <ErrorBox>{error}</ErrorBox>
       <button type="submit" className="button full" disabled={busy}>
-        তৈরি করুন · Create
+        তৈরি করুন<En>Create</En>
       </button>
     </form>
   );

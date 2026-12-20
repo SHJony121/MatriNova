@@ -74,9 +74,8 @@ export function Anemia() {
   return (
     <>
       <PageTitle
-        title="অ্যানিমিয়া স্ক্যানার"
-        english="Card-free maternal anemia screening"
-        kicker="পরীক্ষা ০১ / মায়ের যত্ন"
+        title="অ্যানিমিয়া পরীক্ষা"
+        english="Anemia screening"
       />
       <DemoNotice />
       {result ? (
@@ -123,19 +122,11 @@ export function Anemia() {
               !camera.active && (
                 <div className="camera-placeholder">
                   <Eye size={82} strokeWidth={1} />
-                  <strong>
-                    {captured ? "নমুনা চোখের ছবি (ডেমো)" : "চোখের ছবি প্রস্তুত করুন"}
-                  </strong>
-                  <span>
-                    {captured
-                      ? "বাস্তব রোগীর ছবি নয় — প্রদর্শনের জন্য নমুনা"
-                      : "কোনো ক্যালিব্রেশন কার্ড লাগবে না"}
-                  </span>
+                  {captured && <strong>নমুনা ছবি</strong>}
                 </div>
               )
             )}
             <div className="eyelid-overlay" />
-            <span className="viewport-badge">LOWER EYELID ALIGNMENT</span>
           </div>
           {!captured ? (
             <>
@@ -209,23 +200,16 @@ export function Anemia() {
             </>
           ) : (
             <>
-              <div className="quality-pill good">
-                <CheckCircle2 size={17} />
-                {store.demo
-                  ? "Sclera White-Balance · Demo"
-                  : "Sclera white-balance · server analysis pending"}
-              </div>
               <p className="small-note">
-                No card needed ·{" "}
                 {store.demo
-                  ? "নমুনা; প্রকৃত হোয়াইট-ব্যালান্স প্রয়োগ করা হয়নি।"
+                  ? "নমুনা ছবিতে হোয়াইট-ব্যালান্স প্রয়োগ করা হয়নি।"
                   : "ছবির মান ও হোয়াইট-ব্যালান্স সার্ভারে যাচাই হবে।"}
               </p>
               <div className="step-heading">
                 <span>২</span>
                 <div>
                   <h2>তিনটি ছোট প্রশ্ন</h2>
-                  <En>Help guide the right follow-up.</En>
+                  <En>Three questions</En>
                 </div>
               </div>
               <div className="question-card">

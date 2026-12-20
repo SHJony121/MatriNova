@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  ArrowLeftRight,
-  Baby,
-  Plus,
-  Check,
-  UserRound,
-  HeartPulse,
-} from "lucide-react";
+import { ArrowLeftRight, Baby, Plus, Check, UserRound, HeartPulse } from "lucide-react";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import {
   computeChildAgeMonths,
@@ -17,6 +10,8 @@ import {
 } from "../../services/careCalculations";
 import type { ChildProfile, MaternalStatus } from "../../types";
 import { Modal, En, ErrorBox } from "../layout/UI";
+import banner from "../../assets/mother-child.webp";
+import { PregnancyDashboard } from "./PregnancyDashboard";
 
 const maternalLabels: Record<MaternalStatus, string> = {
   pregnant: "গর্ভবতী মা",
@@ -24,7 +19,7 @@ const maternalLabels: Record<MaternalStatus, string> = {
   non_pregnant: "মা (গর্ভবতী নন)",
 };
 
-export function PatientCard() {
+export function PatientCard({ withBanner = false }: { withBanner?: boolean }) {
   const { active, readOnly } = useOfflineStore();
   const [open, setOpen] = useState(false);
   const preg = computePregnancyMetrics(active);
@@ -32,47 +27,37 @@ export function PatientCard() {
 
   return (
     <>
-      <button
-        type="button"
-        className="patient-card"
-        disabled={readOnly && children.length < 2}
-        onClick={() => setOpen(true)}
-      >
-        <div className="patient-avatar">
-          <UserRound size={26} />
-          <span>
-            <Baby size={13} />
-          </span>
-        </div>
-        <div className="patient-details">
-          <div className="eyebrow">
-            {readOnly ? "আমার পরিবার" : "সক্রিয় মা ও শিশু"} <En>{readOnly ? "MY FAMILY" : "ACTIVE FAMILY"}</En>
-          </div>
-          <strong>{active.mother}</strong>
-          <p>
-            {active.age} বছর <i />{" "}
-            {preg.isPregnant
-              ? `${preg.weeks} সপ্তাহ গর্ভবতী`
-              : preg.status === "postpartum"
-                ? "প্রসবোত্তর"
-                : "গর্ভবতী নন"}
-          </p>
-          <div className="baby-line">
-            <Baby size={14} />
-            {active.baby ? (
-              <>
-                {active.baby} <span>• {active.babyMonths} মাস</span>
-                {children.length > 1 && (
-                  <span className="numeric"> (+{children.length - 1})</span>
-                )}
-              </>
-            ) : (
-              <span>শিশু প্রোফাইল নেই</span>
+      <article className="patient-card">
+        {withBanner && <img className="profile-banner" src={banner} alt="মা ও শিশুর যত্ন" />}
+        <div className="patient-body">
+          <div className="patient-identity">
+            <div className="patient-details">
+              <h2>
+                {active.mother} ({active.age.toLocaleString("bn-BD")})
+              </h2>
+              {active.baby && (
+                <p className="baby-line">
+                  <Baby size={14} />
+                  <span>
+                    {active.baby}
+                    {active.baby !== "আসন্ন শিশু" && ` (${active.babyMonths.toLocaleString("bn-BD")} মাস)`}
+                    {children.length > 1 && ` +${(children.length - 1).toLocaleString("bn-BD")}`}
+                  </span>
+                </p>
+              )}
+              {!preg.isPregnant && <p>{maternalLabels[preg.status]}</p>}
+              {!withBanner && preg.isPregnant && <p>{preg.weeks.toLocaleString("bn-BD")} সপ্তাহ</p>}
+            </div>
+            {(!readOnly || children.length > 1) && (
+              <button type="button" className="switch-patient" onClick={() => setOpen(true)}>
+                <ArrowLeftRight size={16} />
+                <span>বদলান<En>Switch</En></span>
+              </button>
             )}
           </div>
+          {withBanner && <PregnancyDashboard pregnancy={preg} />}
         </div>
-        {(!readOnly || children.length > 1) && <ArrowLeftRight size={17} className="switch-patient" />}
-      </button>
+      </article>
       {open && (
         <Modal title={readOnly ? "শিশু নির্বাচন" : "মা ও শিশু নির্বাচন"} onClose={() => setOpen(false)}>
           <PatientManager onSelect={() => setOpen(false)} />
@@ -87,8 +72,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
   const [adding, setAdding] = useState(false),
     [addingChild, setAddingChild] = useState(false),
     [delivering, setDelivering] = useState(false),
-    [maternalStatus, setMaternalStatus] =
-      useState<MaternalStatus>("pregnant"),
+    [maternalStatus, setMaternalStatus] = useState<MaternalStatus>("pregnant"),
     [lmp, setLmp] = useState(""),
     [weeksVal, setWeeksVal] = useState("24"),
     [edd, setEdd] = useState(""),
@@ -100,16 +84,12 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
     [newbornName, setNewbornName] = useState(""),
     [newbornSex, setNewbornSex] = useState<"" | "male" | "female">(""),
     [newbornWeight, setNewbornWeight] = useState(""),
-    [newbornDob, setNewbornDob] = useState(
-      () => new Date().toISOString().slice(0, 10),
-    ),
+    [newbornDob, setNewbornDob] = useState(() => new Date().toISOString().slice(0, 10)),
     [error, setError] = useState(""),
     [saving, setSaving] = useState(false);
 
   const activeChildren = store.active ? getPatientChildren(store.active) : [];
-  const activeStatus = store.active
-    ? getMaternalStatus(store.active)
-    : "non_pregnant";
+  const activeStatus = store.active ? getMaternalStatus(store.active) : "non_pregnant";
 
   return (
     <>
@@ -132,7 +112,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                 <strong>{p.mother}</strong>
                 <small>
                   {maternalLabels[st]} · {p.baby || "শিশু নেই"}
-                  {p.baby ? ` • ${p.babyMonths} মাস` : ""}
+                  {p.baby && p.baby !== "আসন্ন শিশু" ? ` • ${p.babyMonths.toLocaleString("bn-BD")} মাস` : ""}
                   {kids.length > 1 ? ` (${kids.length} সন্তান)` : ""}
                 </small>
               </span>
@@ -142,18 +122,19 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
         })}
       </div>
 
-      {activeChildren.length > 0 && !adding && (
+      {activeChildren.length > 1 && !adding && (
         <div className="child-switcher-box">
-          <span className="eyebrow">
-            সক্রিয় সন্তান ({activeChildren.length})
-          </span>
+          {!store.readOnly && <span className="eyebrow">শিশু নির্বাচন</span>}
           <div className="child-pill-row">
             {activeChildren.map((c) => (
               <button
                 type="button"
                 key={c.id}
-                className={`child-pill ${store.active.baby === c.name ? "active" : ""}`}
-                onClick={() => store.selectChild(store.active.id, c.id)}
+                className={`child-pill ${store.active.activeChildId === c.id ? "active" : ""}`}
+                onClick={async () => {
+                  await store.selectChild(store.active.id, c.id);
+                  onSelect?.();
+                }}
               >
                 <Baby size={14} />
                 <span>
@@ -167,11 +148,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
 
       {!store.readOnly && !adding && !addingChild && !delivering && (
         <div className="patient-action-stack">
-          <button
-            type="button"
-            className="button secondary full"
-            onClick={() => setAdding(true)}
-          >
+          <button type="button" className="button secondary full" onClick={() => setAdding(true)}>
             <Plus size={18} />
             নতুন মা ও শিশু যোগ করুন
           </button>
@@ -185,7 +162,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
               }}
             >
               <Baby size={17} />
-              {store.active.mother}-এর আরেকটি সন্তান যোগ করুন
+              সন্তান যোগ করুন
             </button>
           )}
           {activeStatus === "pregnant" && (
@@ -198,7 +175,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
               }}
             >
               <HeartPulse size={17} />
-              প্রসবোত্তর প্রোফাইলে রূপান্তর করুন
+              প্রসবের তথ্য দিন
             </button>
           )}
         </div>
@@ -260,9 +237,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                   const v = e.target.value;
                   setNewChildDob(v);
                   if (v) {
-                    setNewChildMonths(
-                      String(computeChildAgeMonths({ dob: v, months: 0 })),
-                    );
+                    setNewChildMonths(String(computeChildAgeMonths({ dob: v, months: 0 })));
                   }
                 }}
               />
@@ -282,11 +257,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
           <button type="submit" className="button full" disabled={saving}>
             {saving ? "সংরক্ষণ হচ্ছে…" : "সন্তান সংরক্ষণ করুন"}
           </button>
-          <button
-            type="button"
-            className="button subtle full"
-            onClick={() => setAddingChild(false)}
-          >
+          <button type="button" className="button subtle full" onClick={() => setAddingChild(false)}>
             বাতিল করুন
           </button>
         </form>
@@ -303,10 +274,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                 name: newbornName.trim(),
                 dob: newbornDob,
                 sex: newbornSex || undefined,
-                birthWeightKg:
-                  newbornWeight && Number(newbornWeight) > 0
-                    ? Number(newbornWeight)
-                    : undefined,
+                birthWeightKg: newbornWeight && Number(newbornWeight) > 0 ? Number(newbornWeight) : undefined,
               });
               setNewbornName("");
               setDelivering(false);
@@ -318,10 +286,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
             }
           }}
         >
-          <p className="small-note">
-            গর্ভাবস্থার পূর্ববর্তী ইতিহাস সংরক্ষিত থাকবে এবং মা প্রসবোত্তর
-            (Postpartum) প্রোফাইলে রূপান্তরিত হবেন।
-          </p>
+          <p className="small-note">মায়ের অবস্থা প্রসবোত্তর হবে। আগের তথ্য সংরক্ষিত থাকবে।</p>
           <label>
             নবজাতকের নাম (ঐচ্ছিক)
             <input
@@ -333,20 +298,14 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
           </label>
           <label>
             জন্মতারিখ
-            <input
-              type="date"
-              value={newbornDob}
-              onChange={(e) => setNewbornDob(e.target.value)}
-            />
+            <input type="date" value={newbornDob} onChange={(e) => setNewbornDob(e.target.value)} />
           </label>
           <div className="form-grid">
             <label>
               লিঙ্গ
               <select
                 value={newbornSex}
-                onChange={(e) =>
-                  setNewbornSex(e.target.value as "" | "male" | "female")
-                }
+                onChange={(e) => setNewbornSex(e.target.value as "" | "male" | "female")}
               >
                 <option value="">—</option>
                 <option value="male">ছেলে</option>
@@ -368,13 +327,9 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
           </div>
           <ErrorBox>{error}</ErrorBox>
           <button type="submit" className="button full" disabled={saving}>
-            {saving ? "রূপান্তর হচ্ছে…" : "প্রসবোত্তর অবস্থায় সংরক্ষণ করুন"}
+            {saving ? "রূপান্তর হচ্ছে…" : "প্রসবের তথ্য সংরক্ষণ করুন"}
           </button>
-          <button
-            type="button"
-            className="button subtle full"
-            onClick={() => setDelivering(false)}
-          >
+          <button type="button" className="button subtle full" onClick={() => setDelivering(false)}>
             বাতিল করুন
           </button>
         </form>
@@ -390,8 +345,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
             const mother = String(data.get("mother") || "").trim();
             const baby = String(data.get("baby") || "").trim();
             const age = Number(data.get("age"));
-            const weeks =
-              maternalStatus === "pregnant" ? Number(data.get("weeks")) : 0;
+            const weeks = maternalStatus === "pregnant" ? Number(data.get("weeks")) : 0;
             const babyMonths = Number(data.get("months"));
             const medicalHistory = String(data.get("history") || "").trim();
             const nextAppt = String(data.get("nextAppt") || "").trim();
@@ -441,9 +395,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                 maternalStatus,
                 lmp: maternalStatus === "pregnant" && lmp ? lmp : undefined,
                 edd:
-                  maternalStatus === "pregnant" && (edd || lmp)
-                    ? edd || computeEddFromLmp(lmp)
-                    : undefined,
+                  maternalStatus === "pregnant" && (edd || lmp) ? edd || computeEddFromLmp(lmp) : undefined,
                 medicalHistory: medicalHistory || undefined,
                 activeChildId: initialChild.id,
                 children: baby ? [initialChild] : [],
@@ -481,11 +433,9 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                 else if (weeksVal === "0") setWeeksVal("24");
               }}
             >
-              <option value="pregnant">গর্ভবতী মা (Pregnant)</option>
-              <option value="postpartum">প্রসবোত্তর মা (Postpartum)</option>
-              <option value="non_pregnant">
-                মা / গর্ভবতী নন (Non-pregnant)
-              </option>
+              <option value="pregnant">গর্ভবতী</option>
+              <option value="postpartum">প্রসবোত্তর</option>
+              <option value="non_pregnant">গর্ভবতী নন</option>
             </select>
           </label>
           <label>
@@ -495,14 +445,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
           <div className="form-grid">
             <label>
               বয়স (বছর)
-              <input
-                name="age"
-                type="number"
-                min="10"
-                max="65"
-                defaultValue="28"
-                required
-              />
+              <input name="age" type="number" min="10" max="65" defaultValue="28" required />
             </label>
             <label>
               গর্ভকাল (সপ্তাহ)
@@ -550,11 +493,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
               </label>
               <label>
                 সম্ভাব্য প্রসব (EDD)
-                <input
-                  type="date"
-                  value={edd}
-                  onChange={(e) => setEdd(e.target.value)}
-                />
+                <input type="date" value={edd} onChange={(e) => setEdd(e.target.value)} />
               </label>
             </div>
           )}
@@ -564,11 +503,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
               name="baby"
               required={maternalStatus !== "pregnant"}
               maxLength={100}
-              placeholder={
-                maternalStatus === "pregnant"
-                  ? "ঐচ্ছিক (থাকলে লিখুন)"
-                  : "শিশুর নাম"
-              }
+              placeholder={maternalStatus === "pregnant" ? "ঐচ্ছিক" : "শিশুর নাম"}
             />
           </label>
           <div className="form-grid">
@@ -581,9 +516,7 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
                   const v = e.target.value;
                   setChildDob(v);
                   if (v) {
-                    setChildMonths(
-                      String(computeChildAgeMonths({ dob: v, months: 0 })),
-                    );
+                    setChildMonths(String(computeChildAgeMonths({ dob: v, months: 0 })));
                   }
                 }}
               />
@@ -602,15 +535,11 @@ export function PatientManager({ onSelect }: { onSelect?: () => void }) {
             </label>
           </div>
           <label>
-            পূর্ববর্তী চিকিৎসা ইতিহাস (ঐচ্ছিক)
-            <input
-              name="history"
-              maxLength={200}
-              placeholder="যেমন: পূর্ববর্তী রক্তস্বল্পতা, উচ্চ রক্তচাপ"
-            />
+            চিকিৎসার ইতিহাস (ঐচ্ছিক)
+            <input name="history" maxLength={200} placeholder="যেমন: পূর্ববর্তী রক্তস্বল্পতা, উচ্চ রক্তচাপ" />
           </label>
           <label>
-            পরবর্তী ডাক্তার অ্যাপয়েন্টমেন্ট (ঐচ্ছিক)
+            পরবর্তী সাক্ষাৎ (ঐচ্ছিক)
             <input name="nextAppt" type="date" />
           </label>
           <ErrorBox>{error}</ErrorBox>

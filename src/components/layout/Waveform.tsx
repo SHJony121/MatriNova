@@ -104,9 +104,9 @@ export function Waveform({
           b.shift();
         }
       }
-      ctx.fillStyle = "#dedae9";
+      ctx.fillStyle = "#f8f0f5";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#c2bbd8";
+      ctx.strokeStyle = "#e5d0dd";
       ctx.lineWidth = 1;
       for (let x = 0; x < canvas.width; x += 24) {
         ctx.beginPath();
@@ -132,8 +132,8 @@ export function Waveform({
         });
         ctx.stroke();
       };
-      trace(a, "#3d6354");
-      if (kind === "breathing") trace(b, "#b5712f");
+      trace(a, "#763f60");
+      if (kind === "breathing") trace(b, "#16455e");
       if (running && now - lastSnapshot > 1000) {
         lastSnapshot = now;
         callbacks.current.onSnapshot(canvas.toDataURL("image/png"));

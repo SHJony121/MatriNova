@@ -51,7 +51,7 @@ export function Diabetes() {
       <PageTitle
         title="ডায়াবেটিস ঝুঁকি"
         english="Diabetes & elevated HbA1c risk"
-        kicker={`পরীক্ষা ০২ / ধাপ ${step} / ৩`}
+        kicker={`ধাপ ${step.toLocaleString("bn-BD")}/৩`}
       />
       <DemoNotice />
       <HbeOgttBanner />
@@ -71,8 +71,6 @@ export function Diabetes() {
             setStep(2);
           }}
         >
-          <h2>আগে একটু জেনে নিই</h2>
-          <p>চারটি তথ্য দিয়ে শুরু করুন।</p>
           <label>
             বয়স (বছর)
             <input

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLabel } from "../../hooks/useLanguage";
 import {
   Bar,
   BarChart,
@@ -21,6 +22,7 @@ import { CalibrationCard, LabLedger, ResearchCard, SdgStrip, SupplyForecast } fr
 
 /** Programme totals without names, the cost model, and exports for partners. */
 export function Programme() {
+  const label = useLabel();
   const [program, setProgram] = useState<ProgramType | "">("");
   const { data: a, error, refresh } = useLive(() => admin.analytics(program || undefined), 60000);
   const [problem, setProblem] = useState("");
@@ -35,7 +37,7 @@ export function Programme() {
           window.setTimeout(() => void refresh());
         }}
       >
-        <option value="">সব প্রোগ্রাম · All programmes</option>
+        <option value="">{label("সব প্রোগ্রাম", "All programmes")}</option>
         {Object.entries(PROGRAM_LABELS).map(([k, v]) => (
           <option key={k} value={k}>{v}</option>
         ))}
@@ -48,7 +50,7 @@ export function Programme() {
       {heading}
       {a.demoRecords > 0 && (
         <p className="data-source offline">
-          {a.demoRecords}টি নমুনা রেকর্ডসহ · includes {a.demoRecords} sample records
+          {a.demoRecords}টি নমুনা রেকর্ডসহ<En>Includes {a.demoRecords} sample records</En>
         </p>
       )}
 

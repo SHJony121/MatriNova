@@ -1,73 +1,77 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { ArrowLeft, Volume2, Square, X, HeartHandshake } from "lucide-react";
+import { ArrowLeft, Volume2, Square, X, Languages } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useBanglaTTS } from "../../hooks/useBanglaTTS";
 export function En({ children }: { children: ReactNode }) {
   const { bangla } = useLanguage();
-  return bangla ? null : <span className="en">{children}</span>;
+  return bangla ? null : <span className="en" lang="en">{children}</span>;
 }
 export function Brand() {
   return (
     <div className="brand">
-      <div className="brand-symbol">
-        <HeartHandshake size={25} />
-      </div>
-      <div>
-        <strong>ম্যাট্রিনোভা</strong>
-        <span>MatriNova</span>
-      </div>
+      <img src="/icon.svg" width="40" height="40" alt="" />
+      <strong>ম্যাট্রিনোভা</strong>
     </div>
   );
 }
-export function PageTitle({
-  title,
-  english,
-  kicker,
-}: {
-  title: string;
-  english: string;
-  kicker?: string;
-}) {
+
+export function LanguageButton() {
+  const { bangla, setBangla } = useLanguage();
   return (
-    <>
-      <div className="page-back">
-        <Link to="/" aria-label="হোমে ফিরুন">
-          <ArrowLeft size={20} />
-        </Link>
-        <span>{kicker || "মা ও শিশুর যত্ন"}</span>
-      </div>
-      <div className="page-title">
+    <button
+      type="button"
+      className="language-button"
+      title="ভাষা পরিবর্তন করুন · Switch language"
+      onClick={() => setBangla(!bangla)}
+    >
+      <Languages size={16} />
+      {bangla ? "বাংলা" : "বাং+EN"}
+    </button>
+  );
+}
+
+export function PageTitle({ title, english, kicker }: { title: string; english: string; kicker?: string }) {
+  return (
+    <div className="page-title">
+      <Link to="/" className="icon-button page-back" aria-label="হোমে ফিরুন">
+        <ArrowLeft size={20} />
+      </Link>
+      <div>
         <h1>{title}</h1>
         <En>{english}</En>
       </div>
-    </>
+      {kicker && <span className="step-count">{kicker}</span>}
+    </div>
   );
 }
 export function Listen({
   text,
   full = false,
   label,
+  iconOnly = false,
 }: {
   text: string;
   full?: boolean;
   label?: string;
+  iconOnly?: boolean;
 }) {
   const tts = useBanglaTTS();
   return (
     <>
       <button
         type="button"
-        className={full ? "button secondary full" : "listen"}
+        className={full ? "button secondary full" : iconOnly ? "listen listen-icon" : "listen"}
+        aria-label={iconOnly ? (tts.speaking ? "থামুন" : label) : undefined}
         onClick={() => tts.speak(text)}
       >
-        {tts.speaking ? <Square size={15} /> : <Volume2 size={16} />}{" "}
-        {tts.speaking ? "থামুন" : label ?? (full ? "বাংলায় শুনুন" : "শুনুন")}
+        {tts.speaking ? <Square size={16} /> : <Volume2 size={iconOnly ? 20 : 16} />}
+        {!iconOnly && (tts.speaking ? "থামুন" : (label ?? (full ? "বাংলায় শুনুন" : "শুনুন")))}
       </button>
       {tts.fallback && (
         <div className="audio-fallback" role="status">
-          এই ফোনে বাংলা কণ্ঠ নেই। স্বাস্থ্যকর্মী পড়ে শোনান: {tts.fallback}
+          এই ফোনে বাংলা কণ্ঠ নেই। {tts.fallback}
         </div>
       )}
     </>
@@ -84,14 +88,15 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ref.current?.showModal();
     const previous = document.activeElement as HTMLElement;
+    ref.current?.showModal();
     return () => previous?.focus();
   }, []);
   return (
     <dialog
       ref={ref}
       className="modal"
+      aria-label={title}
       onCancel={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -99,12 +104,7 @@ export function Modal({
     >
       <div className="modal-head">
         <h2>{title}</h2>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={onClose}
-          aria-label="বন্ধ করুন"
-        >
+        <button type="button" className="icon-button" onClick={onClose} aria-label="বন্ধ করুন">
           <X />
         </button>
       </div>
@@ -113,22 +113,11 @@ export function Modal({
   );
 }
 export function DemoNotice() {
-  const { demo, setDemo } = useOfflineStore();
+  const { demo } = useOfflineStore();
   return (
     <div className={`mode-notice ${demo ? "" : "live"}`}>
       <span className="status-dot" />
-      <span>
-        {demo
-          ? "ডেমো মোড · সব ফল নমুনা, চিকিৎসার জন্য নয়"
-          : "লাইভ মোড · বিশ্লেষণ সার্ভার প্রয়োজন"}
-      </span>
-      <button
-        type="button"
-        className="mode-notice-toggle"
-        onClick={() => setDemo(!demo)}
-      >
-        <span>{demo ? "লাইভ করুন" : "ডেমো করুন"}</span>
-      </button>
+      <span>{demo ? "ডেমো মোড · সব ফল নমুনা, চিকিৎসার জন্য নয়" : "লাইভ মোড · বিশ্লেষণ সার্ভার প্রয়োজন"}</span>
     </div>
   );
 }

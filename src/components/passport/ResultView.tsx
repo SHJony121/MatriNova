@@ -238,7 +238,7 @@ export function ResultView({
         {familyText && (
           <Listen
             full
-            label="পরিবারকে শোনান (স্বামী ও শাশুড়ির জন্য)"
+            label="পরিবারকে শোনান"
             text={familyText}
           />
         )}
@@ -248,7 +248,7 @@ export function ResultView({
       <ErrorBox>{error}</ErrorBox>
       {saved ? (
         <>
-          <Link className="button full" to="/passport">
+          <Link className="button full" to="/passport?tab=history">
             <BookHeart size={18} />
             পাসপোর্টে রিপোর্ট দেখুন
           </Link>

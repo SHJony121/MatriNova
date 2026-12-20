@@ -8,13 +8,8 @@ import { PageTitle } from "./components/layout/UI";
 import { Login, Splash } from "./components/account/Login";
 import { Account, PasswordForm } from "./components/account/Account";
 import { Home } from "./components/home/Home";
-import { MotherHome } from "./components/home/MotherHome";
 import { PatientManager } from "./components/home/PatientCard";
 import { Anemia } from "./components/anemia/Anemia";
-import { Diabetes } from "./components/diabetes/Diabetes";
-import { Breathing } from "./components/breathing/Breathing";
-import { Passport } from "./components/passport/Passport";
-import { AudioGuide } from "./components/guide/AudioGuide";
 import { LabHome, LabShell } from "./components/voucher/LabHome";
 import { VoucherVerify } from "./components/voucher/VoucherVerify";
 import { AdminShell } from "./components/admin/AdminShell";
@@ -25,9 +20,17 @@ import { Families } from "./components/admin/Families";
 import { Activity } from "./components/admin/Activity";
 import { System } from "./components/admin/System";
 
-// Recharts-heavy screen loads on demand (precached by the service worker for offline use).
+// Keep the initial home screen light. All route chunks are precached for offline use.
+const Passport = lazy(() => import("./components/passport/Passport").then((m) => ({ default: m.Passport })));
+const AudioGuide = lazy(() => import("./components/guide/AudioGuide").then((m) => ({ default: m.AudioGuide })));
+const Diabetes = lazy(() => import("./components/diabetes/Diabetes").then((m) => ({ default: m.Diabetes })));
+const Breathing = lazy(() => import("./components/breathing/Breathing").then((m) => ({ default: m.Breathing })));
 const Programme = lazy(() =>
   import("./components/admin/Programme").then((m) => ({ default: m.Programme })),
+);
+
+const page = (element: ReactNode) => (
+  <Suspense fallback={<p className="loading">লোড হচ্ছে…</p>}>{element}</Suspense>
 );
 
 export default function App() {
@@ -54,16 +57,14 @@ function Gate() {
     <StoreProvider key={user.id}>
       <Routes>
         <Route element={<Shell />}>
-          {user.role === "mother" ? (
-            <Route index element={<MotherHome />} />
-          ) : (
+          <Route index element={<Home />} />
+          {user.role === "health_worker" && (
             <>
-              <Route index element={<Home />} />
               <Route
                 path="patients"
                 element={
                   <>
-                    <PageTitle title="মা ও শিশুর তালিকা" english="Families assigned to you" />
+                    <PageTitle title="রোগীর তালিকা" english="Patients" />
                     <PatientManager />
                   </>
                 }
@@ -72,10 +73,10 @@ function Gate() {
             </>
           )}
           <Route path="screen/anemia" element={<Anemia />} />
-          <Route path="screen/diabetes" element={<Diabetes />} />
-          <Route path="screen/breathing" element={<Breathing />} />
-          <Route path="passport" element={<Passport />} />
-          <Route path="guide" element={<AudioGuide />} />
+          <Route path="screen/diabetes" element={page(<Diabetes />)} />
+          <Route path="screen/breathing" element={page(<Breathing />)} />
+          <Route path="passport" element={page(<Passport />)} />
+          <Route path="guide" element={page(<AudioGuide />)} />
           <Route path="account" element={<Account />} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -98,9 +99,6 @@ function LabRoutes() {
 }
 
 function AdminRoutes() {
-  const page = (element: ReactNode) => (
-    <Suspense fallback={<p className="loading">লোড হচ্ছে… Loading</p>}>{element}</Suspense>
-  );
   return (
     <Routes>
       <Route element={<AdminShell />}>
@@ -122,7 +120,7 @@ function AdminRoutes() {
 function NotFound() {
   return (
     <>
-      <PageTitle title="এই পৃষ্ঠাটি পাওয়া যায়নি" english="Page not found, or not part of your account" />
+      <PageTitle title="এই পৃষ্ঠাটি পাওয়া যায়নি" english="Page not found" />
       <Link to="/" className="button">
         হোমে ফিরে যান · Home
       </Link>

@@ -8,6 +8,7 @@ import {
   isoDay,
 } from "../../services/careSchedule";
 import { addDays } from "date-fns";
+import { weeklyCareTip } from "../../services/careCalculations";
 import { En } from "../layout/UI";
 
 const stateLabel = { done: "সম্পন্ন সময়", due: "এখন করণীয়", upcoming: "আসন্ন" } as const;
@@ -23,6 +24,7 @@ export function PregnancyCard() {
   const g = rawActive?.lmp ? gestationFromLmp(rawActive.lmp, new Date(), rawActive.edd) : null;
   const weeks = g?.weeks ?? active.weeks;
   const milestones = ancMilestoneStates(weeks);
+  const tip = weeklyCareTip(weeks);
   const hbe = hbeOgttSignal(store.screenings, store.labReports, active.id);
 
   return (
@@ -34,7 +36,7 @@ export function PregnancyCard() {
             {g ? `${g.weeks} সপ্তাহ ${g.days} দিন` : `${weeks} সপ্তাহ`} · ত্রৈমাসিক{" "}
             {g?.trimester ?? (weeks <= 13 ? 1 : weeks <= 27 ? 2 : 3)}
           </strong>
-          <En>Gestational age · trimester (from LMP, Naegele's rule)</En>
+          <En>Gestational age and trimester</En>
         </div>
         {!store.readOnly && <button
           type="button"
@@ -63,6 +65,11 @@ export function PregnancyCard() {
           </div>
         </>
       )}
+
+      <details className="weekly-tip">
+        <summary>এই সপ্তাহের যত্ন<En>Weekly care</En></summary>
+        <p>{tip.bn}<En>{tip.en}</En></p>
+      </details>
 
       {editing && rawActive && (
         <form

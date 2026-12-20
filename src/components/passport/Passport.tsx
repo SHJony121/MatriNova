@@ -1,13 +1,6 @@
 import { lazy, Suspense, useState } from "react";
-import {
-  FileHeart,
-  ChevronDown,
-  TrendingUp,
-  CalendarClock,
-  FileText,
-  History,
-  HeartHandshake,
-} from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { ChevronDown, TrendingUp, CalendarClock, FileText, History, HeartHandshake } from "lucide-react";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { PageTitle, En } from "../layout/UI";
 import { PatientCard } from "../home/PatientCard";
@@ -23,36 +16,32 @@ import { PregnancyCard } from "../care/PregnancyCard";
 import { DeliverySafetyCard } from "../care/DeliverySafetyCard";
 import { EpiTimeline } from "../care/EpiTimeline";
 
-type Tab = "care" | "history" | "trends" | "followups" | "summary";
+const tabs = ["care", "history", "trends", "followups", "summary"] as const;
+type Tab = (typeof tabs)[number];
 
 export function Passport() {
   const { screenings, labReports, followUps, active } = useOfflineStore(),
-    [tab, setTab] = useState<Tab>("care"),
+    [params, setParams] = useSearchParams(),
     [filter, setFilter] = useState("all"),
     [referral, setReferral] = useState(false);
 
+  const tab = tabs.find((t) => t === params.get("tab")) ?? "care";
+  const setTab = (next: Tab) => setParams(next === "care" ? {} : { tab: next }, { replace: true });
   const records = screenings.filter((s) => s.patientId === active.id);
   const patientLabs = labReports.filter((l) => l.patientId === active.id);
   const upcomingCount = followUps.filter(
-    (f) => f.patientId === active.id && f.status === "upcoming",
+    (f) => f.patientId === active.id && (f.status === "upcoming" || f.status === "rescheduled"),
   ).length;
 
   return (
     <>
-      <PageTitle
-        title="স্বাস্থ্য পাসপোর্ট"
-        english="One family. One health story."
-      />
+      <PageTitle title="স্বাস্থ্য পাসপোর্ট" english="Health passport" />
       <PatientCard />
       <div className="passport-summary">
-        <FileHeart size={30} />
-        <div>
-          <strong>{records.length}টি সংরক্ষিত রিপোর্ট</strong>
-          <En>
-            {patientLabs.length} lab reports · {upcomingCount} upcoming
-            follow-ups
-          </En>
-        </div>
+        <strong>{records.length}টি সংরক্ষিত রিপোর্ট</strong>
+        <En>
+          {patientLabs.length} lab reports · {upcomingCount} upcoming visits
+        </En>
       </div>
 
       <HbeOgttBanner />
@@ -106,7 +95,7 @@ export function Passport() {
           onClick={() => setTab("summary")}
         >
           <FileText size={15} />
-          <span>ডাক্তার সামারি</span>
+          <span>সারাংশ</span>
         </button>
       </div>
 
@@ -126,27 +115,19 @@ export function Passport() {
             aria-expanded={referral}
             onClick={() => setReferral(!referral)}
           >
-            ডিজিটাল রেফারেল স্লিপ <ChevronDown size={17} />
+            রেফারেল স্লিপ <ChevronDown size={17} />
           </button>
           {referral && <Referral />}
           <div className="section-heading passport-timeline-title">
             <h2>পরীক্ষার ইতিহাস</h2>
-            <select
-              aria-label="পরীক্ষার ধরন"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
+            <select aria-label="পরীক্ষার ধরন" value={filter} onChange={(e) => setFilter(e.target.value)}>
               <option value="all">সব পরীক্ষা</option>
               <option value="anemia">অ্যানিমিয়া</option>
               <option value="diabetes">ডায়াবেটিস</option>
               <option value="breathing">শ্বাস-প্রশ্বাস</option>
             </select>
           </div>
-          <Timeline
-            records={records.filter(
-              (s) => filter === "all" || s.module === filter,
-            )}
-          />
+          <Timeline records={records.filter((s) => filter === "all" || s.module === filter)} />
         </>
       )}
 

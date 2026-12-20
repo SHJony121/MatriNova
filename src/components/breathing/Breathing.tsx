@@ -24,8 +24,7 @@ export function Breathing() {
     <>
       <PageTitle
         title="শিশুর শ্বাস-প্রশ্বাস"
-        english="Contactless breathing & pneumonia screening"
-        kicker="পরীক্ষা ০৩ / শিশুর যত্ন"
+        english="Infant breathing screening"
       />
       <DemoNotice />
       {result ? (

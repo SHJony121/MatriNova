@@ -1,67 +1,71 @@
-import {
-  Eye,
-  Fingerprint,
-  Baby,
-  CheckCheck,
-  CheckCircle2,
-  AlertTriangle,
-} from "lucide-react";
+import { CheckCheck, CheckCircle2, AlertTriangle } from "lucide-react";
 import type { Screening, Severity } from "../../types";
 import { Listen, En } from "../layout/UI";
-const names = {
-  anemia: "অ্যানিমিয়া পরীক্ষা",
-  diabetes: "ডায়াবেটিস ঝুঁকি",
-  breathing: "শিশুর শ্বাস পরীক্ষা",
-};
+import { screeningModules } from "../screeningModules";
 const severityLabels: Record<Severity, string> = {
   green: "স্বাভাবিক",
   yellow: "মনোযোগ প্রয়োজন",
   red: "জরুরি",
 };
-const icons = { anemia: Eye, diabetes: Fingerprint, breathing: Baby };
-export function Timeline({
-  records,
-  compact = false,
-}: {
-  records: Screening[];
-  compact?: boolean;
-}) {
+export function Timeline({ records, compact = false }: { records: Screening[]; compact?: boolean }) {
   if (!records.length)
     return (
       <div className="empty-state">
-        <CheckCheck />
-        <h3>নতুন যত্নের শুরু</h3>
-        <p>প্রথম পরীক্ষা শেষে রিপোর্ট এখানে পাবেন।</p>
+        <p>
+          কোনো পরীক্ষা নেই।<En>No screenings yet.</En>
+        </p>
       </div>
     );
   return (
-    <div className="timeline">
+    <div className={compact ? "recent-list" : "timeline"}>
       {records.map((record) => {
         const home = record.doneBy === "mother";
+        const moderate =
+          record.module === "diabetes" &&
+          record.severity === "yellow" &&
+          (record.metrics.risk === "Moderate" || record.value === "Moderate Risk");
         const label =
           home && record.severity === "green"
             ? "সতর্কতার লক্ষণ নেই"
-            : severityLabels[record.severity];
-        const Icon = icons[record.module];
-        const SeverityIcon =
-          record.severity === "green" ? CheckCircle2 : AlertTriangle;
+            : moderate
+              ? "মাঝারি ঝুঁকি"
+              : severityLabels[record.severity];
+        const { title, icon: Icon } = screeningModules[record.module];
+        const audio = `${record.demo ? "এটি নমুনা ফল। " : ""}${record.summary}। ${record.action}`;
+        const SeverityIcon = record.severity === "green" ? CheckCircle2 : AlertTriangle;
+        if (compact) {
+          return (
+            <article key={record.id} className={`recent-row ${record.module}`}>
+              <span className="module-icon">
+                <Icon size={20} />
+              </span>
+              <div className="recent-body">
+                <h3>{title}</h3>
+                <time dateTime={record.createdAt}>
+                  {new Date(record.createdAt).toLocaleDateString("bn-BD", { month: "short", day: "numeric" })}
+                  {home && " · ঘরে করা"}
+                  {record.demo && " · নমুনা"}
+                </time>
+                <span className={`result-pill ${record.severity}`}>
+                  <SeverityIcon size={14} aria-hidden="true" />
+                  {label}
+                </span>
+              </div>
+              <Listen iconOnly label={`${title} ফলাফল শুনুন`} text={audio} />
+            </article>
+          );
+        }
         return (
-          <article
-            className={`timeline-card ${record.severity}`}
-            key={record.id}
-          >
+          <article className={`timeline-card ${record.severity}`} key={record.id}>
             <div className="timeline-top">
               <span className="timeline-icon">
                 <Icon size={17} />
               </span>
-              <strong>{names[record.module]}</strong>
+              <strong>{title}</strong>
               <span className={`result-pill ${record.severity}`}>
                 <SeverityIcon size={12} aria-hidden="true" />
                 <span>{record.value}</span>
-                <span className="sr-only">
-                  {" "}
-                  ({label})
-                </span>
+                <span className="sr-only"> ({label})</span>
               </span>
             </div>
             <div className="timeline-body">
@@ -79,33 +83,23 @@ export function Timeline({
                 {record.demo && " · নমুনা"}
               </span>
             </div>
-            {!compact && (
-              <>
-                <p className="record-action">{record.action}</p>
-                {record.labs.length > 0 && (
-                  <div className="lab-tags">
-                    {record.labs.map((l) => (
-                      <span key={l}>{l}</span>
-                    ))}
-                  </div>
-                )}
-                {record.waveform && (
-                  <img
-                    src={record.waveform}
-                    className="waveform-snapshot"
-                    alt="সংরক্ষিত সিগন্যাল"
-                  />
-                )}
-              </>
+            <p className="record-action">{record.action}</p>
+            {record.labs.length > 0 && (
+              <div className="lab-tags">
+                {record.labs.map((l) => (
+                  <span key={l}>{l}</span>
+                ))}
+              </div>
+            )}
+            {record.waveform && (
+              <img src={record.waveform} className="waveform-snapshot" alt="সংরক্ষিত সিগন্যাল" />
             )}
             <div className="timeline-footer">
               <span>
                 <CheckCheck size={13} />
                 ফোনে সংরক্ষিত <En>Saved offline</En>
               </span>
-              <Listen
-                text={`${record.demo ? "এটি নমুনা ফল। " : ""}${record.summary}। ${record.action}`}
-              />
+              <Listen text={audio} />
             </div>
           </article>
         );
