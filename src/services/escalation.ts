@@ -1,4 +1,4 @@
-import type { LabReport, Patient, Screening } from "../types";
+import type { LabReport, Patient, Screening, Voucher } from "../types";
 import { toWhatsAppNumber } from "./careSchedule";
 
 /**
@@ -35,6 +35,27 @@ export function hasHbeFlag(screenings: Screening[], labs: LabReport[], patientId
 /** With HbE, HbA1c is unreliable: a diabetes referral asks for 75g OGTT only. */
 export function labsFor(result: Pick<Screening, "module" | "labs">, hbe: boolean): string[] {
   return result.module === "diabetes" && hbe ? ["75g OGTT"] : result.labs;
+}
+
+/**
+ * The open voucher that belongs on this referral: one issued for this result, else one for a
+ * test this result asks for. A baby's breathing referral never carries the mother's voucher.
+ */
+export function voucherFor(
+  result: Pick<Screening, "id" | "module" | "metrics">,
+  vouchers: Voucher[],
+  patientId: string,
+): string | undefined {
+  const open = vouchers.filter((v) => v.patientId === patientId && v.status !== "completed");
+  const forTest = (test: RegExp) => open.find((v) => test.test(v.test));
+  const match =
+    open.find((v) => v.screeningId === result.id) ??
+    (result.module === "anemia"
+      ? (forTest(/CBC|HPLC/i) ?? (result.metrics.ida_thal_flag === true ? forTest(/OGTT/i) : undefined))
+      : result.module === "diabetes"
+        ? forTest(/OGTT|HbA1c/i)
+        : undefined);
+  return match?.code;
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);

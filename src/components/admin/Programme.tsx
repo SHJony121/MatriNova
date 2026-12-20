@@ -91,21 +91,23 @@ export function Programme() {
 
       <section className="care-card">
         <strong>প্রোগ্রাম অনুযায়ী <En>Program / facility breakdown</En></strong>
-        <table className="mini-table">
-          <thead>
-            <tr><th>Program</th><th>Mothers</th><th>Screens</th><th>Alerts</th></tr>
-          </thead>
-          <tbody>
-            {a.programs.map((p) => (
-              <tr key={p.program}>
-                <td>{PROGRAM_LABELS[p.program]}<small>{p.facilities.join(", ")}</small></td>
-                <td className="numeric">{p.mothers}</td>
-                <td className="numeric">{p.screenings}</td>
-                <td className="numeric">{p.alerts}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="mini-table fit">
+            <thead>
+              <tr><th>Program</th><th>Mothers</th><th>Screens</th><th>Alerts</th></tr>
+            </thead>
+            <tbody>
+              {a.programs.map((p) => (
+                <tr key={p.program}>
+                  <td>{PROGRAM_LABELS[p.program]}<small>{p.facilities.join(", ")}</small></td>
+                  <td className="numeric">{p.mothers}</td>
+                  <td className="numeric">{p.screenings}</td>
+                  <td className="numeric">{p.alerts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <CostCalculator initial={program || "brac_chw"} />

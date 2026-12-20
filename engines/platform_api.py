@@ -562,6 +562,9 @@ def calibration(screenings: list[dict[str, Any]], labs: list[dict[str, Any]]) ->
             if not linked or linked.get("module") != module:
                 target = _when(lab.get("testedAt") or lab.get("createdAt"))
                 same = [s for s in by_id.values() if s.get("patientId") == lab.get("patientId") and s.get("module") == module]
+                # Never compare one child's lab result with a brother's or sister's scan.
+                child = lab.get("childId")
+                same = [s for s in same if not (child and s.get("childId") and s["childId"] != child)]
                 same = [s for s in same if _number((s.get("metrics") or {}).get(ai_key)) is not None]
                 if not same:
                     continue

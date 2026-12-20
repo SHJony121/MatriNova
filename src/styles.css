@@ -2703,6 +2703,7 @@
   .staff-name, .staff-role { display: none; }
   .staff-header .staff-tools { flex-wrap: nowrap; }
   .admin .mini-table { min-width: 640px; }
+  .admin .mini-table.fit { min-width: 0; }
 }
 @media (min-width: 700px) {
   .kpi-grid.wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }

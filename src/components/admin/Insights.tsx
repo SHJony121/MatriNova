@@ -74,15 +74,17 @@ export function CalibrationCard({ a }: { a: Analytics }) {
       <strong>
         <Gauge size={16} /> AI বনাম ল্যাব যাচাই <En>Closed-loop calibration: |AI − Lab|</En>
       </strong>
-      <table className="mini-table">
-        <thead>
-          <tr><th>Engine</th><th>Pairs</th><th>MAE</th><th>Bias</th><th>Within</th></tr>
-        </thead>
-        <tbody>
-          <CalibrationRow name="Hb (anemia)" unit="g/dL" c={a.calibration.hb} />
-          <CalibrationRow name="RR (breathing)" unit="BPM" c={a.calibration.rr} />
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="mini-table fit">
+          <thead>
+            <tr><th>Engine</th><th>Pairs</th><th>MAE</th><th>Bias</th><th>Within</th></tr>
+          </thead>
+          <tbody>
+            <CalibrationRow name="Hb (anemia)" unit="g/dL" c={a.calibration.hb} />
+            <CalibrationRow name="RR (breathing)" unit="BPM" c={a.calibration.rr} />
+          </tbody>
+        </table>
+      </div>
       {a.calibration.hb.samplePairs + a.calibration.rr.samplePairs > 0 && (
         <p className="data-source offline">
           {a.calibration.hb.samplePairs + a.calibration.rr.samplePairs}টি নমুনা জোড়াসহ · includes sample pairs
@@ -136,18 +138,20 @@ export function LabLedger({ a }: { a: Analytics }) {
         <div className="highlight"><span>ল্যাবের দেয় মোট</span><b className="numeric">{bdt(l.dueBdt)}</b></div>
       </div>
       {l.byMonth.length > 0 && (
-        <table className="mini-table">
-          <thead><tr><th>Month</th><th>Redeemed</th><th>Due</th></tr></thead>
-          <tbody>
-            {l.byMonth.map((m) => (
-              <tr key={m.month}>
-                <td className="numeric">{m.month}</td>
-                <td className="numeric">{m.redeemed}</td>
-                <td className="numeric">{bdt(m.dueBdt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="mini-table fit">
+            <thead><tr><th>Month</th><th>Redeemed</th><th>Due</th></tr></thead>
+            <tbody>
+              {l.byMonth.map((m) => (
+                <tr key={m.month}>
+                  <td className="numeric">{m.month}</td>
+                  <td className="numeric">{m.redeemed}</td>
+                  <td className="numeric">{bdt(m.dueBdt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <p className="small-note">
         শুধু যাচাইকৃত QR রিডিমের পর নির্দিষ্ট ৳{l.feeBdt} SaaS ফি। কোনো শতাংশ কমিশন নেই, কোনো স্বাস্থ্যকর্মী বা ডাক্তার এর ভাগ পান না।{" "}
@@ -172,18 +176,20 @@ export function SupplyForecast({ a }: { a: Analytics }) {
       <strong>
         <FlaskConical size={16} /> উপজেলা চাহিদা পরিকল্পনা <En>Upazila demand planning ({a.supply.windowDays} days, +20% buffer)</En>
       </strong>
-      <table className="mini-table">
-        <thead><tr><th>Item</th><th>Referred</th><th>Plan</th></tr></thead>
-        <tbody>
-          {a.supply.items.map((i) => (
-            <tr key={i.id}>
-              <td>{SUPPLY[i.id].bn}<small>{SUPPLY[i.id].en}</small></td>
-              <td className="numeric">{i.need}</td>
-              <td className="numeric">{i.plan}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="mini-table fit">
+          <thead><tr><th>Item</th><th>Referred</th><th>Plan</th></tr></thead>
+          <tbody>
+            {a.supply.items.map((i) => (
+              <tr key={i.id}>
+                <td>{SUPPLY[i.id].bn}<small>{SUPPLY[i.id].en}</small></td>
+                <td className="numeric">{i.need}</td>
+                <td className="numeric">{i.plan}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {a.supply.sampleRecords > 0 && (
         <p className="data-source offline">{a.supply.sampleRecords}টি নমুনা রেকর্ডসহ · includes {a.supply.sampleRecords} sample records</p>
       )}

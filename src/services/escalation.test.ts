@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hasHbeFlag, labsFor, patientRef, smsCode, smsLink, whatsappLink, whatsappSlip } from "./escalation";
-import type { LabReport, Screening } from "../types";
+import { hasHbeFlag, labsFor, patientRef, smsCode, smsLink, voucherFor, whatsappLink, whatsappSlip } from "./escalation";
+import type { LabReport, Screening, Voucher } from "../types";
 
 const mother = { id: "c0ffee00-1111-2222-3333-444455556666", weeks: 32, bloodGroup: "B+", babyMonths: 3 };
 const anemia = {
@@ -46,6 +46,32 @@ describe("escalation", () => {
     expect(slip).toContain("not a diagnosis");
     expect(whatsappLink("01711000000", slip)).toMatch(/^https:\/\/wa\.me\/8801711000000\?text=/);
     expect(whatsappLink(undefined, "x")).toBe("https://wa.me/?text=x");
+  });
+});
+
+describe("voucher on a referral", () => {
+  const voucher = (code: string, test: string, extra = {}) =>
+    ({ code, test, patientId: "m", status: "upcoming", ...extra }) as unknown as Voucher;
+  const result = (module: string, metrics = {}) => ({ id: "now", module, metrics }) as unknown as Screening;
+  const ogtt = voucher("MN-OGTT-1", "75g OGTT (HbA1c unreliable: anemia/HbE)");
+  const cbc = voucher("MN-CBC-1", "CBC + Hb-HPLC");
+
+  it("never puts the mother's test on a baby's breathing referral", () => {
+    expect(voucherFor(result("breathing"), [ogtt, cbc], "m")).toBeUndefined();
+    const own = voucher("MN-LAB-1", "Other", { screeningId: "now" });
+    expect(voucherFor(result("breathing"), [ogtt, own], "m")).toBe("MN-LAB-1");
+  });
+
+  it("picks the voucher for the test the result asks for", () => {
+    expect(voucherFor(result("anemia"), [ogtt, cbc], "m")).toBe("MN-CBC-1");
+    expect(voucherFor(result("diabetes"), [cbc, ogtt], "m")).toBe("MN-OGTT-1");
+    expect(voucherFor(result("anemia"), [ogtt], "m")).toBeUndefined();
+    expect(voucherFor(result("anemia", { ida_thal_flag: true }), [ogtt], "m")).toBe("MN-OGTT-1");
+  });
+
+  it("skips used vouchers and other families", () => {
+    expect(voucherFor(result("diabetes"), [voucher("X", "75g OGTT", { status: "completed" })], "m")).toBeUndefined();
+    expect(voucherFor(result("diabetes"), [ogtt], "other")).toBeUndefined();
   });
 });
 

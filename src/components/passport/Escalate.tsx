@@ -2,7 +2,7 @@ import { useState } from "react";
 import { MessageCircle, MessageSquareText } from "lucide-react";
 import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
-import { hasHbeFlag, smsCode, smsLink, whatsappLink, whatsappSlip } from "../../services/escalation";
+import { hasHbeFlag, smsCode, smsLink, voucherFor, whatsappLink, whatsappSlip } from "../../services/escalation";
 import { En } from "../layout/UI";
 
 /** 1-tap WhatsApp slip or zero-data SMS code to the Upazila Health Complex for Yellow/Red results. */
@@ -11,7 +11,7 @@ export function Escalate({ result }: { result: Screening }) {
   const patient = store.active;
   const [phone, setPhone] = useState(patient.emergencyContacts?.hospitalPhone ?? "");
   if (result.severity === "green") return null;
-  const voucher = store.vouchers.find((v) => v.patientId === patient.id && v.status !== "completed")?.code;
+  const voucher = voucherFor(result, store.vouchers, patient.id);
   const hbe = hasHbeFlag(store.screenings, store.labReports, patient.id);
   const sms = smsCode(result, patient, voucher, hbe);
   return (

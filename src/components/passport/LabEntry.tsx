@@ -4,6 +4,7 @@ import { useOfflineStore } from "../../hooks/useOfflineStore";
 import {
   compareAiVsLab,
   findNearestScreeningForLab,
+  getActiveChild,
 } from "../../services/careCalculations";
 import type { HplcResult, LabReport, Module } from "../../types";
 import { En, ErrorBox } from "../layout/UI";
@@ -71,7 +72,7 @@ export function LabEntry() {
           const report: LabReport = {
             id: crypto.randomUUID(),
             patientId: store.active.id,
-            childId: rr !== undefined ? store.active.activeChildId : undefined,
+            childId: rr !== undefined ? getActiveChild(store.active)?.id : undefined,
             category,
             testName: parts.join(" + ") || "Lab",
             testedAt: form.testedAt,

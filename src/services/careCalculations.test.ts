@@ -4,6 +4,7 @@ import {
   computeChildAgeMonths,
   computeEddFromLmp,
   computePregnancyMetrics,
+  findNearestScreeningForLab,
 } from "./careCalculations";
 import type { LabReport, Patient, Screening } from "../types";
 
@@ -89,5 +90,16 @@ describe("careCalculations", () => {
     const dmCmp = compareAiVsLab(dmAi, dmLab);
     expect(dmCmp.comparable).toBe(false);
     expect(dmCmp.absDiff).toBeUndefined();
+  });
+});
+
+describe("lab result and scan of the same child", () => {
+  it("ignores a closer scan of another child", () => {
+    const scan = (id: string, childId: string, createdAt: string) =>
+      ({ id, childId, createdAt, patientId: "m", module: "breathing", metrics: { rr: 50 } }) as unknown as Screening;
+    const lab = { patientId: "m", childId: "a", category: "breathing", testedAt: "2026-12-19", createdAt: "2026-12-19" } as unknown as LabReport;
+    const other = scan("s2", "b", "2026-12-19T06:00:00Z");
+    expect(findNearestScreeningForLab(lab, [scan("s1", "a", "2026-12-10T06:00:00Z"), other])?.id).toBe("s1");
+    expect(findNearestScreeningForLab(lab, [other])).toBeUndefined();
   });
 });

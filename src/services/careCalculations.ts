@@ -247,7 +247,11 @@ export function findNearestScreeningForLab(
   }
   if (lab.category === "general") return undefined;
   const candidates = screenings.filter(
-    (s) => s.patientId === lab.patientId && s.module === lab.category,
+    (s) =>
+      s.patientId === lab.patientId &&
+      s.module === lab.category &&
+      // Never compare one child's lab result with a brother's or sister's scan.
+      !(s.childId && lab.childId && s.childId !== lab.childId),
   );
   if (!candidates.length) return undefined;
   const targetMs = Date.parse(lab.testedAt || lab.createdAt);

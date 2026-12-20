@@ -216,3 +216,15 @@ def test_programme_insights_for_buyers(sign_in):
     assert supply["cbc"] == {"id": "cbc", "need": 1, "plan": 2}
     assert supply["hplc"]["need"] == 1 and supply["ogtt"]["need"] == 1 and supply["ifa"]["need"] == 1
     assert platform_api._when("2026-12-19T06:00:00.000Z") == platform_api._when("2026-12-19T06:00:00Z")
+
+
+def test_breathing_lab_is_compared_with_the_same_child_only():
+    def scan(sid, child, rr, day):
+        return {"id": sid, "patientId": "m", "module": "breathing", "childId": child, "metrics": {"rr": rr},
+                "createdAt": f"2026-12-{day}T06:00:00Z"}
+
+    lab = {"patientId": "m", "childId": "a", "respiratoryRate": 50, "testedAt": "2026-12-19"}
+    scans = [scan("s1", "a", 52, "10"), scan("s2", "b", 70, "19")]  # the other child's scan is closer in time
+    rr = platform_api.calibration(scans, [lab])["rr"]
+    assert rr["n"] == 1 and rr["mae"] == 2.0
+    assert platform_api.calibration(scans[1:], [lab])["rr"]["n"] == 0
