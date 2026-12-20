@@ -26,8 +26,8 @@ export const COST_LENSES: CostLens[] = [
     id: "brac_chw",
     label: "BRAC NGO CHW",
     unitLabel: "সক্রিয় CHW",
-    // ৳400 per active CHW per month.
-    defaults: { units: 500, screensPerUnitMonth: 60, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerUnitMonthBdt: 400 },
+    // ৳300 per active CHW per month (business case base case, range ৳250–400), about 35 screens each.
+    defaults: { units: 500, screensPerUnitMonth: 35, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerUnitMonthBdt: 300 },
   },
   {
     id: "rmg_factory",
@@ -38,10 +38,11 @@ export const COST_LENSES: CostLens[] = [
   },
   {
     id: "dghs_clinic",
-    label: "DGHS Community Clinic",
-    unitLabel: "কমিউনিটি ক্লিনিক",
-    // ৳2,500 per community clinic per month.
-    defaults: { units: 150, screensPerUnitMonth: 120, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerUnitMonthBdt: 2500 },
+    label: "DGHS District Contract",
+    unitLabel: "জেলা",
+    // About ৳12 lakh per district per year (৳1,00,000 a month) for hosting, training and support;
+    // a district of about 150 community clinics at 120 screens each.
+    defaults: { units: 2, screensPerUnitMonth: 18000, hemocueDeviceBdt: 45000, hemocueLifeMonths: 36, cuvetteBdt: 110, glucoseStripBdt: 30, matrinovaPerUnitMonthBdt: 100000 },
   },
 ];
 
