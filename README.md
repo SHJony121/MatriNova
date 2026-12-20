@@ -1,174 +1,345 @@
-# MatriNova — মা ও শিশুর যত্ন
+# MatriNova
 
-**Offline-first, zero-hardware maternal and infant screening & care-continuity platform for rural Bangladesh.**
+**মা ও শিশুর যত্ন** · Offline-first maternal and child health screening for rural Bangladesh.
 
-> **Aethermind 2026 National Innovation Challenge** (BRAC University Computer Club)  
-> **Track:** Section 2.2 — Medical & Healthcare · **Primary UN SDG:** **Target 3.8** *(accelerating Targets 3.1, 3.2 & 3.4)*  
-> **Team:** Sleepy Pandas · University of Dhaka · **License:** [MIT](LICENSE)
+MatriNova turns a community health worker's Android phone into a screening tool. It checks mothers for **anemia** from an eyelid photo and for **gestational diabetes risk** from a fingertip pulse video. It checks babies for **pneumonia danger signs** from a breathing video. Results are kept in a digital health passport, and the app helps make sure every warning ends in a clinic visit.
 
-> **Clinical & Research Notice:** **Research-based screening estimation only — not a clinical diagnosis / এটি গবেষণামূলক অনুমান — চূড়ান্ত রোগ নির্ণয় নয়।** Do not use experimental model outputs for clinical triage, reassurance, or prescriptions. Severe symptoms always bypass screening and route directly to `999` or the nearest Upazila Health Complex. Read the [anemia evaluation report](backend/REPORT.md) and [Engines 2 & 3 handoff](ENGINE_2_3_HANDOFF.md) before use.
+- **Competition:** Aethermind 2026 National Innovation Challenge (BUCC)
+- **Category:** 2.2 Medical and Healthcare
+- **UN SDG:** Target 3.8 (universal health coverage), also supporting 3.1, 3.2 and 3.4
+- **Team:** Sleepy Pandas, University of Dhaka
+
+> **Note:** MatriNova gives screening estimates, not a diagnosis. It never suggests medicines or doses. Danger signs always go to `999` or the nearest Upazila Health Complex.
 
 ---
 
-## 1. Problem Statement & Solution Fit (Bangladesh)
+## Features
 
-Rural mothers and infants in Bangladesh face a compounding clinical and infrastructure gap:
+**Screening (AI)**
+- **Anemia:** an eyelid photo plus 3 questions. It also flags possible HbE / thalassemia.
+- **Diabetes / GDM risk:** a 30-second fingertip video with the flash on.
+- **Baby breathing:** a torso video. It counts breathing rate and detects chest indrawing, using WHO age cut-offs.
+- **Lab report OCR:** reads Hb, glucose and OGTT values from a photo of a lab slip.
 
-1. **Maternal Anemia + 11–13% Inherited HbE / Thalassemia Burden:** Point-of-care `HemoCue` devices (`~৳45,000`) and disposable cuvettes (`~৳110/test`) suffer chronic rural stockouts. Worse, blindly escalating iron tablets in HbE/thalassemia carriers can cause iron overload.
-2. **Gestational Diabetes (GDM) & the HbA1c Trap:** Standard `HbA1c` is **clinically unreliable** in pregnancy and in anemia/HbE. Mothers need timely `75g OGTT` referrals.
-3. **Under-5 Pneumonia (Leading Infant Killer):** Manual 1-minute respiratory counts fail in busy clinics and frequently miss **paradoxical lower chest indrawing**.
-4. **Connectivity, Literacy & Household Decision Delays:** Rural clinics face 2G/offline zones, low-literacy families cannot read dense medical text, and paper records break continuity between community screenings and hospitals.
+**Care**
+- **Health passport:** pregnancy weeks, ANC visits, EPI vaccine schedule and lab results.
+- **Visit list:** a daily home-visit list ranked by risk across all three screenings.
+- **HbE → OGTT rule:** a mother flagged for HbE is always referred for a 75 g OGTT instead of HbA1c.
+- **Delivery-safety card:** two blood donors from week 28.
+- **Home checks:** mothers can screen themselves at home, and their health worker sees the result.
+- **Birth records:** a mother records her delivery, which starts newborn screening and vaccine reminders.
 
-**MatriNova** turns a community health worker's existing Android smartphone (`৳0` additional hardware) into a 3-engine physiological screening suite connected to a Bengali-first, offline-capable **Care Continuity Platform** — directly addressing all three **WHO Delays** in maternal mortality:
+**Communication**
+- **Play for Family (পরিবারকে শোনান):** a Bangla voice message for the husband and mother-in-law.
+- **Audio guide:** offline Bangla chapters and Q&As for mothers who can't read.
+- **Referrals:** one-tap WhatsApp or SMS to the Upazila Health Complex, using a patient code instead of a name.
+- **SOS:** a `999` emergency button.
 
-| WHO Delay | How MatriNova Breaks It |
+**Partners and programmes**
+- **QR lab vouchers:** each code can be redeemed only once, by a signed-in partner lab.
+- **Admin dashboard:** SDG numbers, AI vs lab accuracy, referral completion, supply planning and cost calculator.
+- **Exports:** CSV and DHIS2-ready CSV, without personal data.
+
+**Platform**
+- **Works offline:** data syncs when the phone is back online.
+- **Four roles:** mother, health worker, lab and admin, each with its own login.
+- **Language:** Bangla first, with English alongside.
+
+---
+
+## Screenshots
+
+These are real captures of the running app in demo mode, using fictional test families.
+
+### Health worker
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/01-login.jpg" width="250" alt="Login screen"><br><b>Login and registration</b></td>
+    <td align="center" width="33%"><img src="docs/screenshots/02-visit-priority-list.jpg" width="250" alt="Home-visit priority list"><br><b>Today's visit list</b><br><sub>Ranked 0–100 across all screenings and care gaps</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/07-health-passport.jpg" width="250" alt="Health passport"><br><b>Health passport</b><br><sub>Shows the HbE → OGTT warning</sub></td>
+  </tr>
+</table>
+
+### Screening results
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/03-anemia-result.jpg" width="250" alt="Anemia result"><br><b>Anemia screening</b><br><sub>Hb estimate from an eyelid photo</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/06-diabetes-result.jpg" width="250" alt="Diabetes risk result"><br><b>Diabetes / GDM risk</b><br><sub>From a 30-second fingertip video</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/08-baby-breathing-indrawing.jpg" width="250" alt="Baby breathing result"><br><b>Baby breathing</b><br><sub>Fast breathing + chest indrawing → urgent</sub></td>
+  </tr>
+</table>
+
+### Family message and referral
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/04-family-message-and-referral.jpg" width="250" alt="Play for family and referral"><br><b>Play for Family + referral</b><br><sub>Bangla voice message, WhatsApp / SMS without names</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/06b-diabetes-hbe-ogtt-referral.jpg" width="250" alt="HbE to OGTT referral code"><br><b>HbE → OGTT rule</b><br><sub>Referral code asks for OGTT, not HbA1c</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/09-bangla-audio-guide.jpg" width="250" alt="Bangla audio guide"><br><b>Bangla audio guide</b><br><sub>Chapters picked for the mother's stage</sub></td>
+  </tr>
+</table>
+
+### Mother and partner lab
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/10-mother-home.jpg" width="250" alt="Mother home"><br><b>Mother's home</b><br><sub>Pregnancy progress and home checks</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/12-lab-voucher-redeem.jpg" width="250" alt="Lab voucher page"><br><b>Partner lab</b><br><sub>Voucher check and redeemed list</sub></td>
+  </tr>
+</table>
+
+### Programme admin
+
+<p align="center"><img src="docs/screenshots/13-admin-programme-dashboard.jpg" width="820" alt="Programme dashboard"><br><b>Programme dashboard</b>: screening totals, SDG numbers, AI vs lab accuracy</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/14-ai-vs-lab-calibration.jpg" width="400" alt="AI vs lab calibration"><br><b>AI vs lab accuracy</b><br><sub>Warns when recent accuracy drifts</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/15-supply-planning.jpg" width="400" alt="Supply planning"><br><b>Upazila supply planning</b><br><sub>30-day test demand + 20 % buffer</sub></td>
+  </tr>
+</table>
+
+---
+
+## Tech stack
+
+| Part | Technology |
 | :--- | :--- |
-| **Delay 1 — Deciding to seek care** | `৳0` doorstep screening + **`শুনুন` Offline Bangla Audio Guide** (pre-generated Bangla MP3s) + **`পরিবারকে শোনান`** voice readout for husbands and mothers-in-law. |
-| **Delay 2 — Reaching an EmOC facility** | 3rd-trimester **Delivery Safety & 2 Blood Donors Card** + **10% discount QR Lab Vouchers** (`MN-OGTT-XXXX`, zero PII). |
-| **Delay 3 — Receiving adequate care** | **Cross-Engine Priority Queue**, **1-tap WhatsApp + 0-KB pseudonymous GSM `sms:`** UHC escalation, printable **Doctor Summary**, and automatic **`HbE / Pregnancy → 75g OGTT`** safety override. |
+| Frontend | React 19, TypeScript, Vite, PWA (IndexedDB, service worker) |
+| Backend | Python, FastAPI (two services: ports 8000 and 8001) |
+| AI / ML | PyTorch, OpenCV, MediaPipe, LightGBM, scikit-learn, SciPy, PaPaGei-S |
+| Database | PostgreSQL (Supabase) or SQLite |
+| Testing | Vitest, Pytest, Playwright |
+| Hosting | Docker, Hugging Face Spaces, Vercel |
 
 ---
 
-## 2. Custom AI / CV / DSP Engines (Zero Prompt Wrappers)
+## How the AI works
 
-Every screening engine uses domain-grounded computer vision, digital signal processing, and peer-reviewed physiological features — **no LLM prompt wrappers**:
+We built our own computer vision and signal processing pipelines. **No ChatGPT or other LLM prompts are used for screening.**
 
-| Module | Endpoint | Capture | Core AI / DSP Pipeline | Validation & Safety Rules |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. Maternal Anemia + HbE Flag** | `POST /api/anemia/analyze` (port `8000`) | 5s inner lower-eyelid photo + 3 triage questions | Quality gate → MediaPipe/OpenCV sclera detection → learned MobileNetV3-Small U-Net eyelid segmenter (`lid_finder.pt`) → card-free sclera white-balance (with icterus warning) → 67 raw+balanced colorimetry features (`EI`, CIE `L*a*b*`, `HHR`) → **`eye-v3-blend`** (tint-trained SVR + LightGBM). | Trained on `EYES-DEFY-ANEMIA` (`179` eligible India/Italy adults; `MAE 1.23 g/dL`, `AUC 0.906` at `<11`; `12.5 g/dL` high-sensitivity referral cutoff). 3-question Bangladesh rule flags suspected **HbE / Thalassemia** for `CBC + Hb-HPLC`. *(Research-only; pregnancy unvalidated — see [REPORT.md](backend/REPORT.md).)* |
-| **2. Diabetes & GDM Risk** | `POST /api/ppg/analyze` (port `8001`) | 30s fingertip camera + flash video (`30 Hz` Red PPG) | Contact & `SQI` gate → HR / HRV (`RMSSD`) + Elgendi VPG/APG arterial stiffness + 512-d **PaPaGei-S** (`ResNet1DMoE`, ICLR 2025) vascular embeddings → **`v3.2.0-maternal`** female-weighted ensemble + auxiliary glucose head + female-only South Asian fusion. | Trained on `7,494` clean VitalDB windows (`1,832` unique subjects): **`0.7479` AUROC** on women `<55y` (`91.5%` Recall / `96.6%` NPV at rule-out tier); zero-shot checked on `PPG-BP`. **Cross-Module Safety Rule:** automatically routes to **`75g OGTT`** (never `HbA1c`) if pregnant or flagged Anemic/HbE in Engine 1. |
-| **3. Infant Breathing & Chest Indrawing** | `POST /api/breathing/analyze` (port `8001`) | 30s / 60s infant torso video + baby age (months) | **Zero-shot** dense Farneback optical flow + border shake subtraction + shared-SVD respiratory axis + Welch PSD + **Hilbert thoraco-abdominal phase angle (`θ`)** + `>15s` apnea check + apnea-safe `SQI ≥ 85` retake gate + WHO IMCI age cutoffs (`<2m: 60`, `2–11m: 50`, `12–59m: 40 BPM`). | Validated zero-shot on **323 Bangladeshi pediatric videos** (Projahnmo dataset): at `SQI ≥ 85%` (`91.6%` kept), **`MAE = 2.48 BPM`**, `r = 0.956`, WHO fast-breathing **Accuracy `93.2%`** (**`97.0%` sensitivity**, `92.2%` specificity, `99.1%` NPV). |
-| **4. Lab Report OCR** | `POST /api/ocr/lab-report` (port `8001`) | Lab slip photo or PDF | Local `RapidOCR` / `PyMuPDF` extraction of Hb, HbA1c, Fasting Glucose, 2h OGTT, and RR strictly for human verification (raw files never persisted). | Feeds verified lab ground truth into the **Closed-Loop `\|AI − Lab\|` Calibration Monitor** in `/programme`. |
-
----
-
-## 3. Care-Continuity Platform & Features
-
-- **4-Role Authentication & Ownership (`engines/auth.py`, `engines/guard.py`):** Server-enforced `HttpOnly` cookie sessions with `mother`, `health_worker`, `lab`, and `admin` roles, backed by **Supabase PostgreSQL + Row-Level Security** (`supabase/migrations/`) or local SQLite fallback.
-  - **Self-Registration (`POST /api/auth/register`):** Public sign-up on `/` for **Mothers** (with optional pregnancy weeks & baby profile) and **Health Workers** (`brac_chw`, `dghs_clinic`, `rmg_factory`); `admin` and `lab` accounts remain strictly admin-provisioned.
-  - **Mother Birth Transition (`POST /api/mother/delivery`):** A pregnant mother who gives birth can record her delivery and newborn directly from her Home screen, preserving pregnancy history and immediately unlocking `/screen/breathing` (with the `<2m: ≥60 BPM` WHO cutoff) and the **Bangladesh EPI Vaccination Timeline**.
-- **Offline-First Bengali PWA (`IndexedDB v3` + Sync):** Atomic local writes with exponential-backoff sync (`POST /api/sync`), versioned Service Worker precache, and per-user isolated local storage.
-- **Zero-Reading Bangla Audio (`100% Free`):**
-  - **Offline Audio Hub (`/guide`):** 7 pre-generated Bangla MP3 chapters (`public/audio/*.mp3`) prioritized by pregnancy week + 12 guardrailed WHO/DGHS Q&A cards (zero prescriptions).
-  - **`পরিবারকে শোনান` (Play for Family):** Deterministic, non-prescriptive Bangla voice alerts on Yellow/Red results addressing husbands and mothers-in-law.
-  - **3-Tier Playback (`useBanglaTTS.ts`):** Local offline MP3 → native device `bn` Web Speech voice → free server fallback (`POST /api/tts/speak` via `gTTS`) → readable transcript fallback.
-- **Urgent Escalation (`Escalate.tsx`):** 1-tap structured **WhatsApp (`wa.me`)** UHC handoff + **0-KB pseudonymous GSM `sms:`** fallback (Android/iOS compatible, zero patient name/address in SMS) + persistent `tel:999` SOS dialog.
-- **Zero-PII QR Partner-Lab Vouchers (`/voucher/:code`):** Opaque codes (`MN-OGTT-4821`) exposing only test name and 10% discount; only a signed-in partner lab can redeem, and duplicate redemptions return **`HTTP 409`**.
-- **Admin Programme Console (`/programme`):** Live **UN SDG 3.8 / 3.1 / 3.2 / 3.4** strip, **Closed-Loop `|AI − Lab|` Calibration & 30-day Drift Monitor**, **Consented Research Dataset Counter**, **Flat `৳60` Partner-Lab Settlement Ledger**, **Upazila Supply Demand Planning** (clinician-confirmed buffer only), editable **BDT Cost-Savings Calculator**, and PII-free **CSV & DHIS2 CSV** exports.
-
----
-
-## 4. UN SDG Alignment (Section 2.0)
-
-MatriNova directly targets **UN SDG Target 3.8 (Universal Health Coverage)** — delivering `৳0` screening for rural mothers, `10%` lab discounts, and zero-hardware access on existing Android phones — while accelerating three linked targets measured live on `/programme`:
-
-- **SDG Target 3.1 (Maternal Mortality):** Early maternal anemia + HbE/thalassemia flagging, ANC milestones, EmOC blood-donor readiness, and family voice escalation.
-- **SDG Target 3.2 (Newborn & Under-5 Mortality):** Zero-shot infant fast-breathing & chest-indrawing detection (`97.0%` sensitivity on Bangladesh Projahnmo) + EPI vaccination reminders.
-- **SDG Target 3.4 (NCDs):** Non-invasive 30s PPG Diabetes/GDM screening routed safely to confirmatory `75g OGTT`.
-
----
-
-## 5. Sustainable Business Model (Section 6.3)
-
-Mothers pay **`৳0`**. Full unit economics (`COGS < ৳3/scan`, `~82%` gross margin) are documented in [BUSINESS_CASE.md](BUSINESS_CASE.md):
-
-| Buyer Segment | Pricing | Value Proposition |
+| Engine | How it works | Tested on |
 | :--- | :--- | :--- |
-| **RMG Garment Factories (Year 1 Cashflow)** | `৳200 / female worker / year` | Reduces anemia-driven absenteeism across `2.5M+` female workers and exports 1-click buyer ESG audit reports (H&M / ILO Better Work). |
-| **NGOs & Donors (BRAC, UNICEF, Save the Children)** | `৳250–400 / active CHW / month` | Replaces naked-eye pallor & paper logs with offline screening, home-visit prioritization, Bangla audio counseling, and live SDG reporting. |
-| **DGHS Community Clinics (Year 2–3 Scale)** | `৳1,500–2,500 / clinic / month` | Cuts recurring `HemoCue` cuvette + glucose strip costs by ~85–90% while exporting clean, PII-free **DHIS2 CSV** into the national MIS. |
-| **Partner Diagnostic Labs (Transaction Layer)** | **Flat `৳60` / redeemed QR** | Paid strictly after verified QR redemption (`409` lock). **Zero `%` commission and zero payment to any doctor or health worker** (zero kickbacks). |
+| Anemia | Finds the eyelid with a U-Net model, corrects the colour, extracts 67 colour features, then predicts Hb with SVR + LightGBM. | EYES-DEFY-ANEMIA: MAE 1.23 g/dL, AUC 0.906 |
+| Diabetes risk | Cleans the pulse signal, takes heart-rate, HRV and artery-stiffness features plus PaPaGei-S embeddings, then runs a female-weighted model. | VitalDB: AUROC 0.748, NPV 96.6 % (women under 55) |
+| Baby breathing | Optical flow on the video measures chest and belly movement and the breathing rate; the phase between them detects indrawing. | 323 Bangladeshi child videos: MAE 2.48 breaths/min, 97 % sensitivity |
+
+Details and limits are in [backend/REPORT.md](backend/REPORT.md) and [ENGINE_2_3_HANDOFF.md](ENGINE_2_3_HANDOFF.md).
 
 ---
 
-## 6. Quick Start (Run Locally)
+## Project structure
 
-### 1. Environment Setup
-Copy `.env.example` to `.env` and set your own passwords (never commit `.env`):
-- `MATRINOVA_ADMIN_PASSWORD` (10+ characters, username `admin`)
-- `MATRINOVA_DEMO_PASSWORD` (8+ characters, seeds sample accounts `nasima`, `kamal`, `rokeya`, `savarlab`, `fatema`, `rabeya`, `sumaiya`)
-- Optional: `DATABASE_URL` / `SUPABASE_DATABASE_URL` for Supabase PostgreSQL (falls back to local SQLite `backend/data/matrinova_platform.db`).
+```text
+MatriNova/
+├── src/                    React frontend
+│   ├── components/
+│   │   ├── account/        login, registration, account settings
+│   │   ├── admin/          admin pages and programme dashboard
+│   │   ├── anemia/         anemia screening
+│   │   ├── diabetes/       diabetes screening
+│   │   ├── breathing/      baby breathing screening
+│   │   ├── care/           pregnancy, delivery safety, vaccines
+│   │   ├── guide/          Bangla audio guide
+│   │   ├── home/           home screens and visit priority list
+│   │   ├── passport/       health passport, results, referrals
+│   │   └── voucher/        lab voucher pages
+│   ├── hooks/              session, offline store, speech, camera
+│   └── services/           API calls, sync, clinical rules (with tests)
+├── backend/                anemia engine service (port 8000)
+├── engines/                diabetes + breathing engines, OCR, login, data API (port 8001)
+├── ml/                     dataset preparation and validation scripts
+├── public/audio/           offline Bangla audio files
+├── supabase/migrations/    database schema
+├── tests/                  server tests and browser tests
+├── .env.example            settings template
+├── DEPLOYMENT.md           hosting guide
+├── BUSINESS_CASE.md        business model and costs
+└── LICENSE                 MIT license
+```
 
-### 2. Start Services
-MatriNova runs two isolated Python services (MediaPipe on port `8000` uses NumPy 1.x; Engines + Platform on port `8001` use NumPy 2.x) plus the Vite frontend:
+---
+
+## Getting started
+
+### Requirements
+- Node.js 20 or newer
+- Python 3.11
+
+### 1. Settings
+
+Copy `.env.example` to `.env`. Then set:
+
+- `MATRINOVA_ADMIN_PASSWORD`: at least 10 characters. The admin username is `admin`.
+- `MATRINOVA_DEMO_PASSWORD`: at least 8 characters. It creates demo accounts:
+  - health workers `nasima`, `kamal`, `rokeya`
+  - lab `savarlab`
+  - mothers `fatema`, `rabeya`, `sumaiya`
+- `DATABASE_URL` (optional): for Supabase. Without it, a local SQLite file is used.
+
+Never commit your `.env` file.
+
+### 2. Run
+
+Open three terminals:
 
 ```powershell
-# Terminal 1 — Engines, Auth, Platform, OCR & TTS (port 8001)
+# Terminal 1: engines and data API (port 8001)
 py -3.11 -m venv .venv-engines
 .\.venv-engines\Scripts\python.exe -m pip install -r requirements-engines.txt
 .\.venv-engines\Scripts\python.exe -m uvicorn engines.api:app --host 127.0.0.1 --port 8001
+```
 
-# Terminal 2 — Anemia Engine v3 (port 8000, see backend/README.md)
+```powershell
+# Terminal 2: anemia engine (port 8000), setup in backend/README.md
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
 
-# Terminal 3 — React 19 PWA Frontend (port 5173)
+```powershell
+# Terminal 3: web app (port 5173)
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173/**. You can sign in with a seeded account or click **`নিবন্ধন · Register`** to create a new Mother or Health Worker account. For Docker / Hugging Face Spaces + Vercel deployment, see [DEPLOYMENT.md](DEPLOYMENT.md).
+Open <http://localhost:5173> and sign in with a demo account, or register a new one.
+
+For online hosting, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 
-## 7. Project Structure & Key Endpoints
+## Usage
 
-```text
-src/
-  App.tsx                     Role-gated routes (mother, health_worker, lab, admin)
-  components/
-    account/                  Login + Self-Registration, Account & password management
-    admin/                    Overview, People, SignIns, Families, Programme, Insights, Activity, System
-    anemia/ diabetes/ breathing/  Live & Demo capture flows with quality gates
-    care/                     Mother profile, PregnancyCard, DeliverySafetyCard, EpiTimeline, HbeOgttBanner
-    guide/                    AudioGuide (7 offline Bangla MP3 chapters + 12 Q&A cards)
-    home/                     CHW Home, PriorityList, MotherHome (with birth transition), PatientCard
-    passport/                 Passport, ResultView, Escalate (WhatsApp + GSM SMS), LabEntry, Trends, VoucherCard
-    voucher/                  LabHome & zero-PII VoucherVerify
-  hooks/                      useSession, useOfflineStore, useBanglaTTS, useCameraTorch, useLanguage
-  services/                   platformApi, screeningApi, offlineStore, syncService, clinical, priorities,
-                              familyMessage, audioGuide, escalation, supervisorMetrics
-backend/                      Engine 1 FastAPI service (port 8000), training scripts, REPORT.md
-engines/                      Engines 2 & 3, OCR, TTS, Auth, Guard, Platform & Admin APIs (port 8001)
-ml/                           Dataset prep & validation scripts (VitalDB, PPG-BP, PaPaGei-S, Projahnmo, AIR-400)
-public/audio/                 7 pre-generated offline Bangla MP3 chapters
-supabase/migrations/          PostgreSQL + RLS schema migrations
-tests/                        Pytest (engines, platform, OCR, RBAC access) & Playwright E2E tests
+1. **Health worker:** sign in → see today's visit list → pick a mother → run a screening → play the family message or send a referral.
+2. **Mother:** sign in → view her passport → run a home check → listen to the audio guide.
+3. **Lab:** sign in → scan or type the voucher code → redeem it and enter the result.
+4. **Admin:** sign in → open **Programme** to see results, accuracy and reports.
+
+**Demo mode** works without a camera, and all its results are marked as samples.
+
+---
+
+## Test results
+
+Results from the latest run on the current code (21 Dec 2026).
+
+**Frontend unit tests: 84 / 84 passed** (`npm test`, Vitest, 12 files)
+
+| Test file | What it checks | Passed |
+| :--- | :--- | :---: |
+| `escalation.test.ts` | WhatsApp / SMS referral codes, no names, HbE → OGTT, 160-character limit | 14 / 14 |
+| `careSchedule.test.ts` | ANC and EPI vaccine schedule, phone number format | 13 / 13 |
+| `familyMessage.test.ts` | Bangla family message, no doses, donor reminder | 12 / 12 |
+| `syncService.test.ts` | Offline sync and retry | 9 / 9 |
+| `audioGuide.test.ts` | Audio chapters picked by pregnancy week and child age | 8 / 8 |
+| `priorities.test.ts` | Home-visit score and badges | 8 / 8 |
+| `screeningApi.test.ts` | Screening API calls and demo results | 7 / 7 |
+| `careCalculations.test.ts` | Pregnancy week and due date | 4 / 4 |
+| `offlineStore.test.ts` | Offline storage | 4 / 4 |
+| `clinical.test.ts` | Clinical thresholds | 3 / 3 |
+| `offlineStore.migration.test.ts` | Storage upgrade | 1 / 1 |
+| `supervisorMetrics.test.ts` | Programme cost calculator | 1 / 1 |
+
+**Production build: passed** (`npm run build`: type check, Vite build, service worker)
+
+**Server tests** (Pytest):
+
+| Suite | Tests | Command |
+| :--- | :---: | :--- |
+| Engines, accounts, access rules, programme insights, fictional care-gap scenarios | 70 | `pytest tests -q --ignore=tests/container_check.py` |
+| Anemia engine | 47 | `pytest backend/tests -q` |
+| Browser end-to-end | — | `npm run test:e2e` |
+
+`tests/care_gap_scenarios.py` creates five **fictional** families. They are used to check the visit score, AI vs lab accuracy, the referral ledger, supply planning, and that exports contain no personal data.
+
+### Run the tests yourself
+
+```powershell
+npm test
+npm run build
+.\.venv-engines\Scripts\python.exe -m pytest tests -q --ignore=tests/container_check.py
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+npm run test:e2e
 ```
 
-**Core API Routes:** `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/anemia/analyze`, `POST /api/ppg/analyze`, `POST /api/breathing/analyze`, `POST /api/ocr/lab-report`, `POST /api/tts/speak`, `POST /api/sync`, `POST /api/mother/delivery`, `GET /api/vouchers/{code}`, `POST /api/vouchers/{code}/redeem`, `GET /api/supervisor/analytics`, `GET /api/supervisor/export`.
+---
+
+## UN SDG alignment
+
+| Target | How MatriNova helps | Measured on the dashboard |
+| :--- | :--- | :--- |
+| **3.8** Universal health coverage (main target) | Free screening on phones people already have, working offline | Mothers and children screened, referral completion rate |
+| **3.1** Maternal mortality | Early anemia and HbE detection, delivery preparation | Red and yellow alerts for mothers |
+| **3.2** Newborn and child mortality | Pneumonia danger-sign screening for babies | Children screened, breathing referrals |
+| **3.4** Non-communicable diseases | Gestational diabetes risk sent for OGTT | OGTT referrals in the last 30 days |
 
 ---
 
-## 8. Checks & Verification
+## Business model
 
-```sh
-npm test                                                                 # 12 suites / 84 frontend unit tests
-npm run build                                                            # TypeScript + Vite + Service Worker
-pytest tests/test_ppg_engine.py tests/test_breathing_engine.py tests/test_engine_api.py tests/test_platform_api.py tests/test_access.py -v
-pytest backend/tests -q                                                  # Anemia engine & training tests
-npm run test:e2e                                                         # Playwright mobile browser E2E
-```
+Mothers always use MatriNova for free. Organisations pay:
 
----
+| Customer | Price |
+| :--- | :--- |
+| NGO health programmes | ৳250–400 per health worker per month |
+| Garment factories | ৳200 per female worker per year |
+| Verified completed referrals | ৳60 per referral, paid by the programme |
+| Government clinics (later) | Per-district yearly contract |
 
-## 9. AI Tools, Open-Source Models & Third-Party Disclosure (Section 7.2)
-
-In full compliance with **Aethermind 2026 Rulebook Section 7.2**:
-
-- **Custom Models & Signal Processing Built by the Team:** MobileNetV3-Small U-Net eyelid segmenter (`lid_finder.pt`), `eye-v3-blend` (SVR + LightGBM), `v3.2.0-maternal` multi-task PPG ensemble, and zero-shot Farneback optical-flow + Hilbert phase-angle respiratory engine.
-- **Pretrained Open-Source Weights & Libraries:** Nokia Bell Labs **PaPaGei-S** (`ResNet1DMoE`, ICLR 2025), MediaPipe Face Mesh, PyTorch / Torchvision, LightGBM, scikit-learn, SciPy, OpenCV, `RapidOCR` (`rapidocr-onnxruntime`), `PyMuPDF`, FastAPI, React 19, Vite, TypeScript, Recharts, `date-fns`, `lucide-react`, `qrcode.react`, PostgreSQL/Supabase (`psycopg`), and SQLite.
-- **Audio & External Integrations:** `gTTS` (Google Translate TTS) was used to pre-generate the 7 offline Bangla MP3 chapters in `public/audio/` and power the `/api/tts/speak` fallback alongside the browser `Web Speech API`. External deep links use `wa.me`, `sms:`, and `tel:999`.
-- **Public Research Datasets (Training / Validation Only — Raw Data Gitignored):** `EYES-DEFY-ANEMIA` (India + Italy), `CP-AnemiC` (audited & paused due to duplicate-label conflicts — see [FINAL_RESEARCH_AUDIT.md](anemia_audit/FINAL_RESEARCH_AUDIT.md)), `VitalDB`, `PPG-BP`, Bangladesh `Projahnmo` Pediatric Chest-Wall Video Dataset, and `AIR-400`.
-- **AI Coding Assistants:** AI coding tools (Claude Code and Gemini Antigravity) assisted with software engineering, refactoring, test generation, and documentation.
-- **Synthetic Demo Media Disclosure:** All synthetic demo fixtures in Demo Mode are explicitly labeled (`DEMO` / `নমুনা রিপোর্ট`) across the UI, saved records, speech, and referrals. No AI-generated patient photos are bundled.
+Full details: [BUSINESS_CASE.md](BUSINESS_CASE.md).
 
 ---
 
-## 10. Clinical References & Team
+## Privacy and safety
 
-- **Clinical Policies:** Pregnancy anemia screening tiers (`7` / `11 g/dL`, non-pregnant `8` / `12 g/dL`) are a project referral policy (see [backend/README.md](backend/README.md#threshold-policy)). Fast-breathing thresholds follow the [WHO IMCI Handbook](https://iris.who.int/bitstream/handle/10665/42939/9241546441.pdf). Full literature bibliography is in [RESEARCH_PAPERS.md](RESEARCH_PAPERS.md).
-- **Team Sleepy Pandas (University of Dhaka):** Sharfraz Khan Hridue · Md. Rushan Jamil · Md. Shahriar Hasan Jony · S M Shamiun Ferdous.
+- Photos and videos are deleted after analysis.
+- Referral messages and QR codes carry no names or addresses.
+- Exports contain no personal data.
+- Lab results are used for research only with the mother's consent.
+- No medicine or dose is ever suggested.
+
+---
+
+## AI tools and third-party credits
+
+As required by rulebook section 7.2:
+
+- **AI coding assistants:** Claude Code and Gemini Antigravity. They helped with code, tests, fictional test data (`tests/care_gap_scenarios.py`) and documentation. The team reviewed and tested all of it.
+- **AI-generated audio:** the Bangla audio files in `public/audio/` were made with gTTS (Google Text-to-Speech). The phone's own voice is used through the Web Speech API.
+- **Pretrained model:** PaPaGei-S by Nokia Bell Labs.
+- **Open-source libraries:**
+  - **Backend and ML:** PyTorch, OpenCV, MediaPipe, LightGBM, scikit-learn, SciPy, NumPy, FastAPI, RapidOCR, PyMuPDF
+  - **Frontend:** React, Vite, TypeScript, Recharts, date-fns, lucide-react, qrcode.react
+- **Services:** Supabase / PostgreSQL, WhatsApp click-to-chat links (`wa.me`).
+- **Datasets** (for training and testing only, not included in the repository): EYES-DEFY-ANEMIA, CP-AnemiC, VitalDB, PPG-BP, Projahnmo (Bangladesh), AIR-400.
+- **Demo media:** the demo-mode eyelid image is drawn by code, and every demo result is labelled as a sample.
+
+Medical references are in [RESEARCH_PAPERS.md](RESEARCH_PAPERS.md).
+
+---
+
+## Limitations
+
+- The anemia and diabetes models still need testing on pregnant Bangladeshi women.
+- Screening needs internet. Records, vouchers and the audio guide work offline.
+- **Next steps:** an ethics-approved pilot with an NGO, on-device models for full offline use, and DGDA approval.
+
+---
+
+## Team
+
+**Sleepy Pandas, University of Dhaka**
+
+| Name | GitHub |
+| :--- | :--- |
+| Sharfraz Khan Hridue | [@blueblood897](https://github.com/blueblood897) |
+| Md. Rushan Jamil | [@Rushu41](https://github.com/Rushu41) |
+| Md. Shahriar Hasan Jony | [@SHJony121](https://github.com/SHJony121) |
+| S M Shamiun Ferdous | Shamiun Ferdous |
+
+---
 
 ## License
 
-Released under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](LICENSE).
