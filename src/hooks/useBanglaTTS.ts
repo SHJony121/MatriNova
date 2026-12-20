@@ -52,7 +52,8 @@ export function useBanglaTTS() {
     });
   };
 
-  const speak = (text: string, audioSrc?: string) => {
+  /** `serverText` is what may leave the device if it has no Bangla voice of its own: no names. */
+  const speak = (text: string, { audioSrc, serverText }: { audioSrc?: string; serverText: string }) => {
     setFallback("");
     if (speaking || loading) {
       stopAudio();
@@ -91,13 +92,13 @@ export function useBanglaTTS() {
       }
     }
 
-    // 3. Server-side free Bangla TTS fallback for desktop browsers without an installed bn voice
+    // 3. Server fallback for browsers without a Bangla voice. The server passes the text to Google.
     setLoading(true);
     fetch("/api/tts/speak", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text: serverText }),
     })
       .then((res) => {
         if (!res.ok) throw new Error("tts unavailable");

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import timedelta
 
 from engines import db, platform_api
 
@@ -228,3 +229,18 @@ def test_breathing_lab_is_compared_with_the_same_child_only():
     rr = platform_api.calibration(scans, [lab])["rr"]
     assert rr["n"] == 1 and rr["mae"] == 2.0
     assert platform_api.calibration(scans[1:], [lab])["rr"]["n"] == 0
+
+
+def test_mother_records_a_birth_once(sign_in):
+    mother = sign_in("mother1")
+    sign_in("worker1").post("/api/sync", json={"patients": [{"id": "p1", "mother": "Fatema", "weeks": 38}]})
+    born = {"babyName": "Rafi", "dob": "2026-12-20", "birthWeightKg": 2.9}
+    late = (platform_api.now() + timedelta(days=2)).date().isoformat()
+    assert mother.post("/api/mother/delivery", json={**born, "dob": late}).status_code == 422
+    first = mother.post("/api/mother/delivery", json=born).json()
+    assert first["patient"]["maternalStatus"] == "postpartum" and first["patient"]["activeChildId"] == first["child"]["id"]
+    again = mother.post("/api/mother/delivery", json=born)  # the reply was lost, so the phone sends it again
+    assert again.status_code == 200 and again.json()["child"]["id"] == first["child"]["id"]
+    assert mother.post("/api/mother/delivery", json={**born, "babyName": "Other"}).status_code == 409
+    assert len(mother.get("/api/records").json()["patients"][0]["children"]) == 1
+    assert sign_in("worker1").post("/api/mother/delivery", json=born).status_code == 403

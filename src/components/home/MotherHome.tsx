@@ -12,6 +12,7 @@ export function MotherCare() {
   const [birthOpen, setBirthOpen] = useState(false);
   const [birthBusy, setBirthBusy] = useState(false);
   const [birthError, setBirthError] = useState("");
+  const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local day
   const isPregnant = active?.maternalStatus === "pregnant" || (active?.weeks ?? 0) > 0;
   return (
     <>
@@ -59,7 +60,7 @@ export function MotherCare() {
                 </label>
                 <label>
                   জন্মতারিখ<En>Date of birth</En>
-                  <input name="dob" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+                  <input name="dob" type="date" required max={today} defaultValue={today} />
                 </label>
               </div>
               <div className="form-grid">

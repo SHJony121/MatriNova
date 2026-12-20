@@ -335,6 +335,9 @@ def upsert_lab(record: dict[str, Any], user: User = Depends(worker_only)):
     return sync(SyncBatch(labRecords=[record]), user)
 
 
+BANGLADESH = timedelta(hours=6)  # A birth this morning in Dhaka may still be "tomorrow" in UTC.
+
+
 class MotherDelivery(BaseModel):
     babyName: str = Field(min_length=1, max_length=80)
     dob: str = Field(min_length=10, max_length=10)
@@ -357,15 +360,24 @@ def record_mother_delivery(body: MotherDelivery, user: User = Depends(require("m
         months = max(0, min(59, int((now() - born).days // 30.4375)))
     except ValueError as exc:
         raise fail(422, "dob", "সঠিক জন্মতারিখ দিন। Use YYYY-MM-DD.") from exc
+    if born.date() > (now() + BANGLADESH).date():
+        raise fail(422, "dob", "জন্মতারিখ ভবিষ্যতের হতে পারে না। The birth date cannot be in the future.")
 
     with connect() as con:
         row = con.execute(
-            "SELECT payload FROM records WHERE entity = 'patient' AND id = ? AND deleted_at IS NULL",
+            "SELECT payload, version FROM records WHERE entity = 'patient' AND id = ? AND deleted_at IS NULL",
             (pid,),
         ).fetchone()
         if row is None:
             raise fail(404, "missing", "রোগীর প্রোফাইল পাওয়া যায়নি। Mother profile not found.")
         patient = json.loads(row["payload"])
+        # A repeat after a lost reply must not add the same baby twice.
+        for child in patient.get("children") or []:
+            if child.get("name") == baby_name and child.get("dob") == body.dob:
+                return {"ok": True, "patient": patient, "child": child}
+        status = patient.get("maternalStatus") or ("pregnant" if patient.get("weeks") else "")
+        if status != "pregnant":
+            raise fail(409, "delivered", "প্রসবের তথ্য আগেই দেওয়া হয়েছে। This birth is already recorded.")
         child_id = "c-" + secrets.token_hex(5)
         new_child: dict[str, Any] = {
             "id": child_id,
@@ -403,11 +415,13 @@ def record_mother_delivery(body: MotherDelivery, user: User = Depends(require("m
             "deliveryHistory": deliveries,
             "updatedAt": stamp,
         }
-        con.execute(
+        saved = con.execute(
             "UPDATE records SET updated_at = ?, payload = ?, received_at = ?, version = version + 1, updated_by = ?"
-            " WHERE entity = 'patient' AND id = ?",
-            (stamp, json.dumps(updated, ensure_ascii=False), stamp, user.session_id, pid),
-        )
+            " WHERE entity = 'patient' AND id = ? AND version = ? RETURNING id",
+            (stamp, json.dumps(updated, ensure_ascii=False), stamp, user.session_id, pid, row["version"]),
+        ).fetchone()
+        if saved is None:
+            raise fail(409, "changed", "তথ্য এইমাত্র বদলেছে। আবার চেষ্টা করুন। The record just changed. Please try again.")
         audit(con, "mother.delivery", user=user, target=pid)
     return {"ok": True, "patient": updated, "child": new_child}
 

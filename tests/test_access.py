@@ -366,3 +366,22 @@ def test_admin_sees_an_account_locked_from_one_address(app, sign_in):
         stranger.post("/api/auth/login", json={"username": "worker1", "password": "not-the-password"})
     users = {u["username"]: u["lockedSeconds"] for u in sign_in("admin").get("/api/admin/users").json()}
     assert 0 < users["worker1"] <= 31 and users["worker2"] == 0
+
+
+def test_people_can_register_only_as_mother_or_worker(app, sign_in):
+    def register(**extra):
+        client = TestClient(app)
+        body = {"name": "New Person", "username": "newperson", "password": "a-long-password", **extra}
+        return client, client.post("/api/auth/register", json=body)
+
+    for role in ("admin", "lab"):
+        assert register(role=role)[1].status_code == 422
+    sign_in("worker1").post("/api/sync", json={"patients": [{"id": "p1", "mother": "Fatema"}]})
+    worker, reply = register(role="health_worker")
+    assert reply.status_code == 201
+    assert worker.get("/api/records").json()["patients"] == []  # no family until one is added or assigned
+    stolen = worker.post("/api/sync", json={"patients": [{"id": "p1", "mother": "Changed"}]}).json()
+    assert stolen["reasons"] == {"patient:p1": "forbidden"}
+    mother, reply = register(role="mother", username="newmother", weeks=20)
+    assert [p["mother"] for p in mother.get("/api/records").json()["patients"]] == ["New Person"]
+    assert register(role="mother", username="NewMother")[1].status_code == 409
