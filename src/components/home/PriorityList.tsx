@@ -1,14 +1,14 @@
 import { AlertTriangle, CalendarClock, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
-import { needsAttention } from "../../services/priorities";
+import { BADGE_BN, needsAttention } from "../../services/priorities";
 import { En } from "../layout/UI";
 
 /** The worker's families that need a visit, most urgent first. */
 export function PriorityList() {
   const store = useOfflineStore();
   const navigate = useNavigate();
-  const list = needsAttention(store.patients, store.screenings, store.followUps);
+  const list = needsAttention(store.patients, store.screenings, store.followUps, undefined, store.labReports);
   return (
     <section className="grid-band grid-crosshairs">
       <div className="section-heading">
@@ -26,7 +26,7 @@ export function PriorityList() {
         </p>
       ) : (
         <div className="priority-list">
-          {list.map(({ patient, alerts, overdue }) => (
+          {list.map(({ patient, alerts, overdue, score, badges }) => (
             <button
               key={patient.id}
               type="button"
@@ -36,8 +36,18 @@ export function PriorityList() {
                 navigate("/passport");
               }}
             >
+              <b className={`visit-score numeric ${score >= 60 ? "high" : score >= 30 ? "mid" : "low"}`} title="Visit priority 0–100">
+                {score}
+              </b>
               <span>
                 <strong>{patient.mother}</strong>
+                {badges.length > 0 && (
+                  <span className="priority-badges">
+                    {badges.map((b) => (
+                      <em key={b} className={`badge ${b}`}>{BADGE_BN[b]}</em>
+                    ))}
+                  </span>
+                )}
                 {alerts.map((s) => (
                   <small key={s.id}>
                     <AlertTriangle size={12} /> {s.summary} · <span className="numeric">{s.value}</span>
