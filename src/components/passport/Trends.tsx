@@ -5,7 +5,6 @@ import {
   Line,
   ReferenceLine,
   ResponsiveContainer,
-  Scatter,
   Tooltip,
   XAxis,
   YAxis,
@@ -41,6 +40,108 @@ export function trendSeries(
   return pts.filter((p) => Number.isFinite(p.t)).sort((a, b) => a.t - b.t);
 }
 
+interface TooltipEntry {
+  dataKey?: string | number;
+  value?: unknown;
+  name?: string;
+  color?: string;
+}
+
+function LabSquareDot(props: { cx?: number; cy?: number; size?: number }) {
+  const { cx, cy, size = 9 } = props;
+  if (typeof cx !== "number" || typeof cy !== "number") return null;
+  const half = size / 2;
+  return (
+    <rect
+      x={cx - half}
+      y={cy - half}
+      width={size}
+      height={size}
+      rx={1.5}
+      fill="var(--primary)"
+      stroke="#fff"
+      strokeWidth={1.5}
+    />
+  );
+}
+
+function CustomTrendTooltip({
+  active,
+  payload,
+  label,
+  unit,
+}: {
+  active?: boolean;
+  payload?: TooltipEntry[];
+  label?: unknown;
+  unit: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const seen = new Set<string>();
+  const rows = payload.filter((entry) => {
+    const key = String(entry.dataKey ?? "");
+    if (key !== "ai" && key !== "lab") return false;
+    if (typeof entry.value !== "number" || !Number.isFinite(entry.value)) return false;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!rows.length) return null;
+
+  const ts = typeof label === "number" ? label : Number(label);
+  const dateText = Number.isFinite(ts) ? format(ts, "dd MMM yyyy") : "";
+
+  return (
+    <div
+      style={{
+        background: "#fff",
+        border: "1px solid var(--border)",
+        borderRadius: 10,
+        padding: "8px 10px",
+        fontSize: 12,
+        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+        pointerEvents: "none",
+      }}
+    >
+      {dateText && (
+        <div style={{ fontWeight: 700, marginBottom: 4, color: "var(--text)" }}>
+          {dateText}
+        </div>
+      )}
+      {rows.map((row) => {
+        const isAi = row.dataKey === "ai";
+        return (
+          <div
+            key={String(row.dataKey)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              color: isAi ? "var(--blue)" : "var(--primary)",
+              marginTop: 2,
+            }}
+          >
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: isAi ? "50%" : 2,
+                border: isAi ? "2px solid var(--blue)" : "none",
+                background: isAi ? "#fff" : "var(--primary)",
+                flexShrink: 0,
+              }}
+            />
+            <span>{isAi ? "AI অনুমান" : "ল্যাব নিশ্চিত"}:</span>
+            <strong style={{ color: "var(--text)" }}>
+              {String(row.value)} {unit}
+            </strong>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function TrendChart({
   title,
   english,
@@ -65,40 +166,57 @@ function TrendChart({
         <En>{english}</En>
       </div>
       {data.length ? (
-        <div style={{ width: "100%", height: 210 }}>
+        <div style={{ width: "100%", height: 220 }}>
           <ResponsiveContainer>
-            <ComposedChart data={data} margin={{ top: 8, right: 10, left: -18, bottom: 0 }}>
+            <ComposedChart data={data} margin={{ top: 14, right: 14, left: -16, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
                 dataKey="t"
                 type="number"
                 scale="time"
                 domain={["dataMin - 86400000", "dataMax + 86400000"]}
+                padding={{ left: 16, right: 16 }}
                 tickFormatter={(t: number) => format(t, "dd MMM")}
                 tick={{ fontSize: 10 }}
               />
               <YAxis domain={domain} tick={{ fontSize: 10 }} unit="" />
               <Tooltip
-                labelFormatter={(t) => format(Number(t), "yyyy-MM-dd")}
-                formatter={(v, name) => [`${v} ${unit}`, name]}
+                cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3", strokeWidth: 1 }}
+                content={<CustomTrendTooltip unit={unit} />}
               />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <ReferenceLine y={threshold} stroke="var(--rose)" strokeDasharray="2 4" label={{ value: thresholdLabel, fontSize: 10, fill: "var(--rose)", position: "insideTopRight" }} />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
+              <ReferenceLine
+                y={threshold}
+                stroke="var(--rose)"
+                strokeDasharray="3 4"
+                label={{
+                  value: thresholdLabel,
+                  fontSize: 10,
+                  fill: "var(--rose)",
+                  position: "insideTopRight",
+                }}
+              />
               <Line
                 name={`AI অনুমান · AI estimate (${unit})`}
                 dataKey="ai"
                 stroke="var(--blue)"
-                strokeWidth={2}
+                strokeWidth={2.5}
                 strokeDasharray="6 4"
-                dot={{ r: 4, fill: "#fff", stroke: "var(--blue)", strokeWidth: 2 }}
+                dot={{ r: 4.5, fill: "#fff", stroke: "var(--blue)", strokeWidth: 2 }}
+                activeDot={{ r: 6.5, fill: "#fff", stroke: "var(--blue)", strokeWidth: 2.5 }}
                 connectNulls
                 isAnimationActive={false}
               />
-              <Scatter
+              <Line
                 name={`ল্যাব নিশ্চিত · Lab-confirmed (${unit})`}
                 dataKey="lab"
-                fill="var(--primary)"
-                shape="square"
+                stroke="var(--primary)"
+                strokeOpacity={0}
+                strokeWidth={0}
+                legendType="square"
+                dot={<LabSquareDot size={9} />}
+                activeDot={<LabSquareDot size={12} />}
+                connectNulls={false}
                 isAnimationActive={false}
               />
             </ComposedChart>
