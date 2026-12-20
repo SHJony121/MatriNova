@@ -48,9 +48,11 @@ export function PageTitle({
 export function Listen({
   text,
   full = false,
+  label,
 }: {
   text: string;
   full?: boolean;
+  label?: string;
 }) {
   const tts = useBanglaTTS();
   return (
@@ -61,7 +63,7 @@ export function Listen({
         onClick={() => tts.speak(text)}
       >
         {tts.speaking ? <Square size={15} /> : <Volume2 size={16} />}{" "}
-        {tts.speaking ? "থামুন" : full ? "বাংলায় শুনুন" : "শুনুন"}
+        {tts.speaking ? "থামুন" : label ?? (full ? "বাংলায় শুনুন" : "শুনুন")}
       </button>
       {tts.fallback && (
         <div className="audio-fallback" role="status">

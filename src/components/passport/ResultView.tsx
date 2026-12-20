@@ -8,6 +8,9 @@ import {
   RotateCcw,
   CalendarPlus,
 } from "lucide-react";
+import { familyMessage } from "../../services/familyMessage";
+import { hasHbeFlag } from "../../services/escalation";
+import { Escalate } from "./Escalate";
 import type { Screening } from "../../types";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { Listen, ErrorBox } from "../layout/UI";
@@ -40,6 +43,11 @@ export function ResultView({
     typeof result.metrics.hb === "number" &&
     result.metrics.hb >= anemiaThreshold(weeks);
   const research = !result.demo && result.module === "anemia";
+  const familyText = familyMessage(
+    result,
+    store.active,
+    hasHbeFlag(store.screenings, store.labReports, store.active.id),
+  );
   return (
     <div className="result-view">
       {result.demo && (
@@ -200,7 +208,15 @@ export function ResultView({
           full
           text={`${result.demo ? "এটি ডেমো রিপোর্ট, চিকিৎসার জন্য নয়। " : ""}${result.summary}। ${result.action}`}
         />
+        {familyText && (
+          <Listen
+            full
+            label="পরিবারকে শোনান (স্বামী ও শাশুড়ির জন্য)"
+            text={familyText}
+          />
+        )}
       </div>
+      <Escalate result={result} />
       <ErrorBox>{error}</ErrorBox>
       {saved ? (
         <>
