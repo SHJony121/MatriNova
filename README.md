@@ -128,6 +128,26 @@ We built our own computer vision and signal processing pipelines. **No ChatGPT o
 
 Details and limits are in [backend/REPORT.md](backend/REPORT.md) and [docs/ENGINE_2_3_HANDOFF.md](docs/ENGINE_2_3_HANDOFF.md).
 
+### AI integration: more than a prompt wrapper
+
+AI in MatriNova is the measuring instrument itself. It replaces a haemoglobin meter, a glucose strip and a manual breath count. There is no chatbot and no call to an outside AI API anywhere in screening.
+
+| Engine | Our own model and data processing | What the AI decides | Safety rule applied afterwards |
+| :--- | :--- | :--- | :--- |
+| **Anemia** | Our trained U-Net finds the eyelid and the white of the eye. The white is used to correct the camera's colour, so no colour card is needed. 67 colour features feed an SVR + LightGBM + Ridge blend. | Haemoglobin estimate in g/dL | Below 12.5 → CBC; below 7 → urgent. Hb below 11 plus any "yes" to the three HbE questions → Hb-HPLC, not more iron. |
+| **Diabetes / GDM** | Pulse signal from the red channel, with a quality score. 30 heart-rate, HRV and artery-stiffness features plus 512 PaPaGei-S embeddings go into a three-model ensemble (logistic regression, LightGBM, PaPaGei probe). The result is combined with maternal risk factors. | Risk tier and the factor that raised it most | Pregnancy or an anemia/HbE flag → always a 75 g OGTT, never HbA1c. |
+| **Baby breathing** | Optical flow on the chest and belly, with camera shake removed. Spectral analysis gives the breathing rate, and the chest–belly phase angle reveals indrawing. | Breaths per minute, indrawing, breathing pause | WHO IMCI age cut-offs (60 / 50 / 40). A pause longer than 15 seconds is always red. |
+
+**How the AI is built into the whole product, not just one screen:**
+
+1. **Quality first.** Every engine rejects unusable input (blurry or dark photos, no finger on the camera, too much movement) and asks for a retake in Bangla, instead of guessing.
+2. **Explainable output.** Results show the measured values, the diabetes risk drivers and an optional eyelid overlay, so the health worker can see why.
+3. **Engines inform each other.** An anemia or HbE flag from the eyelid engine changes the diabetes referral to a 75 g OGTT.
+4. **AI drives the workflow.** Each result feeds the 0–100 visit priority score, the Bangla family message, the SMS or WhatsApp referral code, the lab voucher and supply planning.
+5. **Closed feedback loop.** Lab results entered from a slip (read by local OCR) are paired with the AI estimate. The admin dashboard tracks average error and bias, and warns when the last 30 days are more than 25 % worse. With the mother's consent, these pairs become a Bangladeshi re-training set.
+6. **No language model in clinical text.** Family messages and the audio guide use fixed, reviewed Bangla text that works offline. The question assistant (প্রশ্ন করুন) matches the mother's question to reviewed answers on the phone itself, using text similarity, and sends danger words such as bleeding or convulsions straight to the 999 emergency screen. Nothing is generated, so it never invents medical advice or names a medicine dose.
+7. **Low cost by design.** All models run on standard CPUs (about 23 seconds of computing per three-part screening). The models total under 28 MB and can move onto the phone later.
+
 ---
 
 ## Project structure
@@ -319,7 +339,7 @@ npm run build          # type check and production build
 - **Safeguard:** the text is fixed by rules, not generated, and never names a medicine or a dose.
 
 **Bangla audio guide**
-- **What it does:** offers 7 offline Bangla audio chapters (danger signs, low-cost iron-rich food, HbE, gestational diabetes, birth preparation, child pneumonia, newborn care) and 12 spoken questions and answers.
+- **What it does:** offers 10 offline Bangla audio chapters (danger signs, pre-eclampsia, low-cost iron-rich food, HbE, gestational diabetes, birth preparation, care after birth, newborn care, newborn jaundice, child pneumonia) and 12 spoken questions and answers.
 - **How it works:**
   - Chapters relevant to the mother's pregnancy week or child's age are shown first.
   - Playback falls back from offline audio → the phone's Bangla voice → the server → readable text, so it always works.
@@ -362,7 +382,36 @@ npm run build          # type check and production build
 
 ---
 
-## UN SDG alignment
+## Real problem and SDG impact
+
+### The problem in Bangladesh
+
+| Problem | Approximate scale | Why it is missed today |
+| :--- | :--- | :--- |
+| Anemia in pregnancy | About 40–50 % of pregnant women | HemoCue meters cost about ৳80,000–1,00,000 and need disposable cuvettes, which run out in rural clinics. |
+| HbE / thalassemia trait | About 11–13 % carriers | Looks like iron deficiency, so mothers are given extra iron that does not help. |
+| Gestational diabetes | About 10–13 % of pregnancies | HbA1c gives misleading results in women with anemia or HbE. |
+| Child pneumonia | The leading infectious killer of children under five | Manual breath counts are error-prone and miss chest indrawing. |
+| Out-of-pocket spending | About 74 % of health spending is paid by families | Travel and lab costs delay care; low literacy and family decision-making delay it further. |
+
+Figures are approximate published ranges (see [docs/RESEARCH_PAPERS.md](docs/RESEARCH_PAPERS.md)).
+
+### How MatriNova addresses the three delays behind maternal deaths
+
+| WHO delay | MatriNova response |
+| :--- | :--- |
+| **1. Deciding to seek care** | Free screening at home; **পরিবারকে শোনান** plays a Bangla message for the husband and mother-in-law; offline audio guide for mothers who cannot read. |
+| **2. Reaching care** | Two blood donors and a C-section hospital recorded for anemic mothers from week 28; 10 % lab vouchers; a same-morning CBC + fasting OGTT plan. |
+| **3. Receiving the right care** | SMS or WhatsApp referral with the right test (CBC, Hb-HPLC or 75 g OGTT); HbE → OGTT rule; printable doctor summary. |
+
+### SDG targets and indicators
+
+**Main target: SDG 3.8, universal health coverage.**
+
+- **Indicator 3.8.1 (service coverage):** ANC visits, the EPI vaccine schedule, child pneumonia screening and maternal anemia/GDM screening, all on phones health workers already carry.
+- **Indicator 3.8.2 (financial protection):** screening costs the mother ৳0; partner labs give 10 % off; low-risk mothers are safely cleared, avoiding about 40 % of unnecessary OGTT trips.
+
+### Alignment table
 
 | Target | How MatriNova helps | Measured on the dashboard |
 | :--- | :--- | :--- |
@@ -373,7 +422,7 @@ npm run build          # type check and production build
 
 ---
 
-## Business model
+## Business model, scalability and practicality
 
 Mothers always use MatriNova for free. Organisations pay:
 
@@ -386,6 +435,62 @@ Mothers always use MatriNova for free. Organisations pay:
 | Government clinics (later) | Donor-funded district pilots, then a per-district yearly contract (about ৳12 lakh) |
 
 Labs never pay per patient, so MatriNova earns more only when more mothers actually get tested, not when more patients are sent to labs. Full details: [BUSINESS_CASE.md](BUSINESS_CASE.md).
+
+### Why organisations pay
+
+| Customer | Their problem | What MatriNova gives them |
+| :--- | :--- | :--- |
+| NGOs and donor programmes | Paper registers cannot prove that a referred mother was actually tested. | Verified completed referrals, SDG indicators and a DHIS2-ready export. |
+| Garment factories | Anemia causes fatigue and sick days; international buyers ask for worker-health reporting. | Low-cost screening for every female worker and anonymous programme reports. |
+| Partner labs | Unpredictable patient flow. | Pre-screened mothers who arrive knowing which test they need. |
+| Government (later) | Strip stock-outs and no digital referral trail. | Open-source software with no licence fee, DHIS2 reporting and supply planning. |
+
+### The verified care loop
+
+1. A health worker screens the mother for free. An amber or red result creates a voucher that carries no name or phone number.
+2. The mother chooses any partner lab and gets 10 % off.
+3. The signed-in lab scans the voucher. A second scan is refused.
+4. Only then does the programme pay ৳60, and the completed referral appears on its dashboard.
+
+Labs receive nothing from the ৳60 fee, and health workers and doctors receive no commission.
+
+### Unit economics (estimates)
+
+| | Amount |
+| :--- | :--- |
+| Revenue per three-part screening | About ৳13.70 (subscription about ৳8.60 + referral fees about ৳5.10) |
+| Cost per screening | About ৳2.50 (training and support ৳1.82, hosting ৳0.45, AI computing ৳0.17, SMS ৳0.06) |
+| Gross margin | About 80 % |
+| Cost per health worker per month, conventional kits | About ৳7,678 (cuvettes, strips and equipment) |
+| Cost per health worker per month, MatriNova | About ৳480 (৳300 subscription + ৳180 referral fees) |
+| Break-even | Month 14–16, at about ৳8.5 lakh per month (12 factories, 600 health workers, 30 labs) |
+| Revenue projection | ৳34.8 lakh (Year 1), ৳2.45 crore (Year 2), ৳7.83 crore (Year 3) |
+
+### Practical in real conditions
+
+- **No new hardware or staff:** runs on low-cost Android phones (about ৳10,000) that health workers and factory nurses already carry.
+- **Works with poor connectivity:** records, the passport, audio and the visit list work offline, and sync retries automatically (from 5 seconds up to 15 minutes).
+- **Built for low literacy:** Bangla voice, icons and the family message; SMS referrals work without internet.
+- **Shared phones:** each signed-in user has a separate local store.
+- **Trust and safety:** every result is labelled as screening, not diagnosis; photos and videos are deleted after analysis.
+
+### Scaling to thousands of users
+
+| Stage | Users | Infrastructure | Cloud cost |
+| :--- | :--- | :--- | :--- |
+| Pilot | 50 health workers, 2,000–10,000 screenings a month | One container + managed PostgreSQL | About ৳3,000–6,000 a month (under 2 % of revenue) |
+| Commercial | 1,500 health workers, 60,000–100,000 screenings a month | Stateless containers that scale automatically, connection pooling | About ৳45,000–75,000 a month (3–4 % of revenue) |
+| National (Year 3) | About 32 lakh screenings a year | AI moved onto the phone (quantised ONNX models); the server syncs small records only | Under 1.5 % of revenue |
+
+The services are stateless, use a database connection pool and are rate-limited. No GPUs or paid AI APIs are needed, so cost grows slowly with users.
+
+### Go-to-market
+
+1. **Months 1–6:** NGO pilot (target: 50 health workers in 2 upazilas), BMRC ethics approval and a 1,500-mother calibration study, 10 partner labs onboarded free for 3 months, first 6 factory contracts.
+2. **Months 7–18:** DGDA clearance, on-device AI, growth to 1,500 health workers, 25 factories and 40 labs, break-even.
+3. **Years 2–3:** donor-funded government district pilots (2, then 8 districts), Digital Public Good listing, expansion to countries with the same health problems (India, Nepal, Pakistan, Kenya).
+
+All figures are estimates pending signed partner agreements.
 
 ---
 
