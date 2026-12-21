@@ -1,16 +1,21 @@
 import { useState, useEffect, useRef } from "react";
-import { Camera, Upload, Eye, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Camera, Upload, Eye, Crop, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useCameraTorch } from "../../hooks/useCameraTorch";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
 import { PageTitle, DemoNotice, ErrorBox, En } from "../layout/UI";
 import { ResultView } from "../passport/ResultView";
 import { analyze } from "../../services/screeningApi";
 import type { Screening } from "../../types";
+import { EyeCropper } from "./EyeCropper";
 export function Anemia() {
   const store = useOfflineStore(),
     camera = useCameraTorch();
   const [media, setMedia] = useState<Blob>(),
+    [originalMedia, setOriginalMedia] = useState<Blob>(),
     [preview, setPreview] = useState(""),
+    [originalPreview, setOriginalPreview] = useState(""),
+    [cropping, setCropping] = useState(false),
+    [previewUnavailable, setPreviewUnavailable] = useState(false),
     [captured, setCaptured] = useState(false),
     [answers, setAnswers] = useState<Record<string, boolean>>({}),
     [result, setResult] = useState<Screening>(),
@@ -60,15 +65,36 @@ export function Anemia() {
   }, [camera.active]);
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview);
+      if (preview && preview !== originalPreview) URL.revokeObjectURL(preview);
     },
-    [preview],
+    [preview, originalPreview],
   );
-  const accept = (blob: Blob) => {
+  useEffect(
+    () => () => {
+      if (originalPreview) URL.revokeObjectURL(originalPreview);
+    },
+    [originalPreview],
+  );
+  const resetPhotos = () => {
     setError("");
+    setCaptured(false);
+    setCropping(false);
+    setPreviewUnavailable(false);
+    setPreview("");
+    setOriginalPreview("");
+    setMedia(undefined);
+    setOriginalMedia(undefined);
+  };
+  const accept = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    setError("");
+    setPreviewUnavailable(false);
+    setOriginalMedia(blob);
+    setOriginalPreview(url);
     setMedia(blob);
-    setPreview(URL.createObjectURL(blob));
-    setCaptured(true);
+    setPreview(url);
+    setCropping(true);
+    setCaptured(false);
     camera.stop();
   };
   return (
@@ -83,9 +109,7 @@ export function Anemia() {
           result={result}
           onReset={() => {
             setResult(undefined);
-            setCaptured(false);
-            setMedia(undefined);
-            setPreview("");
+            resetPhotos();
             setAnswers({});
             setDebugOverlay(false);
           }}
@@ -105,30 +129,61 @@ export function Anemia() {
               <En>Align the lower eyelid. Use natural light.</En>
             </div>
           </div>
-          <div className="camera-viewport anemia-camera">
-            <video ref={camera.videoRef} autoPlay playsInline muted />
-            {preview ? (
-              <img
-                src={preview}
-                alt="ক্যাপচার করা ছবি"
-                onError={() => {
-                  setPreview("");
-                  setMedia(undefined);
-                  setCaptured(false);
-                  setError("ছবিটি পড়া যায়নি। সঠিক ছবি আপলোড করুন।");
-                }}
-              />
-            ) : (
-              !camera.active && (
-                <div className="camera-placeholder">
-                  <Eye size={82} strokeWidth={1} />
-                  {captured && <strong>নমুনা ছবি</strong>}
-                </div>
-              )
-            )}
-            <div className="eyelid-overlay" />
-          </div>
-          {!captured ? (
+          {cropping && originalMedia && originalPreview ? (
+            <EyeCropper
+              src={originalPreview}
+              blob={originalMedia}
+              onConfirm={(croppedBlob) => {
+                setMedia(croppedBlob);
+                setPreview(URL.createObjectURL(croppedBlob));
+                setPreviewUnavailable(false);
+                setCropping(false);
+                setCaptured(true);
+                setError("");
+              }}
+              onSkip={() => {
+                setMedia(originalMedia);
+                setPreview(originalPreview);
+                setCropping(false);
+                setCaptured(true);
+                setError("");
+              }}
+              onRetake={resetPhotos}
+            />
+          ) : (
+            <div className="camera-viewport anemia-camera">
+              <video ref={camera.videoRef} autoPlay playsInline muted />
+              {preview && !previewUnavailable ? (
+                <img
+                  src={preview}
+                  alt="ক্যাপচার করা ছবি"
+                  onError={() => {
+                    const mime = (media?.type || "").toLowerCase();
+                    const name = media instanceof File ? media.name.toLowerCase() : "";
+                    if (mime.includes("heic") || mime.includes("heif") || /\.(heic|heif)$/.test(name)) {
+                      setPreviewUnavailable(true);
+                      return;
+                    }
+                    resetPhotos();
+                    setError("ছবিটি পড়া যায়নি। সঠিক ছবি আপলোড করুন।");
+                  }}
+                />
+              ) : (
+                !camera.active && (
+                  <div className="camera-placeholder">
+                    <Eye size={82} strokeWidth={1} />
+                    {captured && (
+                      <strong>
+                        {previewUnavailable ? "HEIC ছবি প্রস্তুত (সার্ভারে যাবে)" : "নমুনা ছবি"}
+                      </strong>
+                    )}
+                  </div>
+                )
+              )}
+              {!captured && <div className="eyelid-overlay" />}
+            </div>
+          )}
+          {!captured && !cropping ? (
             <>
               <div className={`quality-pill ${good ? "good" : ""}`}>
                 {good ? (
@@ -206,13 +261,27 @@ export function Anemia() {
                 )}
               </div>
             </>
-          ) : (
+          ) : captured ? (
             <>
               <p className="small-note">
                 {store.demo
                   ? "নমুনা ছবিতে হোয়াইট-ব্যালান্স প্রয়োগ করা হয়নি।"
                   : "ছবির মান ও হোয়াইট-ব্যালান্স সার্ভারে যাচাই হবে।"}
               </p>
+              {originalMedia && originalPreview && !previewUnavailable && (
+                <button
+                  type="button"
+                  className="button secondary full"
+                  disabled={busy}
+                  onClick={() => {
+                    setCropping(true);
+                    setCaptured(false);
+                    setError("");
+                  }}
+                >
+                  <Crop size={16} /> পুনরায় ক্রপ করুন <En>Adjust eye crop</En>
+                </button>
+              )}
               <div className="step-heading">
                 <span>২</span>
                 <div>
@@ -278,8 +347,7 @@ export function Anemia() {
                     );
                     if (alive.current) {
                       setResult(r);
-                      setPreview("");
-                      setMedia(undefined);
+                      resetPhotos();
                     }
                   } catch (e) {
                     if (alive.current) setError((e as Error).message);
@@ -294,17 +362,12 @@ export function Anemia() {
                 type="button"
                 className="button subtle full"
                 disabled={busy}
-                onClick={() => {
-                  setError("");
-                  setCaptured(false);
-                  setPreview("");
-                  setMedia(undefined);
-                }}
+                onClick={resetPhotos}
               >
                 আবার ছবি তুলুন
               </button>
             </>
-          )}
+          ) : null}
           <ErrorBox>{error || camera.error}</ErrorBox>
           <div className="info-box">
             চোখে স্পর্শ করার আগে হাত পরিষ্কার করুন। চোখে আঘাত বা ব্যথা থাকলে ছবি না
