@@ -10,6 +10,16 @@ from ..config import MAX_BYTES
 from ..schemas import Context, Screening
 
 router = APIRouter()
+ALLOWED_IMAGE_MIMES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+    "image/heic-sequence",
+    "image/heif-sequence",
+}
+ALLOWED_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif")
 
 
 @router.get("/api/anemia/health")
@@ -22,8 +32,14 @@ async def analyze(
     media: Annotated[UploadFile, File()], context: Annotated[str, Form()]
 ):
     try:
-        if media.content_type not in {"image/jpeg", "image/png", "image/webp"}:
-            raise ScreeningError("format", "রঙিন JPEG, PNG বা WebP ছবি দিন।", 415)
+        ctype = (media.content_type or "").lower()
+        fname = (media.filename or "").lower()
+        if ctype in ALLOWED_IMAGE_MIMES:
+            pass_mime: str | None = ctype
+        elif ctype in ("", "application/octet-stream") and fname.endswith(ALLOWED_IMAGE_EXTS):
+            pass_mime = None  # Validate via Pillow magic bytes inside read_image()
+        else:
+            raise ScreeningError("format", "রঙিন JPEG, PNG, WebP বা HEIC ছবি দিন।", 415)
         if len(context) > 16384:
             raise ScreeningError("context", "রোগীর তথ্য যাচাই করুন।")
         data = Context.model_validate_json(context)
@@ -36,7 +52,7 @@ async def analyze(
             answers.long_term_paleness,
             answers.family_transfusion_history,
             data.patient.weeks,
-            mime=media.content_type,
+            mime=pass_mime,
             debug_overlay=data.debug_overlay,
         )
     except ValidationError as exc:

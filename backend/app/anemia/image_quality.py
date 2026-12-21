@@ -5,7 +5,23 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
+try:
+    import pillow_heif
+
+    pillow_heif.register_heif_opener()
+    _HEIF_ENABLED = True
+except ImportError:
+    _HEIF_ENABLED = False
+
 from ..config import MAX_BYTES, MAX_PIXELS, QUALITY, Quality
+
+ALLOWED_FORMATS = ["JPEG", "PNG", "WEBP", "HEIF"] if _HEIF_ENABLED else ["JPEG", "PNG", "WEBP"]
+ALLOWED_MIME_MAP = {
+    "JPEG": {"image/jpeg"},
+    "PNG": {"image/png"},
+    "WEBP": {"image/webp"},
+    "HEIF": {"image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"},
+}
 
 
 class ScreeningError(Exception):
@@ -26,13 +42,15 @@ def read_image(
                 data = stream.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise ScreeningError("too_large", "১৫ MB-এর মধ্যে ছবি দিন।", 413)
-        with Image.open(BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as im:
+        with Image.open(BytesIO(data), formats=ALLOWED_FORMATS) as im:
             if im.width * im.height > MAX_PIXELS:
                 raise ScreeningError("too_large", "২৪ মেগাপিক্সেলের মধ্যে ছবি দিন।", 413)
-            if mime and Image.MIME.get(im.format) != mime:
-                raise ScreeningError(
-                    "format", "ছবির ফরম্যাট মিলছে না। JPEG, PNG বা WebP দিন।", 415
-                )
+            normalized_mime = (mime or "").lower()
+            if normalized_mime and normalized_mime != "application/octet-stream":
+                if normalized_mime not in ALLOWED_MIME_MAP.get(im.format or "", set()):
+                    raise ScreeningError(
+                        "format", "ছবির ফরম্যাট মিলছে না। JPEG, PNG, WebP বা HEIC দিন।", 415
+                    )
             if min(im.size) < quality.min_side:
                 raise ScreeningError("resolution", "আরও বেশি রেজোলিউশনে চোখের ছবি তুলুন।")
             if getattr(im, "is_animated", False) or im.mode not in ("RGB", "RGBA", "P"):
@@ -50,7 +68,7 @@ def read_image(
             return np.array(rgb)
     except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
         raise ScreeningError(
-            "invalid_image", "সঠিক রঙিন JPEG, PNG বা WebP ছবি দিন।", 400
+            "invalid_image", "সঠিক রঙিন JPEG, PNG, WebP বা HEIC ছবি দিন।", 400
         ) from exc
 
 

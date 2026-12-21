@@ -164,19 +164,27 @@ export function Anemia() {
                   <input
                     type="file"
                     aria-label="ছবি আপলোড"
-                    accept="image/png,image/jpeg,image/webp"
+                    accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       e.target.value = "";
                       if (!f) return;
-                      if (
-                        !["image/jpeg", "image/png", "image/webp"].includes(
-                          f.type,
-                        ) ||
-                        f.size === 0 ||
-                        f.size > 15 * 1024 * 1024
-                      ) {
-                        setError("১৫ MB-এর মধ্যে JPEG, PNG বা WebP ছবি দিন।");
+                      const mime = f.type.toLowerCase();
+                      const allowedMimes = [
+                        "image/jpeg",
+                        "image/png",
+                        "image/webp",
+                        "image/heic",
+                        "image/heif",
+                        "image/heic-sequence",
+                        "image/heif-sequence",
+                      ];
+                      const okType =
+                        allowedMimes.includes(mime) ||
+                        (/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name) &&
+                          (!mime || mime === "application/octet-stream"));
+                      if (!okType || f.size === 0 || f.size > 15 * 1024 * 1024) {
+                        setError("১৫ MB-এর মধ্যে JPEG, PNG, WebP বা HEIC ছবি দিন।");
                         return;
                       }
                       accept(f);
