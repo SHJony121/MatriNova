@@ -1,21 +1,94 @@
-import { useState } from "react";
-import { Baby, PhoneCall, Stethoscope } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Baby, PhoneCall, ShieldAlert, Stethoscope } from "lucide-react";
 import { useOfflineStore } from "../../hooks/useOfflineStore";
-import { recordMotherDelivery } from "../../services/platformApi";
+import {
+  denyMotherResetOtp,
+  fetchMotherResetOtp,
+  recordMotherDelivery,
+  type MotherResetOtp,
+} from "../../services/platformApi";
 import { En, ErrorBox } from "../layout/UI";
 import { HbeOgttBanner } from "../care/HbeOgttBanner";
 import { EpiTimeline } from "../care/EpiTimeline";
 import { VoucherCard } from "../passport/VoucherCard";
 
 export function MotherCare() {
-  const { active, careWorker, syncNow } = useOfflineStore();
+  const { active, careWorker, online, syncNow } = useOfflineStore();
   const [birthOpen, setBirthOpen] = useState(false);
   const [birthBusy, setBirthBusy] = useState(false);
   const [birthError, setBirthError] = useState("");
+  const [resetOtp, setResetOtp] = useState<MotherResetOtp>();
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpNotice, setOtpNotice] = useState("");
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local day
   const isPregnant = active?.maternalStatus === "pregnant" || (active?.weeks ?? 0) > 0;
+
+  useEffect(() => {
+    if (!online) return;
+    let alive = true;
+    const load = () => {
+      fetchMotherResetOtp()
+        .then((res) => {
+          if (alive) setResetOtp(res);
+        })
+        .catch(() => {
+          // Offline or temporary network issue: stay quiet on the home card.
+        });
+    };
+    load();
+    window.addEventListener("focus", load);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", load);
+    };
+  }, [online]);
+
   return (
     <>
+      {resetOtp?.pending && (
+        <section className="care-card care-plan yellow" role="alert">
+          <div className="care-card-head">
+            <ShieldAlert size={22} />
+            <div>
+              <strong>পাসওয়ার্ড বদলানোর OTP কোড</strong>
+              <En>Password reset OTP requested</En>
+            </div>
+          </div>
+          <p>
+            <b>{resetOtp.requestedBy || "স্বাস্থ্যকর্মী"}</b> আপনার অ্যাকাউন্টের পাসওয়ার্ড বদলাতে চেয়েছেন (
+            {resetOtp.phoneMasked})। আপনার অনুমতি থাকলে নিচের ৬ সংখ্যার কোডটি শুধু তাঁকে বলুন:
+          </p>
+          <div className="info-box numeric" style={{ textAlign: "center", fontSize: "1.6rem", fontWeight: 700, letterSpacing: "0.25em" }}>
+            {resetOtp.otp}
+          </div>
+          <p className="small-note">
+            অনুমতি না দিলে কাউকে কোড বলবেন না — নিচে চাপ দিয়ে বাতিল করুন।
+            <En>If you did not ask for this, do NOT share the code — tap Deny below.</En>
+          </p>
+          <button
+            type="button"
+            className="button danger full"
+            disabled={otpBusy}
+            onClick={async () => {
+              setOtpBusy(true);
+              try {
+                await denyMotherResetOtp();
+                setResetOtp({ pending: false });
+                setOtpNotice("অনুরোধটি বাতিল করা হয়েছে। আপনার পাসওয়ার্ড নিরাপদ আছে।");
+              } finally {
+                setOtpBusy(false);
+              }
+            }}
+          >
+            আমি অনুমতি দিইনি — বাতিল করুন <En>Deny request</En>
+          </button>
+        </section>
+      )}
+      {otpNotice && (
+        <p className="info-box" role="status">
+          {otpNotice}
+        </p>
+      )}
       {isPregnant && (
         <section className="care-card">
           <div className="care-card-head">

@@ -33,6 +33,15 @@ DEMO_STAFF = (
     ("savarlab", "সাভার ডায়াগনস্টিক (নমুনা)", "lab", None, "Savar Diagnostic Centre", ()),
 )
 DEMO_MOTHERS = (("fatema", "fatema-ayesha"), ("rabeya", "rabeya-tanvir"), ("sumaiya", "sumaiya-rmg"))
+DEMO_PHONES = {
+    "nasima": "01711000101",
+    "kamal": "01711000102",
+    "rokeya": "01711000103",
+    "savarlab": "01711000104",
+    "fatema": "01711000201",
+    "rabeya": "01711000202",
+    "sumaiya": "01711000203",
+}
 
 
 def _shift(value: Any, reference: datetime, at: datetime) -> Any:
@@ -74,11 +83,17 @@ def _add_demo(con: _DB, password: str) -> None:
                      rec["issuedAt"], rec["expiresAt"], json.dumps(rec["history"]), iso(at)),
                 )
     for username, name, role, program, facility, families in DEMO_STAFF:
-        uid = create_user(con, username, password, name, role, program=program, facility=facility, created_by="sample")
+        uid = create_user(
+            con, username, password, name, role,
+            phone=DEMO_PHONES.get(username), program=program, facility=facility, created_by="sample",
+        )
         for patient_id in families:
             assign(con, patient_id, uid)
     for username, patient_id in DEMO_MOTHERS:
-        create_user(con, username, password, names[patient_id], "mother", patient_id=patient_id, created_by="sample")
+        create_user(
+            con, username, password, names[patient_id], "mother",
+            phone=DEMO_PHONES.get(username), patient_id=patient_id, created_by="sample",
+        )
     audit(con, "sample.load", detail=f"{len(data['patients'])} sample families")
 
 
@@ -103,6 +118,12 @@ def prepare() -> None:
                     _add_demo(con, demo_password)
             elif not users:
                 log.warning("No accounts exist. Set MATRINOVA_ADMIN_PASSWORD (10+ characters) and restart.")
+            for sample_user, sample_phone in DEMO_PHONES.items():
+                con.execute(
+                    "UPDATE users SET phone = ? WHERE username = ? AND created_by = 'sample'"
+                    " AND (phone IS NULL OR phone = '')",
+                    (sample_phone, sample_user),
+                )
             old = iso(now() - timedelta(days=180))
             con.execute("DELETE FROM sessions WHERE created_at < ?", (old,))
             con.execute("DELETE FROM audit_log WHERE at < ?", (old,))

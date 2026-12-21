@@ -426,6 +426,43 @@ def record_mother_delivery(body: MotherDelivery, user: User = Depends(require("m
     return {"ok": True, "patient": updated, "child": new_child}
 
 
+@router.get("/api/mother/reset-otp")
+def mother_reset_otp(user: User = Depends(require("mother"))):
+    """Show the signed-in mother any pending password-reset OTP requested by her health worker."""
+    pid = user.patient_id
+    if not pid:
+        return {"pending": False}
+    with connect() as con:
+        row = con.execute(
+            "SELECT o.*, u.name AS worker_name FROM password_reset_otps o"
+            " LEFT JOIN users u ON u.id = o.requested_by"
+            " WHERE o.patient_id = ?",
+            (pid,),
+        ).fetchone()
+        if row is None or row["expires_at"] <= iso(now()) or int(row["attempts"]) >= 5:
+            return {"pending": False}
+        return {
+            "pending": True,
+            "otp": row["code_preview"],
+            "requestedBy": row["worker_name"] or "স্বাস্থ্যকর্মী",
+            "phoneMasked": row["phone_masked"],
+            "expiresAt": row["expires_at"],
+        }
+
+
+@router.post("/api/mother/reset-otp/deny")
+def deny_mother_reset_otp(user: User = Depends(require("mother"))):
+    """Let a mother immediately reject an unauthorized password-reset OTP request."""
+    pid = user.patient_id
+    if not pid:
+        return {"cancelled": False}
+    with connect() as con:
+        deleted = con.execute("DELETE FROM password_reset_otps WHERE patient_id = ?", (pid,)).rowcount
+        if deleted:
+            audit(con, "password.reset.denied", user=user, target=user.username)
+    return {"cancelled": bool(deleted)}
+
+
 # -------------------------------------------------------------- vouchers
 
 

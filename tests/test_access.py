@@ -371,17 +371,74 @@ def test_admin_sees_an_account_locked_from_one_address(app, sign_in):
 def test_people_can_register_only_as_mother_or_worker(app, sign_in):
     def register(**extra):
         client = TestClient(app)
-        body = {"name": "New Person", "username": "newperson", "password": "a-long-password", **extra}
+        body = {
+            "name": "New Person",
+            "username": "newperson",
+            "phone": "01712345678",
+            "password": "a-long-password",
+            **extra,
+        }
         return client, client.post("/api/auth/register", json=body)
 
     for role in ("admin", "lab"):
         assert register(role=role)[1].status_code == 422
+    assert register(phone="")[1].status_code == 422
+    assert register(phone="12345")[1].status_code == 422
     sign_in("worker1").post("/api/sync", json={"patients": [{"id": "p1", "mother": "Fatema"}]})
-    worker, reply = register(role="health_worker")
+    worker, reply = register(role="health_worker", phone="+8801712345678")
     assert reply.status_code == 201
+    assert reply.json()["phone"] == "01712345678"
     assert worker.get("/api/records").json()["patients"] == []  # no family until one is added or assigned
     stolen = worker.post("/api/sync", json={"patients": [{"id": "p1", "mother": "Changed"}]}).json()
     assert stolen["reasons"] == {"patient:p1": "forbidden"}
-    mother, reply = register(role="mother", username="newmother", weeks=20)
-    assert [p["mother"] for p in mother.get("/api/records").json()["patients"]] == ["New Person"]
+    mother, reply = register(role="mother", username="newmother", phone="01812345678", weeks=20)
+    assert reply.status_code == 201
+    assert reply.json()["phone"] == "01812345678"
+    mother_patient = mother.get("/api/records").json()["patients"][0]
+    assert mother_patient["mother"] == "New Person"
+    assert mother_patient["phone"] == "01812345678"
     assert register(role="mother", username="NewMother")[1].status_code == 409
+
+
+def test_worker_cannot_reset_existing_mother_password_without_mother_otp(sign_in):
+    worker, mother = sign_in("worker1"), sign_in("mother1")
+    worker.post("/api/sync", json=family("p1", "Fatema"))
+    with db.connect() as con:
+        con.execute("UPDATE users SET phone = ? WHERE username = ?", ("01711000201", "mother1"))
+
+    # 1. Attempting reset without OTP is blocked and leaves mother's session alive.
+    blocked = worker.post("/api/patients/p1/account", json={})
+    assert blocked.status_code == 403 and blocked.json()["detail"]["code"] == "otp_required"
+    assert mother.get("/api/auth/me").status_code == 200
+
+    # 2. CHW requests OTP -> masked phone returned, OTP code NEVER leaked to CHW.
+    sent = worker.post("/api/patients/p1/account/otp")
+    assert sent.status_code == 200
+    sent_json = sent.json()
+    assert sent_json["sent"] is True and sent_json["phoneMasked"] == "017****0201"
+    assert "otp" not in sent_json and "code" not in sent_json
+
+    # 3. Mother sees pending OTP and requester in her app.
+    pending = mother.get("/api/mother/reset-otp").json()
+    assert pending["pending"] is True and len(pending["otp"]) == 6 and pending["requestedBy"]
+
+    # 4. Wrong OTP fails.
+    wrong_otp = "000000" if pending["otp"] != "000000" else "999999"
+    bad = worker.post("/api/patients/p1/account", json={"otp": wrong_otp})
+    assert bad.status_code == 403 and bad.json()["detail"]["code"] == "otp_invalid"
+
+    # 5. Mother denies request -> OTP invalidated.
+    denied = mother.post("/api/mother/reset-otp/deny")
+    assert denied.status_code == 200 and denied.json()["cancelled"] is True
+    assert mother.get("/api/mother/reset-otp").json()["pending"] is False
+    after_deny = worker.post("/api/patients/p1/account", json={"otp": pending["otp"]})
+    assert after_deny.status_code == 403 and after_deny.json()["detail"]["code"] == "otp_expired"
+
+    # 6. Fresh OTP approved by mother resets password and logs out old session; replay fails.
+    assert worker.post("/api/patients/p1/account/otp").status_code == 200
+    new_otp = mother.get("/api/mother/reset-otp").json()["otp"]
+    ok = worker.post("/api/patients/p1/account", json={"otp": new_otp})
+    assert ok.status_code == 200 and ok.json()["temporaryPassword"]
+    assert mother.get("/api/auth/me").status_code == 401
+    replay = worker.post("/api/patients/p1/account", json={"otp": new_otp})
+    assert replay.status_code == 403

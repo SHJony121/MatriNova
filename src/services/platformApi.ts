@@ -12,6 +12,7 @@ export interface User {
   username: string;
   name: string;
   role: Role;
+  phone?: string | null;
   patientId: string | null;
   program: ProgramType | null;
   facility: string | null;
@@ -21,6 +22,7 @@ export interface User {
 export interface RegisterInput {
   name: string;
   username: string;
+  phone: string;
   password: string;
   role: "mother" | "health_worker";
   age?: number;
@@ -67,10 +69,33 @@ export const fetchRedemptions = () =>
 export interface TemporaryLogin {
   username: string;
   temporaryPassword: string;
+  phoneMasked?: string | null;
 }
 
-export const openMotherAccount = (patientId: string) =>
-  call<TemporaryLogin>(`/api/patients/${encodeURIComponent(patientId)}/account`, json("POST"));
+export interface ResetOtpSent {
+  sent: boolean;
+  phoneMasked: string;
+  expiresInSeconds: number;
+  delivery: "sms" | "in_app";
+}
+
+export interface MotherResetOtp {
+  pending: boolean;
+  otp?: string;
+  requestedBy?: string;
+  phoneMasked?: string;
+  expiresAt?: string;
+}
+
+export const requestMotherResetOtp = (patientId: string) =>
+  call<ResetOtpSent>(`/api/patients/${encodeURIComponent(patientId)}/account/otp`, json("POST"));
+
+export const openMotherAccount = (patientId: string, body?: { otp?: string; phone?: string }) =>
+  call<TemporaryLogin>(`/api/patients/${encodeURIComponent(patientId)}/account`, json("POST", body ?? {}));
+
+export const fetchMotherResetOtp = () => call<MotherResetOtp>("/api/mother/reset-otp");
+
+export const denyMotherResetOtp = () => call<{ cancelled: boolean }>("/api/mother/reset-otp/deny", json("POST"));
 
 export const recordMotherDelivery = (input: {
   babyName: string;

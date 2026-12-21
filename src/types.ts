@@ -110,6 +110,7 @@ export interface Patient {
   activeChildId?: string;
   deliveryHistory?: DeliveryRecord[];
   bloodGroup?: string;
+  phone?: string;
   contact?: string;
   emergencyContacts?: EmergencyContacts;
   programType?: ProgramType;

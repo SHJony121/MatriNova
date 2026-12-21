@@ -6,6 +6,7 @@ programme totals in `platform_api` carry no names.
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import re
@@ -30,14 +31,17 @@ from engines.auth import (
     hash_password,
     iso,
     locked_accounts,
+    mask_phone,
+    normalize_phone,
     now,
     put_setting,
     require,
     session_live,
     temporary_password,
+    token_hash,
 )
 from engines.db import ROOT, TABLES, _DB, connect, database_url
-from engines.guard import maintenance, metrics, refresh_maintenance, scans
+from engines.guard import limiter, maintenance, metrics, refresh_maintenance, scans, slow_down
 from engines.platform_api import assign, assigned_patients
 
 router = APIRouter()
@@ -306,6 +310,7 @@ def erase_family(patient_id: str, user: User = Depends(admin)):
         ).rowcount
         con.execute("DELETE FROM vouchers WHERE patient_id = ?", (patient_id,))
         con.execute("DELETE FROM assignments WHERE patient_id = ?", (patient_id,))
+        con.execute("DELETE FROM password_reset_otps WHERE patient_id = ?", (patient_id,))
         for row in con.execute("SELECT id FROM users WHERE patient_id = ?", (patient_id,)).fetchall():
             end_sessions(con, row["id"], "account erased")
             con.execute("DELETE FROM sessions WHERE user_id = ?", (row["id"],))
@@ -314,11 +319,89 @@ def erase_family(patient_id: str, user: User = Depends(admin)):
     return {"erased": erased}
 
 
+class MotherAccountRequest(BaseModel):
+    otp: str | None = Field(default=None, max_length=12)
+    phone: str | None = Field(default=None, max_length=20)
+
+
+OTP_TTL_SECONDS = 300
+OTP_MAX_ATTEMPTS = 5
+
+
+def _send_sms_webhook(phone: str, code: str) -> bool:
+    webhook = os.getenv("MATRINOVA_SMS_WEBHOOK_URL", "").strip()
+    if not webhook:
+        return False
+    try:
+        resp = httpx.post(
+            webhook,
+            json={"phone": phone, "message": f"MatriNova password reset OTP: {code} (valid 5 min)"},
+            timeout=4.0,
+        )
+        return 200 <= resp.status_code < 300
+    except httpx.HTTPError:
+        return False
+
+
+@router.post("/api/patients/{patient_id}/account/otp")
+def send_mother_reset_otp(patient_id: str, user: User = Depends(require("health_worker"))):
+    """Send a 6-digit password-reset OTP to the mother before an existing account can be reset."""
+    if not limiter.allow(f"otp:{patient_id}", 5):
+        raise slow_down()
+    at = now()
+    at_iso = iso(at)
+    expires_iso = iso(at + timedelta(seconds=OTP_TTL_SECONDS))
+    code = f"{secrets.randbelow(900000) + 100000}"
+    code_hash = token_hash(f"otp:{patient_id}:{code}")
+    with connect() as con:
+        if patient_id not in assigned_patients(con, user.id):
+            raise fail(403, "forbidden", "এই পরিবার আপনার তালিকায় নেই। Not one of your families.")
+        family = json.loads(_require_family(con, patient_id)["payload"])
+        row = con.execute("SELECT * FROM users WHERE patient_id = ?", (patient_id,)).fetchone()
+        if row is None:
+            raise fail(404, "not_found", "মায়ের অ্যাকাউন্ট এখনও খোলা হয়নি। Mother account does not exist yet.")
+        if not row["active"]:
+            raise fail(403, "disabled", "অ্যাকাউন্টটি বন্ধ। অ্যাডমিনকে জানান। Account disabled; ask the admin.")
+        raw_phone = row["phone"] or family.get("phone") or family.get("contact")
+        phone = normalize_phone(raw_phone) if raw_phone else None
+        if not phone:
+            raise fail(
+                422,
+                "no_phone",
+                "মায়ের প্রোফাইলে ফোন নম্বর নেই। আগে ফোন নম্বর যোগ করুন। No phone number on file for this mother.",
+            )
+        masked = mask_phone(phone)
+        con.execute(
+            "INSERT INTO password_reset_otps (patient_id, user_id, requested_by, phone_masked, code_hash,"
+            " code_preview, attempts, expires_at, created_at) VALUES (?,?,?,?,?,?,0,?,?)"
+            " ON CONFLICT(patient_id) DO UPDATE SET user_id = excluded.user_id,"
+            " requested_by = excluded.requested_by, phone_masked = excluded.phone_masked,"
+            " code_hash = excluded.code_hash, code_preview = excluded.code_preview,"
+            " attempts = 0, expires_at = excluded.expires_at, created_at = excluded.created_at",
+            (patient_id, row["id"], user.id, masked, code_hash, code, expires_iso, at_iso),
+        )
+        audit(con, "password.reset.otp_sent", user=user, target=row["username"])
+    sms_sent = _send_sms_webhook(phone, code)
+    # Never return the OTP code to the health worker!
+    return {
+        "sent": True,
+        "phoneMasked": masked,
+        "expiresInSeconds": OTP_TTL_SECONDS,
+        "delivery": "sms" if sms_sent else "in_app",
+    }
+
+
 @router.post("/api/patients/{patient_id}/account")
-def mother_account(patient_id: str, user: User = Depends(require("health_worker"))):
-    """A health worker opens a mother's account, or resets its password, during a visit."""
+def mother_account(
+    patient_id: str,
+    body: MotherAccountRequest | None = None,
+    user: User = Depends(require("health_worker")),
+):
+    """Open a new mother's account, or reset an existing one ONLY with mother-approved OTP."""
     password = temporary_password()
     hashed = hash_password(password)
+    otp = (body.otp or "").strip() if body else ""
+    provided_phone = body.phone if body else None
     with connect() as con:
         if patient_id not in assigned_patients(con, user.id):
             raise fail(403, "forbidden", "এই পরিবার আপনার তালিকায় নেই। Not one of your families.")
@@ -327,19 +410,69 @@ def mother_account(patient_id: str, user: User = Depends(require("health_worker"
         if row is not None:
             if not row["active"]:
                 raise fail(403, "disabled", "অ্যাকাউন্টটি বন্ধ। অ্যাডমিনকে জানান। Account disabled; ask the admin.")
-            _set_temporary(con, row, hashed)
             username = row["username"]
-            audit(con, "password.reset", user=user, target=username)
-        else:
+            if not otp:
+                audit(con, "password.reset.blocked", "denied", user=user, target=username, detail="otp_required")
+                raise fail(
+                    403,
+                    "otp_required",
+                    "মায়ের অনুমতি ছাড়া পাসওয়ার্ড বদলানো যাবে না। আগে মায়ের ফোনে OTP পাঠান। Mother's OTP approval is required.",
+                )
+            otp_row = con.execute(
+                "SELECT * FROM password_reset_otps WHERE patient_id = ?", (patient_id,)
+            ).fetchone()
+            if (
+                otp_row is None
+                or otp_row["requested_by"] != user.id
+                or otp_row["expires_at"] <= iso(now())
+                or otp_row["attempts"] >= OTP_MAX_ATTEMPTS
+            ):
+                con.execute("DELETE FROM password_reset_otps WHERE patient_id = ?", (patient_id,))
+                audit(con, "password.reset.otp_failed", "denied", user=user, target=username, detail="expired")
+                raise fail(
+                    403,
+                    "otp_expired",
+                    "OTP মেয়াদোত্তীর্ণ বা বাতিল হয়েছে। নতুন OTP পাঠান। OTP expired or missing; request a new one.",
+                )
+            expected = token_hash(f"otp:{patient_id}:{otp}")
+            if not hmac.compare_digest(otp_row["code_hash"], expected):
+                next_attempts = int(otp_row["attempts"]) + 1
+                if next_attempts >= OTP_MAX_ATTEMPTS:
+                    con.execute("DELETE FROM password_reset_otps WHERE patient_id = ?", (patient_id,))
+                else:
+                    con.execute(
+                        "UPDATE password_reset_otps SET attempts = ? WHERE patient_id = ?",
+                        (next_attempts, patient_id),
+                    )
+                audit(con, "password.reset.otp_failed", "denied", user=user, target=username, detail="invalid")
+                raise fail(403, "otp_invalid", "OTP কোডটি সঠিক নয়। Invalid OTP code.")
+            con.execute("DELETE FROM password_reset_otps WHERE patient_id = ?", (patient_id,))
+            _set_temporary(con, row, hashed)
+            audit(con, "password.reset", user=user, target=username, detail="otp_verified")
+            return {"username": username, "temporaryPassword": password}
+
+        phone: str | None = None
+        if provided_phone and provided_phone.strip():
+            phone = normalize_phone(provided_phone)
+        elif family.get("phone") or family.get("contact"):
+            try:
+                phone = normalize_phone(str(family.get("phone") or family.get("contact")))
+            except Exception:
+                phone = None
+        username = f"ma{secrets.randbelow(900000) + 100000}"
+        while con.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
             username = f"ma{secrets.randbelow(900000) + 100000}"
-            while con.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
-                username = f"ma{secrets.randbelow(900000) + 100000}"
-            create_user(
-                con, username, password, str(family.get("mother"))[:80], "mother", patient_id=patient_id,
-                program=family.get("programType"), must_change=True, created_by=user.id,
-            )
-            audit(con, "user.create", user=user, target=username, detail="mother")
-    return {"username": username, "temporaryPassword": password}
+        create_user(
+            con, username, password, str(family.get("mother"))[:80], "mother",
+            phone=phone, patient_id=patient_id, program=family.get("programType"),
+            must_change=True, created_by=user.id,
+        )
+        audit(con, "user.create", user=user, target=username, detail="mother")
+        return {
+            "username": username,
+            "temporaryPassword": password,
+            "phoneMasked": mask_phone(phone) if phone else None,
+        }
 
 
 # -------------------------------------------------------- activity and upkeep

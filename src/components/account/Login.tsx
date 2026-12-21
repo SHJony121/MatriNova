@@ -43,6 +43,10 @@ export function Login() {
               if (mode === "login") {
                 await signIn(String(form.get("username")), String(form.get("password")));
               } else {
+                const phone = String(form.get("phone") || "").replace(/[\s().-]+/g, "");
+                if (!/^(?:\+?880|0)1[3-9]\d{8}$|^\+?[0-9]{10,15}$/.test(phone)) {
+                  throw new Error("সঠিক মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)। Enter a valid mobile number.");
+                }
                 const password = String(form.get("password"));
                 const confirm = String(form.get("confirm"));
                 if (password.length < 8) {
@@ -55,6 +59,7 @@ export function Login() {
                 await signUp({
                   name: String(form.get("name") || "").trim(),
                   username: String(form.get("username") || "").trim(),
+                  phone,
                   password,
                   role,
                   age: role === "mother" ? Number(form.get("age")) || 25 : undefined,
@@ -153,6 +158,21 @@ export function Login() {
               placeholder={mode === "register" ? "যেমন: fatema26" : undefined}
             />
           </label>
+
+          {mode === "register" && (
+            <label>
+              মোবাইল নম্বর<En>Mobile number</En>
+              <input
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                required
+                autoComplete="tel"
+                maxLength={20}
+                placeholder="017XXXXXXXX"
+              />
+            </label>
+          )}
 
           {mode === "register" && role === "mother" && (
             <>

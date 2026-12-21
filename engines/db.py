@@ -130,9 +130,13 @@ TABLES = {
       history TEXT NOT NULL DEFAULT '[]', updated_at TEXT NOT NULL""",
     "users": """
       id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT NOT NULL, role TEXT NOT NULL,
-      patient_id TEXT, program TEXT, facility TEXT, password_hash TEXT NOT NULL,
+      phone TEXT, patient_id TEXT, program TEXT, facility TEXT, password_hash TEXT NOT NULL,
       active INTEGER NOT NULL DEFAULT 1, must_change INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL, created_by TEXT, last_login_at TEXT""",
+    "password_reset_otps": """
+      patient_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, requested_by TEXT NOT NULL,
+      phone_masked TEXT NOT NULL, code_hash TEXT NOT NULL, code_preview TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0, expires_at TEXT NOT NULL, created_at TEXT NOT NULL""",
     "sessions": """
       token_hash TEXT PRIMARY KEY, id TEXT UNIQUE NOT NULL, user_id TEXT NOT NULL,
       created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, expires_at TEXT NOT NULL,
@@ -152,11 +156,14 @@ INDEXES = (
     "CREATE INDEX IF NOT EXISTS idx_assignments_worker ON assignments (worker_id)",
     "CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log (at)",
 )
-# Columns added to a table that older deployments already have.
+# Columns added to tables that older deployments already have.
 NEW_RECORD_COLUMNS = {
     "version": "INTEGER NOT NULL DEFAULT 1",
     "updated_by": "TEXT",
     "deleted_at": "TEXT",
+}
+NEW_USER_COLUMNS = {
+    "phone": "TEXT",
 }
 
 
@@ -194,6 +201,8 @@ def _create_schema(con: _DB) -> None:
     if con.dialect == "postgresql":
         for column, kind in NEW_RECORD_COLUMNS.items():
             con.execute(f"ALTER TABLE records ADD COLUMN IF NOT EXISTS {column} {kind}")
+        for column, kind in NEW_USER_COLUMNS.items():
+            con.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {column} {kind}")
         for name in TABLES:
             # Without this, Supabase's public REST API could expose password hashes and patients.
             con.execute(f"ALTER TABLE {name} ENABLE ROW LEVEL SECURITY")
@@ -202,6 +211,10 @@ def _create_schema(con: _DB) -> None:
         for column, kind in NEW_RECORD_COLUMNS.items():
             if column not in have:
                 con.execute(f"ALTER TABLE records ADD COLUMN {column} {kind}")
+        have_users = {r["name"] for r in con.execute("PRAGMA table_info(users)")}
+        for column, kind in NEW_USER_COLUMNS.items():
+            if column not in have_users:
+                con.execute(f"ALTER TABLE users ADD COLUMN {column} {kind}")
     for statement in INDEXES:
         con.execute(statement)
 

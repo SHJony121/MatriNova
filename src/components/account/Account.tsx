@@ -113,6 +113,7 @@ export function Account() {
             <strong>{user.name}</strong>
             <span className="small-note">
               {user.username} · {ROLE_LABELS[user.role].bn}
+              {user.phone ? ` · ${user.phone}` : ""}
               {user.facility ? ` · ${user.facility}` : ""}
               <En>{ROLE_LABELS[user.role].en}</En>
             </span>

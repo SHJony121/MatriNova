@@ -86,6 +86,31 @@ def temporary_password() -> str:
     return "-".join("".join(secrets.choice(alphabet) for _ in range(4)) for _ in range(3))
 
 
+BD_PHONE_RE = re.compile(r"^(?:\+?880|0)(1[3-9]\d{8})$")
+INTL_PHONE_RE = re.compile(r"^\+?[0-9]{10,15}$")
+
+
+def normalize_phone(raw: str | None) -> str | None:
+    """Normalize Bangladeshi (01XXXXXXXXX) or international phone numbers; raise 422 if invalid."""
+    if raw is None:
+        return None
+    cleaned = re.sub(r"[\s().-]+", "", raw.strip())
+    if not cleaned:
+        return None
+    match = BD_PHONE_RE.match(cleaned)
+    if match:
+        return "0" + match.group(1)
+    if INTL_PHONE_RE.match(cleaned):
+        return cleaned
+    raise fail(422, "phone", "সঠিক মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)। Enter a valid mobile number.")
+
+
+def mask_phone(phone: str | None) -> str:
+    if not phone or len(phone) < 7:
+        return "নিবন্ধিত নম্বর"
+    return f"{phone[:3]}{'*' * max(3, len(phone) - 7)}{phone[-4:]}"
+
+
 # ---------------------------------------------------------------------- users
 
 
@@ -100,12 +125,17 @@ class User:
     facility: str | None
     must_change: bool
     session_id: str
+    phone: str | None = None
 
     @classmethod
     def from_row(cls, row: Any, session_id: str) -> User:
+        try:
+            phone = row["phone"]
+        except (KeyError, IndexError):
+            phone = None
         return cls(
             row["id"], row["username"], row["name"], row["role"], row["patient_id"],
-            row["program"], row["facility"], bool(row["must_change"]), session_id,
+            row["program"], row["facility"], bool(row["must_change"]), session_id, phone,
         )
 
     def public(self) -> dict[str, Any]:
@@ -114,6 +144,7 @@ class User:
             "username": self.username,
             "name": self.name,
             "role": self.role,
+            "phone": self.phone,
             "patientId": self.patient_id,
             "program": self.program,
             "facility": self.facility,
@@ -155,6 +186,7 @@ def create_user(
     name: str,
     role: str,
     *,
+    phone: str | None = None,
     patient_id: str | None = None,
     program: str | None = None,
     facility: str | None = None,
@@ -163,10 +195,10 @@ def create_user(
 ) -> str:
     uid = "u-" + secrets.token_hex(8)
     con.execute(
-        "INSERT INTO users (id, username, name, role, patient_id, program, facility, password_hash,"
-        " active, must_change, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,1,?,?,?)",
+        "INSERT INTO users (id, username, name, role, phone, patient_id, program, facility, password_hash,"
+        " active, must_change, created_at, created_by) VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?)",
         (
-            uid, username.strip().lower(), name, role, patient_id, program, facility,
+            uid, username.strip().lower(), name, role, phone, patient_id, program, facility,
             hash_password(password), int(must_change), iso(now()), created_by,
         ),
     )
@@ -314,6 +346,7 @@ class Login(BaseModel):
 class Register(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     username: str = Field(min_length=3, max_length=64)
+    phone: str = Field(min_length=10, max_length=20)
     password: str = Field(min_length=8, max_length=128)
     role: Literal["mother", "health_worker"] = "mother"
     age: int = Field(default=25, ge=12, le=60)
@@ -345,6 +378,9 @@ def register(body: Register, request: Request, response: Response):
         )
     if not name:
         raise fail(422, "name", "পূর্ণ নাম লিখুন। Enter your name.")
+    phone = normalize_phone(body.phone)
+    if not phone:
+        raise fail(422, "phone", "সঠিক মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)। Enter a valid mobile number.")
     if body.password.lower() == username:
         raise fail(422, "weak", "ইউজারনেম আর পাসওয়ার্ড এক রাখা যাবে না। Choose a stronger password.")
 
@@ -366,9 +402,9 @@ def register(body: Register, request: Request, response: Response):
         if exists is not None:
             raise fail(409, "taken", "এই ইউজারনেম আগেই নেওয়া হয়েছে। Username already taken.")
         con.execute(
-            "INSERT INTO users (id, username, name, role, patient_id, program, facility, password_hash,"
-            " active, must_change, created_at, created_by, last_login_at) VALUES (?,?,?,?,?,?,?,?,1,0,?,?,?)",
-            (uid, username, name, body.role, patient_id, program, facility, hashed, at_iso, "self", at_iso),
+            "INSERT INTO users (id, username, name, role, phone, patient_id, program, facility, password_hash,"
+            " active, must_change, created_at, created_by, last_login_at) VALUES (?,?,?,?,?,?,?,?,?,1,0,?,?,?)",
+            (uid, username, name, body.role, phone, patient_id, program, facility, hashed, at_iso, "self", at_iso),
         )
         if patient_id is not None:
             maternal_status = "pregnant" if body.weeks > 0 else "non_pregnant"
@@ -389,6 +425,7 @@ def register(body: Register, request: Request, response: Response):
             patient_payload = {
                 "id": patient_id,
                 "mother": name,
+                "phone": phone,
                 "age": body.age,
                 "weeks": body.weeks,
                 "baby": baby_name,
@@ -409,7 +446,7 @@ def register(body: Register, request: Request, response: Response):
             " VALUES (?,?,?,?,?,?,?)",
             (token_hash(token), session_id, uid, at_iso, at_iso, iso(at + absolute), device),
         )
-        user = User(uid, username, name, body.role, patient_id, program, facility, False, session_id)
+        user = User(uid, username, name, body.role, patient_id, program, facility, False, session_id, phone)
         audit(con, "register", user=user, detail=device)
 
     response.set_cookie(
