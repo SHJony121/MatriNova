@@ -251,6 +251,12 @@ npm run build          # type check and production build
 
 ---
 
+## Sample test media
+
+Want to test all 3 AI screening engines right away? Lightweight, metadata-stripped test files (**~1 MB total** — including synthetic infant-breathing phantoms with zero real child data) are ready in [`samples/`](samples/README.md) with verified expected outputs for every file.
+
+---
+
 ## Features in detail
 
 ### 1. AI screening engines
