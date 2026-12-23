@@ -8,6 +8,9 @@ MatriNova turns a community health worker's Android phone into a screening tool.
 - **Category:** 2.2 Medical and Healthcare
 - **UN SDG:** Target 3.8 (universal health coverage), also supporting 3.1, 3.2 and 3.4
 - **Team:** Sleepy Pandas, University of Dhaka
+- **Live app:** [matrinova-production.up.railway.app](https://matrinova-production.up.railway.app/) · **Test media:** [`samples/`](samples/README.md) (`< 1 MB` total, all 3 AI engines)
+
+> **Try it live (demo accounts, password `DemoPass2026`):** Health worker `nasima` · Mother `fatema` · Partner lab `savarlab` — then upload any file from [`samples/`](samples/README.md) to test all three AI engines right away.
 
 > **Note:** MatriNova gives screening estimates, not a diagnosis. It never suggests medicines or doses. Danger signs always go to `999` or the nearest Upazila Health Complex.
 
@@ -16,7 +19,7 @@ MatriNova turns a community health worker's Android phone into a screening tool.
 ## Key features
 
 **Screening (AI)**
-- **Anemia:** an eyelid photo plus 3 questions. It also flags possible HbE / thalassemia.
+- **Anemia:** an eyelid photo (with an in-app touch/mouse eye cropper and iPhone HEIC/HEIF support) plus 3 questions. It also flags possible HbE / thalassemia.
 - **Diabetes / GDM risk:** a 30-second fingertip video with the flash on.
 - **Baby breathing:** a torso video. It counts breathing rate and detects chest indrawing, using WHO age cut-offs.
 - **Lab report OCR:** reads Hb, glucose and OGTT values from a photo of a lab slip.
@@ -112,7 +115,7 @@ These are real captures of the running app in demo mode, using fictional test fa
 | AI / ML | PyTorch, OpenCV, MediaPipe, LightGBM, scikit-learn, SciPy, PaPaGei-S |
 | Database | PostgreSQL (Supabase) or SQLite |
 | Testing | Vitest, Pytest, Playwright |
-| Hosting | Docker, Hugging Face Spaces, Vercel |
+| Hosting | Single-Origin Docker + Nginx (Railway), Supabase PostgreSQL |
 
 ---
 
@@ -174,8 +177,11 @@ MatriNova/
 ├── public/audio/           offline Bangla audio files
 ├── supabase/migrations/    database schema
 ├── tests/                  server tests and browser tests
+├── samples/                lightweight verified test media for all 3 AI engines
+├── deploy/                 Nginx config and container startup script
 ├── docs/                   screenshots, master plan, handoff notes, and references
 ├── research/               model audits, benchmarks, and validation plots
+├── Dockerfile              single-origin multi-stage production container
 ├── .env.example            settings template
 ├── DEPLOYMENT.md           hosting guide
 ├── BUSINESS_CASE.md        business model and costs
@@ -264,7 +270,7 @@ Want to test all 3 AI screening engines right away? Lightweight, metadata-stripp
 **Anemia screening with HbE awareness**
 - **What it does:** estimates a mother's haemoglobin (Hb) from a photo of the inner lower eyelid, with no needle and no blood test.
 - **How it works:**
-  1. A quality check rejects blurry or badly lit photos.
+  1. An in-app touch/mouse eye cropper frames the lower eyelid; JPEG, PNG, WebP and iPhone HEIC/HEIF uploads are accepted, and a quality check rejects blurry or badly lit photos.
   2. A U-Net model outlines the eyelid, and the white of the eye is used to correct the camera's colour.
   3. An SVR + LightGBM model predicts Hb from 67 colour features.
   4. Three short questions flag a possible inherited **HbE / thalassemia** trait, which is common in Bangladesh.
@@ -382,7 +388,7 @@ Want to test all 3 AI screening engines right away? Lightweight, metadata-stripp
 ### 7. Accounts and security
 
 - **Four roles:** mother, health worker, partner lab and programme admin. Each sees only what their role allows; the server checks every request.
-- **Accounts:** mothers and health workers can register themselves. Lab and admin accounts are created by an admin.
+- **Accounts:** mothers and health workers can register themselves (mobile number required). CHW-initiated password resets require a mother-approved 6-digit OTP verification (with mother Deny support). Lab and admin accounts are created by an admin.
 - **Sessions:** secure HttpOnly cookie sessions, with rate-limited login and registration.
 - **Data handling:** photos and videos are deleted after analysis. Exports and referrals are pseudonymous.
 
@@ -547,7 +553,7 @@ Medical references are in [docs/RESEARCH_PAPERS.md](docs/RESEARCH_PAPERS.md).
 | Sharfraz Khan Hridue | [@blueblood897](https://github.com/blueblood897) |
 | Md. Rushan Jamil | [@Rushu41](https://github.com/Rushu41) |
 | Md. Shahriar Hasan Jony | [@SHJony121](https://github.com/SHJony121) |
-| S M Shamiun Ferdous | Shamiun Ferdous |
+| S M Shamiun Ferdous | [@ShamiunFerdous](https://github.com/ShamiunFerdous) |
 
 ---
 
